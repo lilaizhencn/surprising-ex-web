@@ -25,8 +25,12 @@ export function AuthPage({ mode }: { readonly mode: AuthMode }) {
   const [inviteCode, setInviteCode] = useState(invitationCode)
   const [invitePreview, setInvitePreview] = useState<AffiliateInvitation | null>(null)
   const [inviteError, setInviteError] = useState("")
-  const [identifier, setIdentifier] = useState("")
-  const [password, setPassword] = useState("")
+  const [identifier, setIdentifier] = useState(() =>
+    mode === "login" ? "testuser@aetern.exchange" : "",
+  )
+  const [password, setPassword] = useState(() =>
+    mode === "login" ? "Test@123456" : "",
+  )
   const [code, setCode] = useState("")
   const [challenge, setChallenge] = useState<LoginChallenge | null>(null)
   const [contactMode, setContactMode] = useState<"email" | "phone">("email")

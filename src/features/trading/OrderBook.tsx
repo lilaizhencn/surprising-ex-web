@@ -1,4 +1,4 @@
-import { memo, useLayoutEffect, useRef, useState } from "react"
+import { memo, useEffect, useLayoutEffect, useRef, useState } from "react"
 import type { ApiOrderBook, ApiOrderBookLevel } from "../../api/types"
 import { DropdownSelect } from "../../components/ui/DropdownSelect"
 import { Panel } from "../../components/ui/Primitives"
@@ -41,6 +41,9 @@ export const OrderBook = memo(function OrderBook({
   readonly onPrecisionChange: (precision: number) => void
 }) {
   const askSideRef = useRef<HTMLDivElement>(null)
+  const askAway = useRef(false)
+  const askGap = useRef(0)
+  const programmedTop = useRef<number | null>(null)
   const [hovered, setHovered] = useState<{
     readonly side: "ask" | "bid"
     readonly index: number
@@ -78,19 +81,97 @@ export const OrderBook = memo(function OrderBook({
   )
   if (scaleRef.current.value === 0 && observedMaximum > 0) scaleRef.current.value = observedMaximum
   const maxQuantity = scaleRef.current.value
+  const placeAsk = (el: HTMLDivElement, top: number) => {
+    if (Math.abs(el.scrollTop - top) <= 1) return
+    programmedTop.current = top
+    el.scrollTop = top
+  }
+  useLayoutEffect(() => {
+    askAway.current = false
+    askGap.current = 0
+    const askSide = askSideRef.current
+    if (askSide) placeAsk(askSide, askSide.scrollHeight)
+  }, [depth, precision])
+  const skipAskPin = useRef(false)
+  const pinTimer = useRef(0)
   useLayoutEffect(() => {
     const askSide = askSideRef.current
-    if (askSide) askSide.scrollTop = askSide.scrollHeight
-  }, [book, depth, precision])
+    if (!askSide || skipAskPin.current || askAway.current) return
+    placeAsk(askSide, Math.max(0, askSide.scrollHeight - askSide.clientHeight))
+    askGap.current = 0
+  })
+  useEffect(
+    () => () => {
+      window.clearTimeout(pinTimer.current)
+    },
+    [],
+  )
+  const holdAskScroll = (el: HTMLDivElement) => {
+    skipAskPin.current = true
+    askAway.current = true
+    revealScrollbar(el)
+    window.clearTimeout(pinTimer.current)
+    pinTimer.current = window.setTimeout(() => {
+      skipAskPin.current = false
+      if (askSideRef.current) rememberAsk(askSideRef.current)
+    }, 160)
+  }
+  const scrollIdle = useRef(new Map<HTMLElement, number>())
+  useEffect(
+    () => () => {
+      for (const timer of scrollIdle.current.values()) window.clearTimeout(timer)
+    },
+    [],
+  )
+  const dragging = useRef(false)
+  useEffect(() => {
+    const release = () => {
+      dragging.current = false
+    }
+    window.addEventListener("pointerup", release)
+    window.addEventListener("pointercancel", release)
+    return () => {
+      window.removeEventListener("pointerup", release)
+      window.removeEventListener("pointercancel", release)
+    }
+  }, [])
+  const revealScrollbar = (el: HTMLElement) => {
+    el.classList.add("is-scrolling")
+    const previous = scrollIdle.current.get(el)
+    if (previous !== undefined) window.clearTimeout(previous)
+    scrollIdle.current.set(
+      el,
+      window.setTimeout(() => {
+        el.classList.remove("is-scrolling")
+        scrollIdle.current.delete(el)
+      }, 700),
+    )
+  }
+  const noteUserScroll = (el: HTMLElement, target: EventTarget | null) => {
+    if (target instanceof Element && target.closest("button")) return
+    dragging.current = true
+    revealScrollbar(el)
+  }
+  const rememberAsk = (el: HTMLDivElement) => {
+    if (
+      programmedTop.current !== null &&
+      Math.abs(el.scrollTop - programmedTop.current) <= 1
+    ) {
+      programmedTop.current = null
+      return
+    }
+    programmedTop.current = null
+    const gap = Math.max(0, el.scrollHeight - el.clientHeight - el.scrollTop)
+    askGap.current = gap
+    askAway.current = gap > 2
+  }
   return (
     <Panel dense className="order-book-panel">
-      <div className="panel-heading">
-        <h2>{t("Order book")}</h2>
-        <div className="book-depth-control">
-          {" "}
-          {t("Price step")}{" "}
+      <div className="panel-heading book-toolbar">
+        <div className="book-toolbar-field">
           <DropdownSelect
-            aria-label={t("Order book price precision")}
+            aria-label={t("Price step")}
+            leading={<span className="book-field-label">{t("Price step")}</span>}
             value={selectedPrecision}
             onChange={(event) => onPrecisionChange(Number(event.target.value))}
           >
@@ -101,10 +182,12 @@ export const OrderBook = memo(function OrderBook({
                   : "—"}
               </option>
             ))}
-          </DropdownSelect>{" "}
-          {t("Depth")}{" "}
+          </DropdownSelect>
+        </div>
+        <div className="book-toolbar-field">
           <DropdownSelect
-            aria-label={t("Order book depth")}
+            aria-label={t("Depth")}
+            leading={<span className="book-field-label">{t("Depth")}</span>}
             value={depth}
             onChange={(event) => onDepthChange(Number(event.target.value) as 10 | 20 | 50)}
           >
@@ -133,7 +216,17 @@ export const OrderBook = memo(function OrderBook({
               {t(")")}
             </span>
           </div>
-          <div ref={askSideRef} className="order-book-scroll order-book-asks">
+          <div
+            ref={askSideRef}
+            className="order-book-scroll order-book-asks"
+            onWheel={(event) => holdAskScroll(event.currentTarget)}
+            onPointerDown={(event) => noteUserScroll(event.currentTarget, event.target)}
+            onScroll={(event) => {
+              rememberAsk(event.currentTarget)
+              if (dragging.current) revealScrollbar(event.currentTarget)
+            }}
+          >
+            <div className="order-book-ask-spacer" aria-hidden="true" />
             <div className="order-book">
               {asks.map(({ level, total }, index) => (
                 <LevelRow
@@ -184,7 +277,14 @@ export const OrderBook = memo(function OrderBook({
               {t(")")}
             </span>
           </div>
-          <div className="order-book-scroll">
+          <div
+            className="order-book-scroll"
+            onWheel={(event) => revealScrollbar(event.currentTarget)}
+            onPointerDown={(event) => noteUserScroll(event.currentTarget, event.target)}
+            onScroll={(event) => {
+              if (dragging.current) revealScrollbar(event.currentTarget)
+            }}
+          >
             <div className="order-book">
               {bids.map(({ level, total }, index) => (
                 <LevelRow

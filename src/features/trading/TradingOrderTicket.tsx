@@ -120,6 +120,7 @@ export function TradingOrderTicket({
   const priceInitialized = useRef(false)
   const [triggerPrice, setTriggerPrice] = useState("")
   const [protectionMode, setProtectionMode] = useState<"SINGLE" | "OCO">("SINGLE")
+  const [ocoActiveLeg, setOcoActiveLeg] = useState<"STOP_LOSS" | "TAKE_PROFIT">("STOP_LOSS")
   const [takeProfitTriggerPrice, setTakeProfitTriggerPrice] = useState("")
   const [takeProfitLimitPrice, setTakeProfitLimitPrice] = useState("")
   const [takeProfitExecutionType, setTakeProfitExecutionType] = useState<"LIMIT" | "MARKET">(
@@ -620,6 +621,7 @@ export function TradingOrderTicket({
             }
             marginMode={orderSettings.marginMode}
             onChange={handleLeverageChange}
+            onNotice={onNotice}
           />
         )
       )}
@@ -682,119 +684,279 @@ export function TradingOrderTicket({
                 aria-pressed={protectionMode === mode}
                 onClick={() => {
                   setProtectionMode(mode)
-                  if (mode === "OCO") setTriggerType("STOP_LOSS")
+                  if (mode === "OCO") {
+                    setTriggerType("STOP_LOSS")
+                  }
                 }}
               >
                 {t(mode === "SINGLE" ? "One-way trigger" : "Two-way (OCO)")}
               </button>
             ))}
           </fieldset>
-          <Field
-            label={
-              <span className="label-with-help">
-                {t("Trigger type")}
-                <span className="trigger-help">
+          {protectionMode === "OCO" ? (
+            <>
+              <div className="oco-branch-connector" aria-hidden="true">
+                <span className="oco-branch-stem" />
+              </div>
+              <div className="oco-leg-container">
+                <div className="oco-leg-tabs" role="tablist" aria-label={t("Trigger type")}>
                   <button
                     type="button"
-                    className="trigger-help-button"
-                    aria-label={t("Trigger rules")}
-                    aria-describedby="trigger-rules"
+                    role="tab"
+                    aria-selected={ocoActiveLeg === "STOP_LOSS"}
+                    className={`oco-leg-tab oco-leg-tab--sl ${ocoActiveLeg === "STOP_LOSS" ? "active" : ""}`}
+                    onClick={() => setOcoActiveLeg("STOP_LOSS")}
                   >
-                    <CircleHelp size={14} />
+                    <span>{t("Stop loss")}</span>
+                    {triggerPrice.trim() !== "" && <span className="oco-configured-dot" />}
                   </button>
-                  <span role="tooltip" id="trigger-rules" className="trigger-tooltip">
-                    {protectionMode === "OCO"
-                      ? t(
-                          "Set both take-profit and stop-loss trigger and order prices. When one triggers, its order is submitted and the other leg is canceled.",
-                        )
-                      : t(
+                  <button
+                    type="button"
+                    role="tab"
+                    aria-selected={ocoActiveLeg === "TAKE_PROFIT"}
+                    className={`oco-leg-tab oco-leg-tab--tp ${ocoActiveLeg === "TAKE_PROFIT" ? "active" : ""}`}
+                    onClick={() => setOcoActiveLeg("TAKE_PROFIT")}
+                  >
+                    <span>{t("Take profit")}</span>
+                    {takeProfitTriggerPrice.trim() !== "" && <span className="oco-configured-dot" />}
+                  </button>
+                </div>
+                <div
+                  className={`oco-leg-panel ${ocoActiveLeg === "STOP_LOSS" ? "is-sl" : "is-tp"}`}
+                  role="tabpanel"
+                >
+                  {ocoActiveLeg === "STOP_LOSS" ? (
+                    <>
+                      <Field label={t("Trigger price")}>
+                        <div className="number-input">
+                          <input
+                            value={triggerPrice}
+                            onChange={(event) => setTriggerPrice(event.target.value)}
+                            inputMode="decimal"
+                            placeholder={t("Enter trigger price")}
+                            aria-label={t("TP/SL trigger price")}
+                          />
+                          <span>{current?.quoteAsset ?? "USDT"}</span>
+                        </div>
+                      </Field>
+                      <Field
+                        label={t("Execution")}
+                        hint={
+                          triggerExecutionType === "MARKET"
+                            ? t("Close at market after triggering")
+                            : t("Place a limit close order after triggering")
+                        }
+                      >
+                        <DropdownSelect
+                          aria-label={t("Execution")}
+                          value={triggerExecutionType}
+                          onChange={(event) =>
+                            setTriggerExecutionType(
+                              event.target.value === "LIMIT" ? "LIMIT" : "MARKET",
+                            )
+                          }
+                        >
+                          <option value="MARKET">{t("Market")}</option>
+                          <option value="LIMIT">{t("Limit")}</option>
+                        </DropdownSelect>
+                      </Field>
+                      {triggerExecutionType === "LIMIT" ? (
+                        <Field label={t("Limit price")}>
+                          <div className="number-input">
+                            <input
+                              value={price}
+                              onChange={(event) => {
+                                priceInitialized.current = true
+                                setPrice(event.target.value)
+                                setPercentage(0)
+                              }}
+                              aria-label={t("Limit price")}
+                              inputMode="decimal"
+                            />
+                            <span>{current?.quoteAsset ?? "USDT"}</span>
+                          </div>
+                        </Field>
+                      ) : null}
+                    </>
+                  ) : (
+                    <>
+                      <Field label={t("Trigger price")}>
+                        <div className="number-input">
+                          <input
+                            value={takeProfitTriggerPrice}
+                            onChange={(event) => setTakeProfitTriggerPrice(event.target.value)}
+                            inputMode="decimal"
+                            placeholder={t("Enter trigger price")}
+                            aria-label={t("Take-profit trigger price")}
+                          />
+                          <span>{current?.quoteAsset ?? "USDT"}</span>
+                        </div>
+                      </Field>
+                      <Field
+                        label={t("Execution")}
+                        hint={
+                          takeProfitExecutionType === "MARKET"
+                            ? t("Close at market after triggering")
+                            : t("Place a limit close order after triggering")
+                        }
+                      >
+                        <DropdownSelect
+                          value={takeProfitExecutionType}
+                          aria-label={t("Take-profit execution")}
+                          onChange={(event) =>
+                            setTakeProfitExecutionType(
+                              event.target.value === "LIMIT" ? "LIMIT" : "MARKET",
+                            )
+                          }
+                        >
+                          <option value="MARKET">{t("Market")}</option>
+                          <option value="LIMIT">{t("Limit")}</option>
+                        </DropdownSelect>
+                      </Field>
+                      {takeProfitExecutionType === "LIMIT" ? (
+                        <Field label={t("Limit price")}>
+                          <div className="number-input">
+                            <input
+                              value={takeProfitLimitPrice}
+                              onChange={(event) => setTakeProfitLimitPrice(event.target.value)}
+                              inputMode="decimal"
+                              aria-label={t("Take-profit limit price")}
+                            />
+                            <span>{current?.quoteAsset ?? "USDT"}</span>
+                          </div>
+                        </Field>
+                      ) : null}
+                    </>
+                  )}
+                </div>
+              </div>
+              <div className="trigger-price-source">
+                <span>{t("Trigger source")}</span>
+                <DropdownSelect
+                  aria-label={t("Trigger source")}
+                  value={triggerPriceSource}
+                  onChange={(event) =>
+                    setTriggerPriceSource(event.target.value as "MARK" | "LAST" | "INDEX")
+                  }
+                >
+                  <option value="MARK">{t("Mark price")}</option>
+                  <option value="LAST">{t("Last traded price")}</option>
+                  <option value="INDEX" disabled={productLine === PRODUCT_LINES.spot}>
+                    {t("Index price")}
+                  </option>
+                </DropdownSelect>
+              </div>
+              {triggerCloseSide && triggerCloseSide !== side ? (
+                <button
+                  type="button"
+                  className="trigger-side-action"
+                  onClick={() => setSide(triggerCloseSide)}
+                >
+                  {t("Switch to")} {triggerCloseSide === "SELL" ? t("Close long") : t("Close short")}
+                </button>
+              ) : null}
+            </>
+          ) : (
+            <>
+              <Field
+                label={
+                  <span className="label-with-help">
+                    {t("Trigger type")}
+                    <span className="trigger-help">
+                      <button
+                        type="button"
+                        className="trigger-help-button"
+                        aria-label={t("Trigger rules")}
+                        aria-describedby="trigger-rules"
+                      >
+                        <CircleHelp size={14} />
+                      </button>
+                      <span role="tooltip" id="trigger-rules" className="trigger-tooltip">
+                        {t(
                           "Set a trigger price and an order price. When the trigger condition is met, the system submits your order.",
                         )}
-                    <br />
-                    {protectionMode === "OCO"
-                      ? `${t("Stop loss")}: ${triggerConditionText(side, "STOP_LOSS", triggerPriceSource)} · ${t("Take profit")}: ${triggerConditionText(side, "TAKE_PROFIT", triggerPriceSource)}`
-                      : triggerConditionText(side, triggerType, triggerPriceSource)}
-                    <br />
-                    {t("Reduces the position after triggering; never opens a new position.")}
+                        <br />
+                        {triggerConditionText(side, triggerType, triggerPriceSource)}
+                        <br />
+                        {t("Reduces the position after triggering; never opens a new position.")}
+                      </span>
+                    </span>
                   </span>
-                </span>
-              </span>
-            }
-          >
-            {protectionMode === "OCO" ? (
-              <div className="protection-leg-title">{t("Stop loss")}</div>
-            ) : (
-              <DropdownSelect
-                aria-label={t("Trigger type")}
-                value={triggerType}
-                onChange={(event) =>
-                  setTriggerType(event.target.value === "TAKE_PROFIT" ? "TAKE_PROFIT" : "STOP_LOSS")
                 }
               >
-                <option value="STOP_LOSS">{t("Stop loss")}</option>
-                <option value="TAKE_PROFIT">{t("Take profit")}</option>
-              </DropdownSelect>
-            )}
-          </Field>
-          <div className="trigger-price-source">
-            <span>{t("Trigger source")}</span>
-            <DropdownSelect
-              aria-label={t("Trigger source")}
-              value={triggerPriceSource}
-              onChange={(event) =>
-                setTriggerPriceSource(event.target.value as "MARK" | "LAST" | "INDEX")
-              }
-            >
-              <option value="MARK">{t("Mark price")}</option>
-              <option value="LAST">{t("Last traded price")}</option>
-              <option value="INDEX" disabled={productLine === PRODUCT_LINES.spot}>
-                {t("Index price")}
-              </option>
-            </DropdownSelect>
-          </div>
-          {triggerCloseSide && triggerCloseSide !== side ? (
-            <button
-              type="button"
-              className="trigger-side-action"
-              onClick={() => setSide(triggerCloseSide)}
-            >
-              {t("Switch to")} {triggerCloseSide === "SELL" ? t("Close long") : t("Close short")}
-            </button>
-          ) : null}
-          <Field label={t("Trigger price")}>
-            <div className="number-input">
-              <input
-                value={triggerPrice}
-                onChange={(event) => setTriggerPrice(event.target.value)}
-                inputMode="decimal"
-                placeholder={t("Enter trigger price")}
-                aria-label={t("TP/SL trigger price")}
-              />
-              <span>{current?.quoteAsset ?? "USDT"}</span>
-            </div>
-          </Field>
-          <Field
-            label={t("Execution")}
-            hint={
-              triggerExecutionType === "MARKET"
-                ? t("Close at market after triggering")
-                : t("Place a limit close order after triggering")
-            }
-          >
-            <DropdownSelect
-              aria-label={t("Execution")}
-              value={triggerExecutionType}
-              onChange={(event) =>
-                setTriggerExecutionType(event.target.value === "LIMIT" ? "LIMIT" : "MARKET")
-              }
-            >
-              <option value="MARKET">{t("Market")}</option>
-              <option value="LIMIT">{t("Limit")}</option>
-            </DropdownSelect>
-          </Field>
+                <DropdownSelect
+                  aria-label={t("Trigger type")}
+                  value={triggerType}
+                  onChange={(event) =>
+                    setTriggerType(event.target.value === "TAKE_PROFIT" ? "TAKE_PROFIT" : "STOP_LOSS")
+                  }
+                >
+                  <option value="STOP_LOSS">{t("Stop loss")}</option>
+                  <option value="TAKE_PROFIT">{t("Take profit")}</option>
+                </DropdownSelect>
+              </Field>
+              <div className="trigger-price-source">
+                <span>{t("Trigger source")}</span>
+                <DropdownSelect
+                  aria-label={t("Trigger source")}
+                  value={triggerPriceSource}
+                  onChange={(event) =>
+                    setTriggerPriceSource(event.target.value as "MARK" | "LAST" | "INDEX")
+                  }
+                >
+                  <option value="MARK">{t("Mark price")}</option>
+                  <option value="LAST">{t("Last traded price")}</option>
+                  <option value="INDEX" disabled={productLine === PRODUCT_LINES.spot}>
+                    {t("Index price")}
+                  </option>
+                </DropdownSelect>
+              </div>
+              {triggerCloseSide && triggerCloseSide !== side ? (
+                <button
+                  type="button"
+                  className="trigger-side-action"
+                  onClick={() => setSide(triggerCloseSide)}
+                >
+                  {t("Switch to")} {triggerCloseSide === "SELL" ? t("Close long") : t("Close short")}
+                </button>
+              ) : null}
+              <Field label={t("Trigger price")}>
+                <div className="number-input">
+                  <input
+                    value={triggerPrice}
+                    onChange={(event) => setTriggerPrice(event.target.value)}
+                    inputMode="decimal"
+                    placeholder={t("Enter trigger price")}
+                    aria-label={t("TP/SL trigger price")}
+                  />
+                  <span>{current?.quoteAsset ?? "USDT"}</span>
+                </div>
+              </Field>
+              <Field
+                label={t("Execution")}
+                hint={
+                  triggerExecutionType === "MARKET"
+                    ? t("Close at market after triggering")
+                    : t("Place a limit close order after triggering")
+                }
+              >
+                <DropdownSelect
+                  aria-label={t("Execution")}
+                  value={triggerExecutionType}
+                  onChange={(event) =>
+                    setTriggerExecutionType(event.target.value === "LIMIT" ? "LIMIT" : "MARKET")
+                  }
+                >
+                  <option value="MARKET">{t("Market")}</option>
+                  <option value="LIMIT">{t("Limit")}</option>
+                </DropdownSelect>
+              </Field>
+            </>
+          )}
         </>
       ) : null}
-      {orderType !== "MARKET" && (orderType !== "STOP" || triggerExecutionType === "LIMIT") ? (
+      {orderType !== "MARKET" &&
+      (orderType !== "STOP" || (protectionMode === "SINGLE" && triggerExecutionType === "LIMIT")) ? (
         <Field label={orderType === "STOP" ? t("Limit price") : t("Price")}>
           <div className="limit-price-control">
             {useBbo ? (
@@ -844,47 +1006,6 @@ export function TradingOrderTicket({
           </div>
         </Field>
       ) : null}
-      {orderType === "STOP" && protectionMode === "OCO" ? (
-        <div className="protection-second-leg">
-          <strong className="protection-leg-title">{t("Take profit")}</strong>
-          <Field label={t("Trigger price")}>
-            <div className="number-input">
-              <input
-                value={takeProfitTriggerPrice}
-                onChange={(event) => setTakeProfitTriggerPrice(event.target.value)}
-                inputMode="decimal"
-                aria-label={t("Take-profit trigger price")}
-              />
-              <span>{current?.quoteAsset ?? "USDT"}</span>
-            </div>
-          </Field>
-          <Field label={t("Execution")}>
-            <DropdownSelect
-              value={takeProfitExecutionType}
-              aria-label={t("Take-profit execution")}
-              onChange={(event) =>
-                setTakeProfitExecutionType(event.target.value === "LIMIT" ? "LIMIT" : "MARKET")
-              }
-            >
-              <option value="MARKET">{t("Market")}</option>
-              <option value="LIMIT">{t("Limit")}</option>
-            </DropdownSelect>
-          </Field>
-          {takeProfitExecutionType === "LIMIT" ? (
-            <Field label={t("Limit price")}>
-              <div className="number-input">
-                <input
-                  value={takeProfitLimitPrice}
-                  onChange={(event) => setTakeProfitLimitPrice(event.target.value)}
-                  inputMode="decimal"
-                  aria-label={t("Take-profit limit price")}
-                />
-                <span>{current?.quoteAsset ?? "USDT"}</span>
-              </div>
-            </Field>
-          ) : null}
-        </div>
-      ) : null}
       {closingTicket && orderSettings.positionMode === "HEDGE" ? (
         <Field label={t("Close position")}>
           <DropdownSelect
@@ -929,9 +1050,15 @@ export function TradingOrderTicket({
           <span>0%</span>
           <input
             type="range"
+            className="ticket-pct-slider"
             min="0"
             max="100"
             value={closingTicket ? closePercentage : percentage}
+            style={
+              {
+                "--slider-pct": `${closingTicket ? closePercentage : percentage}%`,
+              } as React.CSSProperties
+            }
             disabled={
               closingTicket
                 ? !session || !activeTriggerPosition
@@ -993,7 +1120,7 @@ export function TradingOrderTicket({
                 </div>
               </div>
               <div className="stp-field-row">
-                <span>{t("Price source")}</span>
+                <label>{t("Price source")}</label>
                 <DropdownSelect
                   aria-label={t("Price source")}
                   value={bracketPriceSource}

@@ -1,6 +1,11 @@
 import { useEffect, useRef, useState } from "react"
 import "./TradingAccountTables.css"
-import { cancelOpenOrders, cancelOrder, loadPositionRisk } from "../../api/endpoints"
+import {
+  cancelOpenOrders,
+  cancelOrder,
+  closePosition,
+  loadPositionRisk,
+} from "../../api/endpoints"
 import type { ApiOrder, ApiTriggerOrder } from "../../api/types"
 import { useConfirmDialog } from "../../components/ui/ConfirmDialog"
 import { t } from "../../i18n"
@@ -218,6 +223,7 @@ function TradingAccountTablesView(props: Props) {
   const [tab, setTab] = useState<"positions" | "orders" | "history">("orders")
   const [onlyCurrent, setOnlyCurrent] = useState(true)
   const [cancelingAll, setCancelingAll] = useState(false)
+  const [closingAll, setClosingAll] = useState(false)
   const [history, setHistory] = useState<readonly Row[]>([])
   const [riskSnapshots, setRiskSnapshots] = useState<readonly Row[]>([])
   const positionVersion =
@@ -285,7 +291,8 @@ function TradingAccountTablesView(props: Props) {
   }, [events, productLine, loggedIn, userId])
   const filter = (row: Row) => !onlyCurrent || field(row, "instrumentId") === market?.instrumentId
   const positionRows = positions.filter(filter),
-    orderRows = orders.filter(filter)
+    orderRows = orders.filter(filter),
+    orderTableRows = tab === "orders" ? orderRows : history.filter(filter)
   const marketFor = (instrumentId: string) =>
     market?.instrumentId === instrumentId
       ? market
@@ -322,6 +329,63 @@ function TradingAccountTablesView(props: Props) {
           />
           {t("Current pair only")}
         </label>
+        {tab === "positions" && productLine !== "SPOT" && loggedIn && userId != null ? (
+          <button
+            type="button"
+            className="button button-negative"
+            disabled={
+              props.commandPending ||
+              closingAll ||
+              positionRows.length === 0 ||
+              (onlyCurrent && !market?.instrumentId)
+            }
+            onClick={() => {
+              if (onlyCurrent && !market?.instrumentId) return
+              void confirm({
+                title: t(
+                  onlyCurrent
+                    ? "Close all positions for the current pair?"
+                    : "Close all positions for this product line?",
+                ),
+                confirmLabel: t("Confirm"),
+                danger: true,
+              }).then((ok) => {
+                if (!ok) return
+                setClosingAll(true)
+                void Promise.allSettled(
+                  positionRows.map((pos) =>
+                    closePosition(
+                      {
+                        userId,
+                        clientOrderId: `web-close-${crypto.randomUUID()}`,
+                        instrumentId: field(pos, "instrumentId"),
+                        marginMode: field(pos, "marginMode") || "CROSS",
+                        positionSide: field(pos, "positionSide") || "NET",
+                      },
+                      productLine,
+                    ),
+                  ),
+                )
+                  .then((results) => {
+                    if (String(loadSession()?.user.userId ?? "") !== String(userId)) return
+                    const failed = results.filter((r) => r.status === "rejected").length
+                    const firstError = results.find(
+                      (r): r is PromiseRejectedResult => r.status === "rejected",
+                    )?.reason
+                    onNotice(
+                      failed > 0 && firstError instanceof Error
+                        ? firstError.message
+                        : t("Position close requested."),
+                      failed > 0,
+                    )
+                  })
+                  .finally(() => setClosingAll(false))
+              })
+            }}
+          >
+            {closingAll ? t("Closing all…") : t("Close all positions")}
+          </button>
+        ) : null}
         {tab === "orders" && loggedIn && userId != null ? (
           <button
             type="button"
@@ -340,7 +404,7 @@ function TradingAccountTablesView(props: Props) {
                     ? "Cancel all open orders for the current pair?"
                     : "Cancel all open orders for this product line?",
                 ),
-                confirmLabel: t("Cancel"),
+                confirmLabel: t("Confirm"),
                 danger: true,
               }).then((ok) => {
                 if (!ok) return
@@ -381,9 +445,18 @@ function TradingAccountTablesView(props: Props) {
           </button>
         ) : null}
       </div>
-      {!loggedIn && productLine === "SPOT" ? (
-        <p className="account-table-empty">{t("Log in to view account and orders.")}</p>
+      {!loggedIn ? (
+        <p className="account-table-empty">
+          {t(
+            productLine === "SPOT"
+              ? "Log in to view account and orders."
+              : "Log in to view orders and positions.",
+          )}
+        </p>
       ) : tab === "positions" ? (
+        positionRows.length === 0 ? (
+          <p className="account-table-empty">{t("No open positions.")}</p>
+        ) : (
         <div className="table-wrap">
           <table className="data-table compact-trading-table">
             <thead>
@@ -545,6 +618,9 @@ function TradingAccountTablesView(props: Props) {
             </tbody>
           </table>
         </div>
+        )
+      ) : orderTableRows.length === 0 ? (
+        <p className="account-table-empty">{t("No orders.")}</p>
       ) : (
         <div className="table-wrap">
           <table
@@ -576,7 +652,7 @@ function TradingAccountTablesView(props: Props) {
               </tr>
             </thead>
             <tbody>
-              {(tab === "orders" ? orderRows : history.filter(filter)).map((row) => (
+              {orderTableRows.map((row) => (
                 <TradingOrderRow
                   key={field(row, "orderId")}
                   row={row}

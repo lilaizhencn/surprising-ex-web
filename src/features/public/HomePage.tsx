@@ -12,14 +12,14 @@ import {
   Zap,
 } from "lucide-react"
 import { useEffect, useState } from "react"
-import { loadAssetScales, loadLatestMarkPrice, loadMarkets } from "../../api/endpoints"
+import { loadMarkets } from "../../api/endpoints"
 import { mapMarket } from "../../api/mappers"
 import { AeternMark } from "../../components/layout/AeternMark"
 import { MarketSkeleton } from "../../components/market/MarketSkeleton"
 import { AssetIcon, Panel, Price, Sparkline, StateView } from "../../components/ui/Primitives"
 import { navigateInApplication } from "../../hooks/useBrowserNavigation"
 import { useRealtimeFeed } from "../../hooks/useRealtime"
-import { marketWithLiveQuote } from "../../hooks/useRealtimeAssets"
+import { marketListPrices, marketWithListPrice } from "../../hooks/useRealtimeAssets"
 import { t } from "../../i18n"
 import { config } from "../../lib/config"
 import { demoMarkets, demoTrend } from "../../lib/demo"
@@ -43,7 +43,6 @@ function formatAppPrice(price: string | number | null | undefined): string {
 export function HomePage() {
   const [loaded, setLoaded] = useState(false)
   const [markets, setMarkets] = useState<readonly Market[]>([])
-  const [assetScales, setAssetScales] = useState<Readonly<Record<string, string>>>({})
   const [emailInput, setEmailInput] = useState("")
   const [showQrModal, setShowQrModal] = useState(false)
   const [error, setError] = useState<string | null>(null)
@@ -55,34 +54,13 @@ export function HomePage() {
       if (pending) return
       pending = true
       try {
-        const [rows, scales] = await Promise.all([
-          loadMarkets(PRODUCT_LINES.usdMPerpetual, controller.signal, true, true),
-          loadAssetScales(),
-        ])
+        const rows = await loadMarkets(PRODUCT_LINES.usdMPerpetual, controller.signal, true, true)
         if (controller.signal.aborted) return
         const mapped = rows
           .map(mapMarket)
           .filter((market) => market.productLine === PRODUCT_LINES.usdMPerpetual)
-        const hydrated = await Promise.all(
-          mapped.map(async (market) => {
-            if (market.price !== null) return market
-            try {
-              const mark = await loadLatestMarkPrice(
-                market.instrumentId,
-                PRODUCT_LINES.usdMPerpetual,
-                controller.signal,
-              )
-              return mark !== null
-                ? { ...market, price: mark, priceSource: "mark" as const }
-                : market
-            } catch {
-              return market
-            }
-          }),
-        )
         if (controller.signal.aborted) return
-        setMarkets(hydrated)
-        setAssetScales(scales)
+        setMarkets(mapped)
         setError(null)
       } catch (reason: unknown) {
         if (!controller.signal.aborted)
@@ -93,7 +71,7 @@ export function HomePage() {
       }
     }
     void refresh()
-    const timer = window.setInterval(() => void refresh(), 10000)
+    const timer = window.setInterval(() => void refresh(), 60_000)
     return () => {
       controller.abort()
       window.clearInterval(timer)
@@ -117,20 +95,11 @@ export function HomePage() {
     .sort((left, right) => (right.quoteVolume24h ?? 0) - (left.quoteVolume24h ?? 0))
     .slice(0, 3)
 
-  const realtime = useRealtimeFeed(
-    null,
-    featured.flatMap((market) =>
-      ["trades", "mark"].map((channel) => ({
-        channel,
-        productLine: PRODUCT_LINES.usdMPerpetual,
-        instrumentId: market.instrumentId,
-      })),
-    ),
-  )
-
-  const displayed = featured.map((market) =>
-    marketWithLiveQuote(market, realtime.events, assetScales),
-  )
+  const realtime = useRealtimeFeed(null, [
+    { channel: "marketList", productLine: PRODUCT_LINES.usdMPerpetual },
+  ])
+  const listPrices = marketListPrices(realtime.events, PRODUCT_LINES.usdMPerpetual)
+  const displayed = featured.map((market) => marketWithListPrice(market, listPrices))
 
   const handleRegisterWithEmail = () => {
     const trimmed = emailInput.trim()

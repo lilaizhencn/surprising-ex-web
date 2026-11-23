@@ -1,6 +1,6 @@
 import { ChevronLeft, ChevronRight, Star } from "lucide-react"
 import { useEffect, useRef, useState } from "react"
-import { loadAssetScales, loadLatestMarkPrice, loadMarkets } from "../../api/endpoints"
+import { loadMarkets } from "../../api/endpoints"
 import { mapMarket } from "../../api/mappers"
 import { productLineLabels } from "../../components/layout/navigation"
 import { MarketSkeleton } from "../../components/market/MarketSkeleton"
@@ -10,11 +10,10 @@ import { DropdownSelect } from "../../components/ui/DropdownSelect"
 import { Button, Panel, SearchField } from "../../components/ui/Primitives"
 import { SciFiEmptyState } from "../../components/ui/SciFiPrimitives"
 import { useRealtimeFeed } from "../../hooks/useRealtime"
-import { marketWithLiveQuote } from "../../hooks/useRealtimeAssets"
+import { marketListPrices, marketWithListPrice } from "../../hooks/useRealtimeAssets"
 import { t } from "../../i18n"
 import { config } from "../../lib/config"
 import { demoMarkets } from "../../lib/demo"
-import type { Subscription } from "../../realtime"
 import { useFavoriteMarkets } from "../../state/favoriteMarkets"
 import { type Market, PRODUCT_LINES, type ProductLine } from "../../types/domain"
 import "./MarketsPage.css"
@@ -58,17 +57,9 @@ export function MarketsPage() {
   const pageCount = Math.max(1, Math.ceil(filtered.length / 50))
   const currentPage = Math.min(page, pageCount - 1)
   const visible = filtered.slice(currentPage * 50, (currentPage + 1) * 50)
-  const plan: Subscription[] = visible.flatMap((market) =>
-    (productLine === "SPOT" ? ["trades"] : ["trades", "mark"]).map((channel) => ({
-      channel,
-      productLine,
-      instrumentId: market.instrumentId,
-    })),
-  )
-  const realtime = useRealtimeFeed(null, plan)
-  const quotedMarkets = visible.map((market) =>
-    marketWithLiveQuote(market, realtime.events, current?.assetScales ?? {}),
-  )
+  const realtime = useRealtimeFeed(null, [{ channel: "marketList", productLine }])
+  const listPrices = marketListPrices(realtime.events, productLine)
+  const quotedMarkets = visible.map((market) => marketWithListPrice(market, listPrices))
   useEffect(() => setPage(0), [productLine, query, favoriteOnly, favorites, sort])
 
   useEffect(() => {
@@ -80,34 +71,14 @@ export function MarketsPage() {
       pending = true
       setData((currentData) => ({ ...currentData, loading: true }))
       try {
-        const [rows, assetScales] = await Promise.all([
-          loadMarkets(productLine, controller.signal, true, true),
-          loadAssetScales(controller.signal),
-        ])
+        const rows = await loadMarkets(productLine, controller.signal, true, true)
         if (controller.signal.aborted) return
         const mapped = rows.map(mapMarket).filter((market) => market.productLine === productLine)
-        const hydrated = await Promise.all(
-          mapped.map(async (market) => {
-            if (market.price !== null || market.productLine === "SPOT") return market
-            try {
-              const mark = await loadLatestMarkPrice(
-                market.instrumentId,
-                productLine,
-                controller.signal,
-              )
-              return mark !== null
-                ? { ...market, price: mark, priceSource: "mark" as const }
-                : market
-            } catch {
-              return market
-            }
-          }),
-        )
         if (controller.signal.aborted) return
         setData({
           productLine,
-          markets: hydrated,
-          assetScales,
+          markets: mapped,
+          assetScales: {},
           loading: false,
           error: null,
         })
@@ -124,7 +95,7 @@ export function MarketsPage() {
     }
     refresh.current = () => void load()
     void load()
-    const timer = window.setInterval(() => void load(), 10_000)
+    const timer = window.setInterval(() => void load(), 60_000)
     return () => {
       controller.abort()
       refresh.current = null

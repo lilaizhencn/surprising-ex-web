@@ -1,6 +1,7 @@
-import { RefreshCw, Settings2, ShieldAlert } from "lucide-react"
+import { ShieldAlert } from "lucide-react"
 import { useEffect, useState } from "react"
 import { adjustPositionMargin, loadPositionRisk, updatePositionMode } from "../../api/endpoints"
+import { useConfirmDialog } from "../../components/ui/ConfirmDialog"
 import { DropdownSelect } from "../../components/ui/DropdownSelect"
 import { Button, Field, Panel } from "../../components/ui/Primitives"
 import { t, tf } from "../../i18n"
@@ -53,6 +54,7 @@ export function TradingAccountControls({
   quantityScale,
   onSettingsChange,
 }: Props) {
+  const { confirm, dialog } = useConfirmDialog()
   const [positionMode, setPositionMode] = useState<PositionMode>("ONE_WAY")
   const [positionSide, setPositionSide] = useState<PositionSide>("NET")
   const [queriedRisks, setQueriedRisks] = useState<readonly Record<string, unknown>[]>([])
@@ -206,31 +208,28 @@ export function TradingAccountControls({
     }
   }
 
-  if (!userId || productLine === "SPOT") return null
+  if (productLine === "SPOT") return null
+  if (!userId) {
+    return <p className="account-table-empty">{t("Log in to view orders and positions.")}</p>
+  }
 
   return (
     <Panel dense className="trading-account-controls">
-      <div className="panel-heading">
-        <h2>
-          <Settings2 size={17} /> {t("Account settings & risk")}{" "}
-        </h2>
-        <Button
-          tone="ghost"
-          onClick={() => {
-            onRefresh()
-          }}
-          aria-label={t("Refresh settings")}
-        >
-          <RefreshCw size={15} /> {t("Refresh")}{" "}
-        </Button>
-      </div>
       <div className="trading-settings-grid">
         <Field label={t("Position mode")}>
           <DropdownSelect
             value={positionMode}
-            onChange={(event) =>
-              void savePositionMode(event.target.value === "HEDGE" ? "HEDGE" : "ONE_WAY")
-            }
+            onChange={(event) => {
+              const next: PositionMode = event.target.value === "HEDGE" ? "HEDGE" : "ONE_WAY"
+              if (next === positionMode) return
+              void confirm({
+                title: `${t("Position mode")}: ${t(next === "HEDGE" ? "Hedge" : "One-way")}`,
+                description: t("Close positions and cancel open orders before changing position mode."),
+                confirmLabel: t("Confirm"),
+              }).then((ok) => {
+                if (ok) void savePositionMode(next)
+              })
+            }}
           >
             <option value="ONE_WAY">{t("One-way")}</option>
             <option value="HEDGE">{t("Hedge")}</option>
@@ -251,27 +250,27 @@ export function TradingAccountControls({
             </DropdownSelect>
           </Field>
         ) : null}
-        <Field label={tf("Position margin ({p0})", { p0: settleAsset })}>
-          <div className="inline-field">
-            <input
-              value={marginAmount}
-              onChange={(event) => setMarginAmount(event.target.value)}
-              inputMode="decimal"
-              placeholder="0"
-              aria-label={t("Position margin amount")}
-            />
-            <Button tone="positive" loading={saving} onClick={() => void adjustMargin("ADD")}>
-              {" "}
-              {t("Add")}{" "}
-            </Button>
-            <Button tone="negative" loading={saving} onClick={() => void adjustMargin("REDUCE")}>
-              {" "}
-              {t("Reduce")}{" "}
-            </Button>
-          </div>
-        </Field>
+        <div className="trading-margin-field">
+          <Field label={tf("Position margin ({p0})", { p0: settleAsset })}>
+            <div className="inline-field">
+              <input
+                value={marginAmount}
+                onChange={(event) => setMarginAmount(event.target.value)}
+                inputMode="decimal"
+                placeholder="0"
+                aria-label={t("Position margin amount")}
+              />
+              <Button tone="positive" loading={saving} onClick={() => void adjustMargin("ADD")}>
+                {t("Add")}
+              </Button>
+              <Button tone="negative" loading={saving} onClick={() => void adjustMargin("REDUCE")}>
+                {t("Reduce")}
+              </Button>
+            </div>
+          </Field>
+        </div>
       </div>
-      <p className="muted">
+      <p className="trading-risk-subtitle">
         {accountView?.ready()
           ? tf("Selected position risk · {p0} · {p1}", { p0: symbol, p1: positionSide })
           : t("Account syncing")}
@@ -353,9 +352,10 @@ export function TradingAccountControls({
         </p>
       ) : null}
       <div className="settings-note">
-        <ShieldAlert size={15} />{" "}
+        <ShieldAlert size={14} />{" "}
         {t("Derivative order settings are enforced by the account, order and risk services.")}{" "}
       </div>
+      {dialog}
     </Panel>
   )
 }

@@ -33,23 +33,27 @@ export function useRealtime(
   instrumentId: string,
   productLine: ProductLine,
   period: string,
+  bookDepth: 10 | 20 | 50 = 50,
   additionalSubscriptions: readonly Subscription[] = [],
 ) {
-  const plan: Subscription[] = instrumentId
-    ? [
-        "trades",
-        "depth",
-        "candles",
-        ...(productLine === "SPOT" ? [] : ["index", "mark", "openInterest"]),
-        ...(["LINEAR_PERPETUAL", "INVERSE_PERPETUAL"].includes(productLine) ? ["funding"] : []),
-      ].map((channel) => ({
-        channel,
-        instrumentId,
-        productLine,
-        ...(channel === "candles" ? { period } : {}),
-        ...(channel === "depth" ? { depth: 20 } : {}),
-      }))
-    : []
+  const plan: Subscription[] = [
+    { channel: "marketList", productLine },
+    ...(instrumentId
+      ? [
+          "trades",
+          "depth",
+          "candles",
+          ...(productLine === "SPOT" ? [] : ["index", "mark", "openInterest"]),
+          ...(["LINEAR_PERPETUAL", "INVERSE_PERPETUAL"].includes(productLine) ? ["funding"] : []),
+        ].map((channel) => ({
+          channel,
+          instrumentId,
+          productLine,
+          ...(channel === "candles" ? { period } : {}),
+          ...(channel === "depth" ? { depth: bookDepth } : {}),
+        }))
+      : []),
+  ]
   return useRealtimeFeed(
     session,
     [...plan, ...additionalSubscriptions.filter((subscription) => subscription.instrumentId)],

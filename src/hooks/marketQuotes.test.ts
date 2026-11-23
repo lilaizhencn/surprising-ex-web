@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest"
 import type { WsEnvelope } from "../realtime"
 import type { Market } from "../types/domain"
-import { marketWithLiveQuote } from "./useRealtimeAssets"
+import { marketListPrices, marketWithListPrice, marketWithLiveQuote } from "./useRealtimeAssets"
 
 const market: Market = {
   instrumentId: "604",
@@ -58,5 +58,22 @@ describe("public market price without a recent execution", () => {
     ] as WsEnvelope[])
       expect(marketWithLiveQuote(market, [event], scales)).toEqual(market)
     expect(marketWithLiveQuote(market, [mark], {})).toEqual(market)
+  })
+  it("uses the backend list price and keeps the mark on derivatives", () => {
+    const listed = marketWithListPrice(
+      market,
+      marketListPrices(
+        [
+          {
+            channel: "marketList",
+            productLine: "LINEAR_PERPETUAL",
+            data: { quotes: [{ instrumentId: "604", price: "59125.9" }, { instrumentId: "1", price: "0" }] },
+          },
+        ],
+        "LINEAR_PERPETUAL",
+      ),
+    )
+    expect(listed.price).toBe(59125.9)
+    expect(listed.priceSource).toBe("mark")
   })
 })

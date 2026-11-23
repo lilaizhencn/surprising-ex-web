@@ -56,6 +56,37 @@ export function eventPrice(
   return Number.isFinite(price) && price > 0 ? price : null
 }
 
+/** Prices already chosen by the backend list: mark for derivatives, last trade for spot. */
+export function marketListPrices(
+  events: readonly WsEnvelope[],
+  productLine: ProductLine,
+): ReadonlyMap<string, number> {
+  const prices = new Map<string, number>()
+  const event = events.find(
+    (row) => row.channel === "marketList" && row.productLine === productLine,
+  )
+  const quotes = record(event?.data)["quotes"]
+  if (!Array.isArray(quotes)) return prices
+  for (const row of quotes) {
+    const item = record(row)
+    const instrumentId = String(item["instrumentId"] ?? "")
+    const price = Number(item["price"])
+    if (instrumentId && Number.isFinite(price) && price > 0) prices.set(instrumentId, price)
+  }
+  return prices
+}
+
+export function marketWithListPrice(market: Market, prices: ReadonlyMap<string, number>): Market {
+  const price = prices.get(market.instrumentId)
+  if (price === undefined) return market
+  const quoted = marketWithLivePrice(
+    market,
+    { channel: "marketList", instrumentId: market.instrumentId, data: { price } },
+    {},
+  )
+  return { ...quoted, priceSource: market.productLine === "SPOT" ? "trade" : "mark" }
+}
+
 /** A missing last trade may use a labelled mark quote, without inventing trade statistics. */
 export function marketWithLiveQuote(
   market: Market,

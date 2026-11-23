@@ -25,6 +25,8 @@ type Props = Readonly<{
   noResultsLabel?: string
   maxMenuWidth?: number
   minMenuWidth?: number
+  /** Shown inside the trigger, before the selected value. Clicks on it open the menu. */
+  leading?: ReactNode
   renderOption?: (option: { value: string; label: string }) => ReactNode
 }>
 
@@ -40,6 +42,7 @@ export function DropdownSelect({
   noResultsLabel = "No matches",
   maxMenuWidth = 320,
   minMenuWidth = 0,
+  leading,
   renderOption,
 }: Props) {
   const options: Option[] = Children.toArray(children)
@@ -172,6 +175,7 @@ export function DropdownSelect({
           }
         }}
       >
+        {leading}
         <span>
           {selected
             ? (renderOption?.(selected) ?? selected.label)

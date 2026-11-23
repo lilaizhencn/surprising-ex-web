@@ -1,8 +1,8 @@
-import { X } from "lucide-react"
+import { ChevronDown, X } from "lucide-react"
 import { useEffect, useRef, useState } from "react"
 import { loadLeverageSetting, updateLeverageSetting } from "../../api/endpoints"
 import { DropdownSelect } from "../../components/ui/DropdownSelect"
-import { t } from "../../i18n"
+import { t, tf } from "../../i18n"
 import type { ProductLine } from "../../types/domain"
 import "./TradingTicketControls.css"
 
@@ -22,6 +22,7 @@ export function TradingTicketControls({
   onChange,
   canChangeLeverage = true,
   onMarginModeChange,
+  onNotice,
 }: {
   readonly userId: string | number | undefined
   readonly instrumentId: string
@@ -31,6 +32,7 @@ export function TradingTicketControls({
   readonly onChange: (value: LeverageSettings | null) => void
   readonly canChangeLeverage?: boolean
   readonly onMarginModeChange?: ((mode: "CROSS" | "ISOLATED") => void) | undefined
+  readonly onNotice?: ((message: string, failed?: boolean) => void) | undefined
 }) {
   const [mode, setMode] = useState(marginMode)
   const [setting, setSetting] = useState<LeverageSettings | null>(null)
@@ -63,13 +65,15 @@ export function TradingTicketControls({
           onChange(value)
         })
         .catch((error: unknown) => {
-          if (!cancelled)
-            setMessage(error instanceof Error ? error.message : t("Settings unavailable"))
+          if (cancelled) return
+          const detail = error instanceof Error ? error.message : t("Settings unavailable")
+          if (onNotice) onNotice(tf("{p0}: {p1}", { p0: t("Adjust leverage"), p1: detail }), true)
+          else setMessage(detail)
         })
     return () => {
       cancelled = true
     }
-  }, [userId, instrumentId, productLine, mode, onChange, reload])
+  }, [userId, instrumentId, productLine, mode, onChange, onNotice, reload])
   const save = async () => {
     if (!userId || !setting || !canChangeLeverage) return
     if (!/^\d+$/.test(draft.trim())) {
@@ -135,7 +139,8 @@ export function TradingTicketControls({
             dialog.current?.showModal()
           }}
         >
-          {setting ? `${setting.leveragePpm / 1_000_000}×` : "20×"} ▾
+          <span>{setting ? `${setting.leveragePpm / 1_000_000}×` : "20×"}</span>
+          <ChevronDown size={14} aria-hidden="true" />
         </button>
       </div>
       {message && (

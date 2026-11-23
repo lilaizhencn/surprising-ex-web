@@ -1,5 +1,6 @@
-import { BarChart3, ChevronDown, Info, RefreshCw, Settings2, Star } from "lucide-react"
+import { AlertCircle, CheckCircle2, ChevronDown, Info, Star, X } from "lucide-react"
 import { memo, useCallback, useEffect, useMemo, useRef, useState } from "react"
+import { createPortal } from "react-dom"
 import { ApiError } from "../../api/client"
 import {
   loadAssetScales,
@@ -19,22 +20,14 @@ import type {
 } from "../../api/types"
 import { BalanceSchema, OrderSchema, TriggerOrderSchema } from "../../api/types"
 import { PriceChart } from "../../components/trading/PriceChart"
-import {
-  AssetIcon,
-  Button,
-  Panel,
-  Price,
-  SearchField,
-  StateView,
-} from "../../components/ui/Primitives"
+import { AssetIcon, Panel, Price, SearchField, StateView } from "../../components/ui/Primitives"
 import { useRealtime } from "../../hooks/useRealtime"
-import { eventPrice } from "../../hooks/useRealtimeAssets"
+import { marketListPrices } from "../../hooks/useRealtimeAssets"
 import { t, tf } from "../../i18n"
 import { config } from "../../lib/config"
 import { demoMarkets } from "../../lib/demo"
 import { formatCompactNumber, formatNumber, formatPercent, formatPrice } from "../../lib/format"
 import { isPositiveDecimal, stepUnitsToDecimal, unitsToDecimal } from "../../lib/units"
-import type { WsEnvelope } from "../../realtime"
 import { toggleFavoriteMarket, useFavoriteMarkets } from "../../state/favoriteMarkets"
 import {
   type PendingOrderCommand,
@@ -150,11 +143,16 @@ export function TradePage({ productKey }: { readonly productKey: string }) {
     "positions" | "triggers" | "fundingMarket" | "fundingPayments" | "settings"
   >("positions")
   useEffect(() => {
-    if (!fundingProduct)
-      setAccountTab((tab) =>
-        tab === "fundingMarket" || tab === "fundingPayments" ? "positions" : tab,
-      )
-  }, [fundingProduct])
+    setAccountTab((tab) => {
+      if (!fundingProduct && (tab === "fundingMarket" || tab === "fundingPayments")) {
+        return "positions"
+      }
+      if (view.line === PRODUCT_LINES.spot && (tab === "triggers" || tab === "settings")) {
+        return "positions"
+      }
+      return tab
+    })
+  }, [fundingProduct, view.line])
   const [orderSettings, setOrderSettings] = useState<TradingOrderSettings>({
     marginMode: "CROSS",
     positionMode: "ONE_WAY",
@@ -187,6 +185,7 @@ export function TradePage({ productKey }: { readonly productKey: string }) {
     userId: string
   } | null>(null)
   const [ticketMode, setTicketMode] = useState<"standard" | "grid">("standard")
+  const [bookDepth, setBookDepth] = useState<10 | 20 | 50>(50)
   const demo = config.demoDataEnabled && !marketsRequestFinished
   const availableMarkets = markets.length > 0 ? markets : demo ? demoMarkets : []
   useEffect(() => {
@@ -234,23 +233,17 @@ export function TradePage({ productKey }: { readonly productKey: string }) {
     current?.instrumentId ?? "",
     view.line,
     period,
-    [
-      ...markets.map((market) => ({
-        channel: "trades",
-        instrumentId: market.instrumentId,
-        productLine: view.line,
-      })),
-      ...(current?.instrumentId && period !== "1m"
-        ? [
-            {
-              channel: "candles",
-              instrumentId: current.instrumentId,
-              productLine: view.line,
-              period: "1m",
-            },
-          ]
-        : []),
-    ],
+    bookDepth,
+    current?.instrumentId && period !== "1m"
+      ? [
+          {
+            channel: "candles",
+            instrumentId: current.instrumentId,
+            productLine: view.line,
+            period: "1m",
+          },
+        ]
+      : [],
   )
   const dayStats = useDayStats(current?.instrumentId, view.line, realtime.events, realtime.state)
   const privateAccount = realtime.views[view.line]
@@ -293,27 +286,7 @@ export function TradePage({ productKey }: { readonly productKey: string }) {
     setLeverageSetting(setting)
     if (setting) setOrderSettings((previous) => ({ ...previous, marginMode: setting.marginMode }))
   }, [])
-  const pairEvents = useMemo(() => {
-    const byInstrument = new Map<string, WsEnvelope>()
-    for (const event of realtime.events) {
-      if (
-        event.channel === "trades" &&
-        event.productLine === view.line &&
-        event.instrumentId &&
-        !byInstrument.has(event.instrumentId)
-      )
-        byInstrument.set(event.instrumentId, event)
-    }
-    return [...byInstrument.values()]
-  }, [realtime.events, view.line])
-  const pairEventsRef = useRef(pairEvents)
-  pairEventsRef.current = pairEvents
-  const [displayedPairEvents, setDisplayedPairEvents] = useState(pairEvents)
-  useEffect(() => {
-    setDisplayedPairEvents(pairEventsRef.current)
-    const timer = window.setInterval(() => setDisplayedPairEvents(pairEventsRef.current), 1000)
-    return () => window.clearInterval(timer)
-  }, [])
+  const listPrices = marketListPrices(realtime.events, view.line)
   const displayedDayStats = useMemo(() => {
     if (!current) return null
     const close = marketQuotes[current.instrumentId] ?? dayStats?.close ?? current.price
@@ -345,13 +318,7 @@ export function TradePage({ productKey }: { readonly productKey: string }) {
         row.productLine === view.line,
     )
     const data = event?.data as Record<string, unknown> | undefined
-    const receivedAt = Date.parse(event?.eventTime ?? "")
-    if (
-      data?.["status"] !== "READY" ||
-      !Number.isFinite(receivedAt) ||
-      Date.now() - receivedAt > 5000
-    )
-      return ""
+    if (data?.["status"] !== "READY") return ""
     try {
       const spec = marketQuantitySpec(current, assetScales)
       return stepUnitsToDecimal(String(data["openInterestSteps"]), spec.unitSize, spec.scale)
@@ -453,6 +420,7 @@ export function TradePage({ productKey }: { readonly productKey: string }) {
     setSelected("")
     selectedMarketRef.current = ""
     let pending = false
+    let marketErrorMessage: string | null = null
     const refreshMarkets = async () => {
       if (pending) return
       pending = true
@@ -492,17 +460,24 @@ export function TradePage({ productKey }: { readonly productKey: string }) {
         )
         setMarkets(productMarkets)
         setMarketsRequestFinished(true)
+        if (marketErrorMessage) {
+          const stale = marketErrorMessage
+          marketErrorMessage = null
+          setError((previous) => (previous === stale ? null : previous))
+        }
       } catch (reason: unknown) {
         if (!controller.signal.aborted) {
           setMarketsRequestFinished(true)
-          setError(readError(reason))
+          const message = tradeError("Market list", reason)
+          marketErrorMessage = message
+          setError(message)
         }
       } finally {
         pending = false
       }
     }
     void refreshMarkets()
-    const timer = window.setInterval(() => void refreshMarkets(), 10000)
+    const timer = window.setInterval(() => void refreshMarkets(), 60_000)
     return () => {
       window.clearInterval(timer)
       controller.abort()
@@ -525,7 +500,7 @@ export function TradePage({ productKey }: { readonly productKey: string }) {
         })
         .catch((reason: unknown) => {
           if (cancelled) return
-          const message = readError(reason)
+          const message = tradeError("Asset scales", reason)
           scaleErrorMessage = message
           setError(message)
           retryTimer = window.setTimeout(fetchScales, 2000)
@@ -560,19 +535,19 @@ export function TradePage({ productKey }: { readonly productKey: string }) {
             if (cancelled) return
             setFundingSettlement(null)
             if (!(reason instanceof ApiError && reason.status === 404))
-              setFundingMarketError(readError(reason))
+              notify(tradeError("Funding market history", reason), true)
           })
       })
       .catch((reason: unknown) => {
         if (cancelled) return
         setFundingHistory([])
         setFundingSettlement(null)
-        setFundingMarketError(readError(reason))
+        notify(tradeError("Funding market history", reason), true)
       })
     return () => {
       cancelled = true
     }
-  }, [accountTab, current?.instrumentId, view.line, fundingProduct])
+  }, [accountTab, current?.instrumentId, view.line, fundingProduct, notify])
 
   useEffect(() => {
     setFundingPayments([])
@@ -586,12 +561,19 @@ export function TradePage({ productKey }: { readonly productKey: string }) {
       .catch((reason: unknown) => {
         if (cancelled) return
         setFundingPayments([])
-        setFundingPaymentsError(readError(reason))
+        notify(tradeError("Funding payments", reason), true)
       })
     return () => {
       cancelled = true
     }
-  }, [accountTab, current?.instrumentId, currentAccountUserId(session), view.line, fundingProduct])
+  }, [
+    accountTab,
+    current?.instrumentId,
+    currentAccountUserId(session),
+    view.line,
+    fundingProduct,
+    notify,
+  ])
 
   return (
     <div className="trade-page">
@@ -603,6 +585,12 @@ export function TradePage({ productKey }: { readonly productKey: string }) {
           onClose={clearNotice}
         />
       )}
+      <TradePageErrorToast
+        demo={demo}
+        error={error}
+        marketDataError={marketDataError}
+        notify={notify}
+      />
       <div className="trade-shell">
         <header className="trade-market-header">
           <div>
@@ -704,8 +692,7 @@ export function TradePage({ productKey }: { readonly productKey: string }) {
                   <PairMarketList
                     markets={markets}
                     productLine={view.line}
-                    events={displayedPairEvents}
-                    quotes={marketQuotes}
+                    listPrices={listPrices}
                     selectedSymbol={current?.instrumentId}
                     search={pairSearch}
                     favoritesOnly={pairTab === "favorites"}
@@ -742,7 +729,7 @@ export function TradePage({ productKey }: { readonly productKey: string }) {
               {formatPercent(displayedDayStats?.change ?? null)}
             </strong>
           </div>
-          <div>
+          <div className="trade-stat-extra">
             <small>{t("24h Open")}</small>
             <strong className="mono">
               <Price
@@ -752,7 +739,7 @@ export function TradePage({ productKey }: { readonly productKey: string }) {
               />
             </strong>
           </div>
-          <div>
+          <div className="trade-stat-extra">
             <small>{t("24h High")}</small>
             <strong className="mono">
               <Price
@@ -762,7 +749,7 @@ export function TradePage({ productKey }: { readonly productKey: string }) {
               />
             </strong>
           </div>
-          <div>
+          <div className="trade-stat-extra">
             <small>{t("24h Low")}</small>
             <strong className="mono">
               <Price
@@ -772,7 +759,7 @@ export function TradePage({ productKey }: { readonly productKey: string }) {
               />
             </strong>
           </div>
-          <div>
+          <div className="trade-stat-extra">
             <small>{t("24h Close")}</small>
             <strong className="mono">
               <Price
@@ -782,7 +769,7 @@ export function TradePage({ productKey }: { readonly productKey: string }) {
               />
             </strong>
           </div>
-          <div>
+          <div className="trade-stat-volume">
             <small>
               {t("24h Volume")} ({current?.baseAsset}
               {t(")")}
@@ -791,7 +778,7 @@ export function TradePage({ productKey }: { readonly productKey: string }) {
               {formatTradeQuantity(displayedDayStats ? String(displayedDayStats.volume) : "")}
             </strong>
           </div>
-          <div>
+          <div className="trade-stat-volume">
             <small>
               {t("24h Turnover")} ({current?.quoteAsset}
               {t(")")}
@@ -846,10 +833,7 @@ export function TradePage({ productKey }: { readonly productKey: string }) {
                 </strong>
               </div>
               <div>
-                <small>
-                  {t("Open interest")} ({t("Contracts")}
-                  {t(")")}
-                </small>
+                <small>{t("Open interest")}</small>
                 <strong className="mono" title={openInterestQuantity}>
                   {formatTradeQuantity(openInterestQuantity)}
                 </strong>
@@ -895,12 +879,6 @@ export function TradePage({ productKey }: { readonly productKey: string }) {
                 {value}
               </button>
             ))}
-            <span />
-            <BarChart3 size={18} />
-            <Settings2 size={18} />
-            <Button tone="ghost" onClick={realtime.refresh}>
-              <RefreshCw size={16} />
-            </Button>
           </div>
           <TradePriceChart
             key={`${view.line}:${current?.instrumentId ?? ""}`}
@@ -963,16 +941,18 @@ export function TradePage({ productKey }: { readonly productKey: string }) {
                   </button>
                 </>
               ) : null}
-              <button
-                type="button"
-                role="tab"
-                aria-selected={accountTab === "settings"}
-                className={accountTab === "settings" ? "active" : ""}
-                onClick={() => setAccountTab("settings")}
-              >
-                {" "}
-                {t("Account settings & risk")}{" "}
-              </button>
+              {view.line !== PRODUCT_LINES.spot ? (
+                <button
+                  type="button"
+                  role="tab"
+                  aria-selected={accountTab === "settings"}
+                  className={accountTab === "settings" ? "active" : ""}
+                  onClick={() => setAccountTab("settings")}
+                >
+                  {" "}
+                  {t("Account settings & risk")}{" "}
+                </button>
+              ) : null}
             </div>
             <div className="trade-account-body" role="tabpanel">
               {accountTab === "settings" ? (
@@ -1068,6 +1048,8 @@ export function TradePage({ productKey }: { readonly productKey: string }) {
           assetScales={assetScales}
           book={book}
           recentTrades={recentTrades}
+          bookDepth={bookDepth}
+          onBookDepthChange={setBookDepth}
           onPriceSelect={selectBookPrice}
         />
         <div className="trade-order-pane-container">
@@ -1121,15 +1103,6 @@ export function TradePage({ productKey }: { readonly productKey: string }) {
           )}
         </div>
       </div>
-      {(error || marketDataError) && !demo ? (
-        <div className="container trade-notice">
-          <StateView
-            kind="error"
-            message={error ?? marketDataError ?? ""}
-            retry={() => window.location.reload()}
-          />
-        </div>
-      ) : null}
       {demo ? (
         <div className="demo-banner trade-demo-banner">
           {" "}
@@ -1238,12 +1211,10 @@ function ppmValue(value: number | undefined): string {
   return value === undefined ? "—" : `${(value / 10_000).toFixed(4)}%`
 }
 
-/** The visible selector owns its subscriptions and one-second display cadence. */
 const PairMarketList = memo(function PairMarketList({
   markets,
   productLine,
-  events,
-  quotes,
+  listPrices,
   selectedSymbol,
   search,
   favoritesOnly,
@@ -1254,8 +1225,7 @@ const PairMarketList = memo(function PairMarketList({
 }: {
   readonly markets: readonly Market[]
   readonly productLine: ProductLine
-  readonly events: readonly WsEnvelope[]
-  readonly quotes: Readonly<Record<string, number>>
+  readonly listPrices: ReadonlyMap<string, number>
   readonly selectedSymbol: string | undefined
   readonly search: string
   readonly favoritesOnly: boolean
@@ -1311,8 +1281,7 @@ const PairMarketList = memo(function PairMarketList({
             </button>
             <PairMarketValues
               market={market}
-              events={events}
-              quote={quotes[market.instrumentId]}
+              price={listPrices.get(market.instrumentId) ?? market.price}
               assetScales={assetScales}
             />
           </div>
@@ -1329,19 +1298,13 @@ const PairMarketList = memo(function PairMarketList({
 
 function PairMarketValues({
   market,
-  events,
-  quote,
+  price,
   assetScales,
 }: {
   readonly market: Market
-  readonly events: readonly WsEnvelope[]
-  readonly quote: number | undefined
+  readonly price: number | null
   readonly assetScales: Readonly<Record<string, string>>
 }) {
-  const event =
-    events.find((row) => row.channel === "trades" && row["instrumentId"] === market.instrumentId) ??
-    events.find((row) => row.channel === "mark" && row["instrumentId"] === market.instrumentId)
-  const price = eventPrice(event, market, assetScales) ?? quote ?? market.price
   const change = market.change24h
   return (
     <span className="pair-market-values">
@@ -1359,6 +1322,29 @@ function PairMarketValues({
   )
 }
 
+function TradePageErrorToast({
+  demo,
+  error,
+  marketDataError,
+  notify,
+}: {
+  readonly demo: boolean
+  readonly error: string | null
+  readonly marketDataError: string | undefined
+  readonly notify: (message: string, error?: boolean) => void
+}) {
+  const shown = useRef<{ message: string; at: number } | null>(null)
+  const message = demo ? null : [error, marketDataError].filter(Boolean).join("\n")
+  useEffect(() => {
+    if (!message) return
+    const now = Date.now()
+    if (shown.current?.message === message && now - shown.current.at < 30_000) return
+    shown.current = { message, at: now }
+    notify(message, true)
+  }, [message, notify])
+  return null
+}
+
 function TradeToast({
   message,
   error,
@@ -1368,27 +1354,79 @@ function TradeToast({
   readonly error: boolean
   readonly onClose: () => void
 }) {
+  const toastRef = useRef<HTMLDivElement>(null)
   useEffect(() => {
-    const timer = setTimeout(onClose, 3000)
-    return () => clearTimeout(timer)
-  }, [onClose])
-  return (
+    const node = toastRef.current
+    if (!node) return
+    const announcing = node as HTMLDivElement & {
+      ariaNotify?: (text: string, options?: { priority?: "important" | "none" }) => void
+    }
+    const announce = announcing.ariaNotify
+    if (typeof announce === "function")
+      announce.call(announcing, message, { priority: error ? "important" : "none" })
+    if (!node.matches(":popover-open")) node.showPopover()
+    let remaining = 3000
+    let started = Date.now()
+    let timer = window.setTimeout(onClose, remaining)
+    const pause = () => {
+      window.clearTimeout(timer)
+      remaining -= Date.now() - started
+    }
+    const resume = (event: FocusEvent) => {
+      if (node.contains(event.relatedTarget as Node | null)) return
+      started = Date.now()
+      timer = window.setTimeout(onClose, Math.max(remaining, 300))
+    }
+    node.addEventListener("focusin", pause)
+    node.addEventListener("focusout", resume)
+    return () => {
+      window.clearTimeout(timer)
+      node.removeEventListener("focusin", pause)
+      node.removeEventListener("focusout", resume)
+      if (node.matches(":popover-open")) node.hidePopover()
+    }
+  }, [error, message, onClose])
+  const toast = (
     <div
+      ref={toastRef}
+      popover="manual"
       className={`trade-toast ${error ? "trade-toast-error" : "trade-toast-success"}`}
-      role={error ? "alert" : "status"}
+      role="region"
+      aria-label={t("Notifications")}
     >
-      <span>{message}</span>
-      <button type="button" onClick={onClose} aria-label={t("Close")}>
-        ×
+      {error ? (
+        <AlertCircle className="trade-toast-icon" size={18} aria-hidden="true" />
+      ) : (
+        <CheckCircle2 className="trade-toast-icon" size={18} aria-hidden="true" />
+      )}
+      <span
+        className="trade-toast-message"
+        role={
+          typeof HTMLElement !== "undefined" && "ariaNotify" in HTMLElement.prototype
+            ? undefined
+            : error
+              ? "alert"
+              : "status"
+        }
+      >
+        {message}
+      </span>
+      <button type="button" className="trade-toast-close" onClick={onClose} aria-label={t("Close")}>
+        <X size={14} aria-hidden="true" />
       </button>
     </div>
   )
+  return createPortal(toast, document.body)
 }
 
 function readError(reason: unknown): string {
   return reason instanceof Error
     ? reason.message
     : t("Trading service is unavailable. Please retry later.")
+}
+
+function tradeError(source: string, reason: unknown): string {
+  return tf("{p0}: {p1}", { p0: t(source), p1: readError(reason) })
 }
 function numberValue(row: Record<string, unknown> | null, key: string): number | null {
   const value = row?.[key]

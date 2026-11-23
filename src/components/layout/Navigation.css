@@ -75,8 +75,10 @@ textarea {
   display: inline-grid;
   align-self: center;
   place-items: center;
-  width: 24px;
-  height: 32px;
+  width: 16px;
+  height: 28px;
+  margin-left: -8px;
+  margin-right: 8px;
   padding: 0;
   border: 0;
   border-radius: var(--radius-sm);

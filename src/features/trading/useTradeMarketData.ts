@@ -13,7 +13,7 @@ import {
   FundingRateSchema,
   OrderBookSchema,
 } from "../../api/types"
-import { t } from "../../i18n"
+import { t, tf } from "../../i18n"
 import type { WsEnvelope } from "../../realtime"
 import { type Candle, type Market, PRODUCT_LINES, type ProductLine } from "../../types/domain"
 import {
@@ -105,8 +105,8 @@ export function useTradeMarketData(
             .slice(-120)
         })
       })
-      .catch(() => {
-        if (generation === marketGeneration.current) onError(t("Candlestick history unavailable"))
+      .catch((reason: unknown) => {
+        if (generation === marketGeneration.current) onError(feedError("Candles", reason))
       })
     return () => {
       controller.abort()
@@ -130,8 +130,8 @@ export function useTradeMarketData(
         }
         setRecentTrades((live) => mergeRecentTrades(history, live))
       })
-      .catch(() => {
-        if (!controller.signal.aborted) onError(t("Market data unavailable"))
+      .catch((reason: unknown) => {
+        if (!controller.signal.aborted) onError(feedError("Recent trades", reason))
       })
     return () => {
       controller.abort()
@@ -187,10 +187,8 @@ export function useTradeMarketData(
         .catch(() => {})
     }
     syncLatestReference()
-    const timer = window.setInterval(syncLatestReference, 2_500)
     return () => {
       controller.abort()
-      window.clearInterval(timer)
     }
   }, [current?.instrumentId, productLine])
 
@@ -289,8 +287,14 @@ export function useTradeMarketData(
           })
       } catch {
         // Only a valid update of this same product/instrument/channel clears its fault.
+        const source = feedSource(text(event, "channel"))
         setFeedErrors((previous) =>
-          previous[key] ? previous : { ...previous, [key]: t("Market data unavailable") },
+          previous[key]
+            ? previous
+            : {
+                ...previous,
+                [key]: feedError(source, new Error(t("Market data unavailable"))),
+              },
         )
       }
     }
@@ -313,6 +317,25 @@ export function useTradeMarketData(
     marketDataError,
   }
 }
+const feedSources: Readonly<Record<string, string>> = {
+  candles: "Candles",
+  depth: "Order book",
+  funding: "Funding market history",
+  index: "Index price",
+  mark: "Mark price",
+  trades: "Recent trades",
+}
+
+function feedSource(channel: string): string {
+  return feedSources[channel] ?? "Market list"
+}
+
+function feedError(source: string, reason: unknown): string {
+  const detail =
+    reason instanceof Error && reason.message ? reason.message : t("Market data unavailable")
+  return tf("{p0}: {p1}", { p0: t(source), p1: detail })
+}
+
 function text(row: Record<string, unknown>, key: string): string {
   const value = row[key]
   return typeof value === "string" || typeof value === "number" ? String(value) : ""

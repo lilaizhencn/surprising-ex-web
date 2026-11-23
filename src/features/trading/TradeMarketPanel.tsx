@@ -20,6 +20,8 @@ export const TradeMarketPanel = memo(function TradeMarketPanel({
   assetScales,
   book,
   recentTrades,
+  bookDepth = 50,
+  onBookDepthChange = () => {},
   onPriceSelect: selectBookPrice,
 }: {
   readonly current: Market | null
@@ -27,10 +29,11 @@ export const TradeMarketPanel = memo(function TradeMarketPanel({
   readonly assetScales: Readonly<Record<string, string>>
   readonly book: ApiOrderBook | null
   readonly recentTrades: readonly Record<string, unknown>[]
+  readonly bookDepth?: 10 | 20 | 50
+  readonly onBookDepthChange?: (depth: 10 | 20 | 50) => void
   readonly onPriceSelect: (price: string) => void
 }) {
   const [marketSideTab, setMarketSideTab] = useState<"book" | "trades">("book")
-  const [bookDepth, setBookDepth] = useState<10 | 20 | 50>(50)
   const [bookPrecision, setBookPrecision] = useState(1)
   return (
     <aside className="trade-market-side">
@@ -74,7 +77,7 @@ export const TradeMarketPanel = memo(function TradeMarketPanel({
           }
           quoteAsset={current?.quoteAsset ?? "—"}
           onPriceSelect={selectBookPrice}
-          onDepthChange={setBookDepth}
+          onDepthChange={onBookDepthChange}
           onPrecisionChange={setBookPrecision}
         />
       ) : (

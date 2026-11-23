@@ -463,7 +463,8 @@ export function subscriptionProducts(
 }
 export function subscriptionKey(s: RealtimeSubscription): string {
   if (isC2cSubscription(s)) return `${s.channel}:${s.conversationId ?? ""}`
-  return `${s.productLine}:${s.channel}:${s.instrumentId ?? "*"}:${s.period ?? ""}`
+  const depth = s.channel === "depth" && s.depth ? `:${s.depth}` : ""
+  return `${s.productLine}:${s.channel}:${s.instrumentId ?? "*"}:${s.period ?? ""}${depth}`
 }
 export function privateSubscriptions(products: readonly ProductLine[]): Subscription[] {
   return products.flatMap((productLine) =>

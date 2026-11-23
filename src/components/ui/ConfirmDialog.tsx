@@ -33,7 +33,7 @@ export function ConfirmDialog({
   return (
     <StandardDialog title={title} onClose={onCancel} closeOnBackdrop>
       {description ? <p style={{ whiteSpace: "pre-line" }}>{description}</p> : null}
-      <div className="security-dialog-actions" style={{ justifyContent: "flex-end" }}>
+      <div className="security-dialog-actions">
         <Button tone="outline" onClick={onCancel}>
           {cancelLabel ?? t("Cancel")}
         </Button>

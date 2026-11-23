@@ -1,11 +1,12 @@
 import { useEffect, useRef, useState } from "react"
-import { loadDayWindow } from "../../api/endpoints"
+import { loadDaySummary } from "../../api/endpoints"
 import { type ApiCandle, CandleSchema } from "../../api/types"
 import type { RealtimeState } from "../../hooks/useRealtime"
 import type { WsEnvelope } from "../../realtime"
 import type { ProductLine } from "../../types/domain"
 
 const DAY = 86_400_000
+const SUMMARY_REFRESH_MS = 60_000
 
 // The minute window is a display projection of server aggregates, never of chart bars.
 // Absolute bucket replacements avoid double-counting volume on repeated WS updates.
@@ -63,12 +64,6 @@ export function useDayStats(
   connection: RealtimeState,
 ) {
   const key = `${productLine}:${instrumentId ?? ""}`
-  // This hook owns one bounded minute window. React receives only its current summary.
-  const window = useRef<{ key: string; ready: boolean; rows: readonly ApiCandle[] }>({
-    key: "",
-    ready: false,
-    rows: [],
-  })
   const [summary, setSummary] = useState<{
     key: string
     value: ReturnType<typeof summarizeDayWindow>
@@ -77,6 +72,7 @@ export function useDayStats(
   const latestMinute = useRef<WsEnvelope | undefined>(undefined)
   const wasLive = useRef(false)
   const needsRecovery = useRef(false)
+
   useEffect(() => {
     if (connection === "live") {
       if (needsRecovery.current) setRecovery((value) => value + 1)
@@ -84,31 +80,46 @@ export function useDayStats(
       wasLive.current = true
     } else if (wasLive.current) needsRecovery.current = true
   }, [connection])
+
   useEffect(() => {
     let cancelled = false
     const controller = new AbortController()
-    window.current = { key, ready: false, rows: [] }
     setSummary({ key, value: null })
-    if (instrumentId)
-      void loadDayWindow(instrumentId, productLine, controller.signal)
-        .then((history) => {
-          if (cancelled) return
-          const live = window.current
-          window.current = {
+
+    const fetchSummary = () => {
+      if (!instrumentId) return
+      void loadDaySummary(instrumentId, productLine, controller.signal)
+        .then((data) => {
+          if (cancelled || !data) return
+          const open = data.open ?? 0
+          const close = data.close ?? 0
+          setSummary({
             key,
-            ready: true,
-            rows: mergeDayWindow(history, live.key === key ? live.rows : [], Date.now()),
-          }
-          setSummary({ key, value: summarizeDayWindow(window.current.rows, Date.now()) })
+            value: {
+              open,
+              close,
+              high: data.high ?? close,
+              low: data.low ?? close,
+              volume: data.volume ?? 0,
+              quoteVolume: data.quoteVolume ?? null,
+              change: data.change ?? (open > 0 ? ((close - open) / open) * 100 : null),
+            },
+          })
         })
         .catch(() => {
-          // Do not label a few live minutes as a complete day when initialization fails.
+          // Keep last known summary on transient network errors.
         })
+    }
+
+    fetchSummary()
+    const timer = window.setInterval(fetchSummary, SUMMARY_REFRESH_MS)
     return () => {
       cancelled = true
       controller.abort()
+      window.clearInterval(timer)
     }
   }, [instrumentId, productLine, key, recovery])
+
   useEffect(() => {
     const updates = events.flatMap((event) => {
       if (
@@ -125,25 +136,32 @@ export function useDayStats(
       return parsed.success ? [parsed.data] : []
     })
     if (updates.length === 0) return
-    const previous = window.current
-    window.current = {
-      key,
-      ready: previous.key === key && previous.ready,
-      rows: mergeDayWindow(previous.key === key ? previous.rows : [], updates, Date.now()),
-    }
+    setSummary((prev) => {
+      if (prev.key !== key || !prev.value) return prev
+      let { high, low, close } = prev.value
+      const { open, volume, quoteVolume } = prev.value
+      for (const candle of updates) {
+        const cHigh = Number(candle.highPrice)
+        const cLow = Number(candle.lowPrice)
+        const cClose = Number(candle.closePrice)
+        if (Number.isFinite(cHigh)) high = Math.max(high, cHigh)
+        if (Number.isFinite(cLow)) low = Math.min(low, cLow)
+        if (Number.isFinite(cClose)) close = cClose
+      }
+      return {
+        key,
+        value: {
+          open,
+          close,
+          high,
+          low,
+          volume,
+          quoteVolume,
+          change: open > 0 ? ((close - open) / open) * 100 : prev.value.change,
+        },
+      }
+    })
   }, [events, instrumentId, productLine, key])
-  useEffect(() => {
-    // Publish slower-changing statistics once per second; expire old buckets even without trades.
-    const timer = setInterval(() => {
-      const current = window.current
-      const now = Date.now()
-      current.rows = mergeDayWindow(current.rows, [], now)
-      setSummary({
-        key: current.key,
-        value: current.ready ? summarizeDayWindow(current.rows, now) : null,
-      })
-    }, 1000)
-    return () => clearInterval(timer)
-  }, [])
+
   return summary.key === key ? summary.value : null
 }

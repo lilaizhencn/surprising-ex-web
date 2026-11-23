@@ -168,6 +168,33 @@ export async function loadCandles(
   return response.candles ?? response.items ?? []
 }
 
+const DaySummarySchema = z.object({
+  open: z.coerce.number().optional(),
+  close: z.coerce.number().optional(),
+  high: z.coerce.number().optional(),
+  low: z.coerce.number().optional(),
+  volume: z.coerce.number().optional(),
+  quoteVolume: z.coerce.number().optional(),
+  change: z.coerce.number().optional(),
+})
+
+export type ApiDaySummary = z.infer<typeof DaySummarySchema>
+
+/** Server-aggregated 24h rolling summary; avoids fetching 1441 1m candles per window. */
+export async function loadDaySummary(
+  instrumentId: string,
+  productLine: ProductLine,
+  signal?: AbortSignal,
+): Promise<ApiDaySummary | null> {
+  const query = new URLSearchParams({ instrumentId, productLine })
+  const response = await request(
+    `/api/v1/instruments/day-summary?${query.toString()}`,
+    DaySummarySchema,
+    { productLine, retry: 0, ...(signal ? { signal } : {}) },
+  )
+  return response.open !== undefined && response.close !== undefined ? response : null
+}
+
 /** Fixed minute-resolution rolling-day history, independent of the chart selection. */
 
 export async function loadDayWindow(
