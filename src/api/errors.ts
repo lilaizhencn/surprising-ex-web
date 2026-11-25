@@ -97,7 +97,43 @@ const validationMessages: Record<string, string> = {
   "leveragePpm must be at least 1x": "Please enter leverage within the allowed range.",
 }
 
+export interface AccountFrozenInfo {
+  readonly reason: string | null
+  readonly frozenUntil: string | null
+}
+
+export function extractAccountFrozen(payload: unknown): AccountFrozenInfo | null {
+  if (!record(payload) || payload["code"] !== "ACCOUNT_FROZEN") return null
+  const reason = typeof payload["reason"] === "string" && payload["reason"].trim() ? payload["reason"].trim() : null
+  const frozenUntil =
+    typeof payload["frozenUntil"] === "string" && payload["frozenUntil"].trim() ? payload["frozenUntil"].trim() : null
+  return { reason, frozenUntil }
+}
+
+export function formatFrozenUntil(iso: string | null): string {
+  if (!iso) return t("Permanent")
+  const date = new Date(iso)
+  if (Number.isNaN(date.getTime())) return iso
+  return date.toLocaleString(undefined, {
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit",
+    hour: "2-digit",
+    minute: "2-digit",
+    hour12: false,
+  })
+}
+
+export function formatAccountFrozenMessage(info: AccountFrozenInfo): string {
+  const parts = [t("Account suspended")]
+  if (info.reason) parts.push(`${t("Reason")}: ${info.reason}`)
+  parts.push(`${t("Until")}: ${formatFrozenUntil(info.frozenUntil)}`)
+  return parts.join(" · ")
+}
+
 export function apiErrorMessage(payload: unknown, status: number, mutating = false): string {
+  const frozen = extractAccountFrozen(payload)
+  if (frozen) return formatAccountFrozenMessage(frozen)
   const row = record(payload) ? payload : {}
   const fields = [
     row["code"],

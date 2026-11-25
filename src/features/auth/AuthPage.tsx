@@ -3,6 +3,12 @@ import { useEffect, useRef, useState } from "react"
 import { type AffiliateInvitation, affiliateApi } from "../../api/affiliate"
 import { ApiError } from "../../api/client"
 import { authApi } from "../../api/endpoints"
+import {
+  type AccountFrozenInfo,
+  extractAccountFrozen,
+  formatAccountFrozenMessage,
+  formatFrozenUntil,
+} from "../../api/errors"
 import { type LoginChallenge, LoginChallengeSchema } from "../../api/types"
 import { Button, Field } from "../../components/ui/Primitives"
 import { navigateInApplication } from "../../hooks/useBrowserNavigation"
@@ -38,12 +44,18 @@ export function AuthPage({ mode }: { readonly mode: AuthMode }) {
   const [message, setMessage] = useState("")
   const [loading, setLoading] = useState(false)
   const [credentialsRejected, setCredentialsRejected] = useState(false)
+  const [frozenInfo, setFrozenInfo] = useState<AccountFrozenInfo | null>(null)
   const [legalReady, setLegalReady] = useState(false)
   const loginErrorDialog = useRef<HTMLDialogElement>(null)
   useEffect(() => {
-    if (credentialsRejected) loginErrorDialog.current?.showModal()
-    else loginErrorDialog.current?.close()
-  }, [credentialsRejected])
+    const dialog = loginErrorDialog.current
+    if (!dialog) return
+    if (credentialsRejected || frozenInfo) {
+      if (!dialog.open) dialog.showModal()
+    } else if (dialog.open) {
+      dialog.close()
+    }
+  }, [credentialsRejected, frozenInfo])
   useEffect(() => {
     if (mode !== "register" || !inviteCode.trim()) {
       setInvitePreview(null)
@@ -123,7 +135,13 @@ export function AuthPage({ mode }: { readonly mode: AuthMode }) {
       if (mode === "login" && reason instanceof ApiError && reason.status === 401) {
         setCredentialsRejected(true)
       } else if (mode === "login" && reason instanceof ApiError && reason.status === 403) {
-        setMessage(t("This account cannot sign in right now. Please contact support."))
+        const frozen = extractAccountFrozen(reason.payload)
+        if (frozen) {
+          setFrozenInfo(frozen)
+          setMessage(formatAccountFrozenMessage(frozen))
+        } else {
+          setMessage(t("This account cannot sign in right now. Please contact support."))
+        }
       } else {
         setMessage(verificationMessage(reason))
       }
@@ -163,11 +181,35 @@ export function AuthPage({ mode }: { readonly mode: AuthMode }) {
         className="standard-dialog auth-error-dialog"
         aria-labelledby="login-error-title"
         aria-describedby="login-error-description"
-        onClose={() => setCredentialsRejected(false)}
+        onClose={() => {
+          setCredentialsRejected(false)
+          setFrozenInfo(null)
+        }}
       >
-        <h2 id="login-error-title">{t("Sign-in failed")}</h2>
-        <p id="login-error-description">{t("Incorrect username or password.")}</p>
-        <Button onClick={() => setCredentialsRejected(false)}>{t("Confirm")}</Button>
+        <h2 id="login-error-title">{frozenInfo ? t("Account suspended") : t("Sign-in failed")}</h2>
+        {frozenInfo ? (
+          <div id="login-error-description" className="auth-frozen-details">
+            <p>
+              <strong>{t("Reason")}: </strong>
+              {frozenInfo.reason ?? t("Account suspended by administrator")}
+            </p>
+            <p>
+              <strong>{t("Until")}: </strong>
+              {formatFrozenUntil(frozenInfo.frozenUntil)}
+            </p>
+          </div>
+        ) : (
+          <p id="login-error-description">{t("Incorrect username or password.")}</p>
+        )}
+        <Button
+          autoFocus
+          onClick={() => {
+            setCredentialsRejected(false)
+            setFrozenInfo(null)
+          }}
+        >
+          {t("Confirm")}
+        </Button>
       </dialog>
       <div className="auth-art" aria-hidden="true">
         <div className="art-band art-blue" />
