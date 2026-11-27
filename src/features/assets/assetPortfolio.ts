@@ -1,6 +1,11 @@
-import { formatNumber, formatPrice, formatUsd } from "../../lib/format"
+import { formatNumber, formatPrice } from "../../lib/format"
 import { signedUnitsToDecimal } from "../../lib/units"
 import type { Balance, ProductLine } from "../../types/domain"
+
+const usdTwoDecimalFormatter = new Intl.NumberFormat("en-US", {
+  minimumFractionDigits: 2,
+  maximumFractionDigits: 2,
+})
 
 export const productAccounts: Readonly<Record<ProductLine, string>> = {
   SPOT: "SPOT",
@@ -55,7 +60,9 @@ export function aggregateAssets(rows: readonly Balance[]): readonly Balance[] {
     })
   }
   return [...byAsset.values()].sort(
-    (left, right) => (right.estimatedUsd ?? -Infinity) - (left.estimatedUsd ?? -Infinity),
+    (left, right) =>
+      (right.estimatedUsd ?? -Infinity) - (left.estimatedUsd ?? -Infinity) ||
+      left.asset.localeCompare(right.asset),
   )
 }
 
@@ -88,7 +95,7 @@ export function assetUsd(value: number | null): string {
   if (value === null || !Number.isFinite(value)) return "—"
   if (value !== 0 && Math.abs(value) < 0.01)
     return `${value < 0 ? "-" : ""}$${formatPrice(Math.abs(value))}`
-  return formatUsd(value)
+  return `${value < 0 ? "-" : ""}$${usdTwoDecimalFormatter.format(Math.abs(value))}`
 }
 
 export function allocationSegments(rows: readonly Balance[]) {

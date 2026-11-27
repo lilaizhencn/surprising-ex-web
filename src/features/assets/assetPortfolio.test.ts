@@ -25,6 +25,8 @@ it("keeps unknown equity and tiny nonzero estimates visible without a misleading
   expect(allocationSegments([balance])).toEqual([])
   expect(allocationSegments([{ ...balance, estimatedUsd: -1 }])).toEqual([])
   expect(assetUsd(0.000001)).not.toBe("$0.00")
+  expect(assetUsd(0)).toBe("$0.00")
+  expect(assetUsd(1234.5)).toBe("$1,234.50")
   expect(assetUsd(null)).toBe("—")
 })
 

@@ -2,13 +2,17 @@
   /* Keep fallback glyphs on the same x-height as Space Grotesk while it loads. */
   font-size-adjust: from-font;
   --asset-distribution-body: calc(6 * 32px + 5 * 9px);
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-7);
 }
 .assets-page .mono {
   font-size-adjust: ch-width from-font;
+  font-variant-numeric: tabular-nums;
 }
 .assets-page .page-heading {
   align-items: flex-start;
-  margin-bottom: var(--space-5);
+  margin-block-end: 0;
 }
 .assets-page .page-heading p {
   margin: var(--space-2) 0 0;
@@ -81,6 +85,7 @@
 .assets-page .asset-overview-grid {
   grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr);
   gap: var(--space-5);
+  margin-block-end: 0;
 }
 .assets-page .balance-hero {
   /* The shared hero rule is an inline-size container, which sizes as if it had no children
@@ -209,18 +214,57 @@
   margin: 0;
   line-height: 1.7;
 }
+.assets-section {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+  padding-block-start: var(--space-6);
+  border-block-start: 1px solid var(--color-border-soft);
+}
+.assets-section-heading {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: safe center;
+  gap: var(--space-3) var(--space-4);
+  min-block-size: 44px;
+}
+.assets-section-heading h2 {
+  margin: 0;
+  font-size: var(--font-h3);
+  font-weight: 600;
+  line-height: 1.3;
+  letter-spacing: -0.01em;
+}
 .assets-page .asset-product-grid {
+  grid-template-columns: repeat(auto-fit, minmax(185px, 1fr));
   gap: var(--space-3);
 }
 .assets-page .asset-product-card {
   box-sizing: border-box;
-  height: 120px;
-  min-height: 120px;
+  block-size: 120px;
+  min-block-size: 120px;
   padding: var(--space-4);
   overflow: clip;
   border-color: var(--color-border-soft);
   align-content: start;
   grid-template-rows: 17px 42px 17px;
+  transition:
+    border-color var(--motion-fast),
+    background var(--motion-fast),
+    transform var(--motion-fast),
+    box-shadow var(--motion-fast);
+}
+.assets-page .asset-product-card:hover {
+  border-color: color-mix(in oklab, var(--color-primary) 55%, var(--color-border));
+  background: color-mix(in oklab, var(--color-surface-raised) 65%, var(--color-surface));
+  transform: translateY(-2px);
+  box-shadow: 0 10px 28px rgba(0, 0, 0, 0.22);
+}
+@media (prefers-reduced-motion: reduce) {
+  .assets-page .asset-product-card:hover {
+    transform: none;
+  }
 }
 .assets-page .asset-product-card > span {
   overflow: clip;
@@ -240,7 +284,7 @@
   font-size: var(--font-body-small);
   font-weight: 600;
   line-height: 21px;
-  max-height: 42px;
+  max-block-size: 42px;
 }
 .assets-page .asset-product-card small {
   overflow: clip;
@@ -255,58 +299,123 @@
   gap: var(--space-2);
   font-size: var(--font-body-small);
 }
-.assets-balance-heading {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: space-between;
-  align-items: center;
-  gap: var(--space-4);
-  margin-bottom: var(--space-4);
+.assets-ledger-link {
+  min-block-size: 36px;
+  padding: var(--space-1) var(--space-3);
+  border: 1px solid var(--color-border-soft);
+  border-radius: var(--radius-sm);
+  background: var(--color-surface);
+  transition:
+    border-color var(--motion-fast),
+    background var(--motion-fast);
 }
-.assets-page .assets-balance-heading h2 {
-  margin: 0;
-  font-size: var(--font-h3);
-  font-weight: 600;
+.assets-ledger-link:hover {
+  text-decoration: none;
+  border-color: color-mix(in oklab, var(--color-primary) 55%, var(--color-border));
+  background: var(--color-surface-raised);
 }
 .assets-balance-filters {
   display: flex;
   flex-wrap: wrap;
-  align-items: center;
-  gap: var(--space-4);
+  align-items: safe center;
+  gap: var(--space-3) var(--space-4);
 }
 .assets-balance-filters .search-field {
-  width: 220px;
+  inline-size: clamp(210px, 24vw, 270px);
+  min-block-size: 40px;
+  border-color: var(--color-border-soft);
+  transition:
+    border-color var(--motion-fast),
+    box-shadow var(--motion-fast);
+}
+.assets-balance-filters .search-field:focus-within {
+  border-color: var(--color-primary);
+  box-shadow: 0 0 0 3px color-mix(in oklab, var(--color-primary) 16%, transparent);
 }
 .assets-zero-filter {
   display: inline-flex;
   align-items: center;
   gap: var(--space-2);
-  min-height: 44px;
+  min-block-size: 40px;
+  padding-inline: var(--space-2);
   color: var(--color-ink-muted);
   font-size: var(--font-body-small);
   cursor: pointer;
+  user-select: none;
+}
+.assets-zero-filter:hover {
+  color: var(--color-ink);
 }
 .assets-zero-filter input {
-  width: 16px;
-  height: 16px;
+  inline-size: 16px;
+  block-size: 16px;
   margin: 0;
   accent-color: var(--color-primary);
 }
+.assets-desktop-balances {
+  overflow: auto;
+  scrollbar-gutter: stable;
+  border-color: var(--color-border-soft);
+}
+.assets-page .asset-account-table {
+  table-layout: fixed;
+  border-collapse: separate;
+  border-spacing: 0;
+}
+.assets-page .asset-account-table thead {
+  position: sticky;
+  inset-block-start: 0;
+  z-index: 1;
+}
 .assets-page .asset-account-table th {
   font-size: var(--font-label);
+  font-weight: 600;
   letter-spacing: 0;
   text-transform: none;
 }
+.assets-page .asset-account-table th:nth-child(1) {
+  inline-size: 15%;
+}
+.assets-page .asset-account-table th:nth-child(2) {
+  inline-size: 16%;
+}
+.assets-page .asset-account-table th:nth-child(3) {
+  inline-size: 16%;
+}
+.assets-page .asset-account-table th:nth-child(4) {
+  inline-size: 14%;
+}
+.assets-page .asset-account-table th:nth-child(5) {
+  inline-size: 17%;
+}
+.assets-page .asset-account-table th:nth-child(6) {
+  inline-size: 22%;
+}
 .assets-page .asset-account-table td {
-  height: 68px;
+  block-size: 64px;
   font-size: var(--font-body-small);
 }
+.assets-page .asset-account-table td.number {
+  overflow: clip;
+  text-overflow: ellipsis;
+}
 .assets-page .asset-row-actions {
-  gap: var(--space-3);
+  gap: var(--space-2);
 }
 .assets-page .asset-row-actions a {
-  min-height: 40px;
+  min-block-size: 32px;
+  padding: 0 var(--space-3);
+  border: 1px solid transparent;
+  border-radius: var(--radius-sm);
   font-size: var(--font-label);
+  transition:
+    background var(--motion-fast),
+    border-color var(--motion-fast),
+    color var(--motion-fast);
+}
+.assets-page .asset-row-actions a:hover {
+  border-color: color-mix(in oklab, var(--color-primary) 35%, transparent);
+  background: color-mix(in oklab, var(--color-primary) 10%, transparent);
 }
 .assets-mobile-balances {
   display: none;

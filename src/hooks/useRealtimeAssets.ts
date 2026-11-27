@@ -251,7 +251,8 @@ export function useRealtimeAssets(
       window.clearInterval(expiryTimer)
     }
   }, [refreshVersion])
-  const usdRate = currentUsdRate(fx, now)
+  const evaluationNow = Math.max(now, Date.now())
+  const usdRate = currentUsdRate(fx, evaluationNow)
   const mappedMarkets = useMemo(() => markets.map(mapMarket), [markets])
   const realtime = useRealtimeFeed(session, held)
   useEffect(() => {
@@ -292,6 +293,7 @@ export function useRealtimeAssets(
     })
   }, [realtime.views, realtime.products, mappedMarkets])
   const result = useMemo(() => {
+    const currentTime = Math.max(now, Date.now())
     // Cash balances are usable once account snapshots arrive, even without a USD quote.
     let ready = Boolean(session && realtime.products.length)
     const balances: Balance[] = []
@@ -309,7 +311,7 @@ export function useRealtimeAssets(
       )
       let price: number | null = null
       for (const event of candidates) {
-        price = valuationPrice(event, m, scales, now)
+        price = valuationPrice(event, m, scales, currentTime)
         if (price !== null && price > 0) break
       }
       // Instrument summaries have no quote timestamp and cannot establish current USD value.
@@ -334,7 +336,7 @@ export function useRealtimeAssets(
             ),
             m,
             scales,
-            now,
+            currentTime,
           ),
         }))
       const equity = accountEquity(view, productMarkets, product)
@@ -346,7 +348,7 @@ export function useRealtimeAssets(
             event.instrumentId === position["instrumentId"] &&
             event.channel === "mark",
         )
-        if (!freshValuationEvent(mark, now)) return false
+        if (!freshValuationEvent(mark, currentTime)) return false
         const market = productMarkets.find(
           (row) => row["instrumentId"] === position["instrumentId"],
         )
@@ -368,8 +370,7 @@ export function useRealtimeAssets(
       })
       if (!equity.complete || !positionMarksCurrent) valuationUnavailable = true
       ready =
-        ready &&
-        (realtime.state === "live" ? view.status === "READY" : view.ready(now))
+        ready && (realtime.state === "live" ? view.status === "READY" : view.ready(currentTime))
       for (const row of equity.balances) {
         const parsed = BalanceSchema.safeParse({ ...row, accountType: accountTypes[product] })
         if (!parsed.success) {
@@ -420,7 +421,7 @@ export function useRealtimeAssets(
   const isViewReady = (product: (typeof realtime.products)[number]) => {
     const view = realtime.views[product]
     if (!view) return false
-    return realtime.state === "live" ? view.status === "READY" : view.ready(now)
+    return realtime.state === "live" ? view.status === "READY" : view.ready(evaluationNow)
   }
   return {
     ...result,

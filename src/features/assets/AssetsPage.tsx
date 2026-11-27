@@ -1,5 +1,5 @@
 import { ArrowRight, EyeOff, Plus, Send, Shuffle } from "lucide-react"
-import { useEffect, useState } from "react"
+import { useCallback, useEffect, useState } from "react"
 import { loadAssetScales } from "../../api/endpoints"
 import { productLineLabels } from "../../components/layout/navigation"
 import { AssetIcon, Panel, SearchField, StateView } from "../../components/ui/Primitives"
@@ -10,6 +10,7 @@ import { demoBalances } from "../../lib/demo"
 import { readStoredValue } from "../../lib/storage"
 import { useSession } from "../../state/session"
 import { type Balance, PRODUCT_LINES } from "../../types/domain"
+import { TradeToast } from "../trading/TradePageOverlays"
 import {
   aggregateAssets,
   allocationGradient,
@@ -79,6 +80,17 @@ export function AssetsPage({ account }: { readonly account: string | null }) {
     !(layoutPending && transientValuationError)
       ? error
       : null
+  const [dismissedToast, setDismissedToast] = useState<{ message: string; at: number } | null>(null)
+  const visibleToast =
+    alertError &&
+    (!dismissedToast ||
+      dismissedToast.message !== alertError ||
+      Date.now() - dismissedToast.at >= 30_000)
+      ? alertError
+      : null
+  const dismissToast = useCallback(() => {
+    if (visibleToast) setDismissedToast({ message: visibleToast, at: Date.now() })
+  }, [visibleToast])
   const filtered = balances.filter(
     (row) =>
       row.asset.toLowerCase().includes(query.trim().toLowerCase()) &&
@@ -155,11 +167,7 @@ export function AssetsPage({ account }: { readonly account: string | null }) {
         </Panel>
       ) : (
         <>
-          {alertError ? (
-            <div className="assets-data-alert" role="alert">
-              <span>{alertError}</span>
-            </div>
-          ) : null}
+          {visibleToast ? <TradeToast message={visibleToast} error onClose={dismissToast} /> : null}
           <div className="asset-overview-grid">
             <Panel className="balance-hero">
               <div className="eyebrow">{t("Estimated equity")}</div>
@@ -247,10 +255,10 @@ export function AssetsPage({ account }: { readonly account: string | null }) {
             </Panel>
           </div>
           {overview ? (
-            <section className="section-block">
-              <div className="panel-heading">
-                <h2>{t("Assets by product line")}</h2>
-                <a className="route-link" href="/assets/ledger">
+            <section className="assets-section" aria-labelledby="assets-products-heading">
+              <div className="assets-section-heading">
+                <h2 id="assets-products-heading">{t("Assets by product line")}</h2>
+                <a className="route-link assets-ledger-link" href="/assets/ledger">
                   {t("View ledger")}
                   <ArrowRight size={15} aria-hidden="true" />
                 </a>
@@ -292,9 +300,13 @@ export function AssetsPage({ account }: { readonly account: string | null }) {
               </div>
             </section>
           ) : null}
-          <section className="assets-balance-section" aria-busy={layoutPending || undefined}>
-            <div className="assets-balance-heading">
-              <h2>{t("Currency asset details")}</h2>
+          <section
+            className="assets-section assets-balance-section"
+            aria-labelledby="assets-balances-heading"
+            aria-busy={layoutPending || undefined}
+          >
+            <div className="assets-section-heading assets-balance-heading">
+              <h2 id="assets-balances-heading">{t("Currency asset details")}</h2>
               <div className="assets-balance-filters">
                 <SearchField value={query} onChange={setQuery} placeholder={t("Search assets")} />
                 <label className="assets-zero-filter">
@@ -309,7 +321,12 @@ export function AssetsPage({ account }: { readonly account: string | null }) {
             </div>
             {layoutPending || filtered.length > 0 ? (
               <>
-                <div className="table-wrap assets-desktop-balances">
+                <section
+                  className="table-wrap assets-desktop-balances"
+                  // biome-ignore lint/a11y/noNoninteractiveTabindex: keyboard scrollability for horizontally overflowing data tables
+                  tabIndex={0}
+                  aria-labelledby="assets-balances-heading"
+                >
                   <table className="data-table asset-account-table">
                     <thead>
                       <tr>
@@ -357,7 +374,7 @@ export function AssetsPage({ account }: { readonly account: string | null }) {
                           ))}
                     </tbody>
                   </table>
-                </div>
+                </section>
                 <ul className="assets-mobile-balances">
                   {layoutPending
                     ? [0, 1, 2, 3].map((row) => (

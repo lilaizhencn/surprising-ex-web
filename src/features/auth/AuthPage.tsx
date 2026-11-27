@@ -1,4 +1,4 @@
-import { ArrowRight, Eye, EyeOff } from "lucide-react"
+import { ArrowRight, Eye, EyeOff, X } from "lucide-react"
 import { useEffect, useRef, useState } from "react"
 import { type AffiliateInvitation, affiliateApi } from "../../api/affiliate"
 import { ApiError } from "../../api/client"
@@ -34,9 +34,7 @@ export function AuthPage({ mode }: { readonly mode: AuthMode }) {
   const [identifier, setIdentifier] = useState(() =>
     mode === "login" ? "testuser@aetern.exchange" : "",
   )
-  const [password, setPassword] = useState(() =>
-    mode === "login" ? "Test@123456" : "",
-  )
+  const [password, setPassword] = useState(() => (mode === "login" ? "Test@123456" : ""))
   const [code, setCode] = useState("")
   const [challenge, setChallenge] = useState<LoginChallenge | null>(null)
   const [contactMode, setContactMode] = useState<"email" | "phone">("email")
@@ -46,7 +44,9 @@ export function AuthPage({ mode }: { readonly mode: AuthMode }) {
   const [credentialsRejected, setCredentialsRejected] = useState(false)
   const [frozenInfo, setFrozenInfo] = useState<AccountFrozenInfo | null>(null)
   const [legalReady, setLegalReady] = useState(false)
+  const [messagePaused, setMessagePaused] = useState(false)
   const loginErrorDialog = useRef<HTMLDialogElement>(null)
+  const messagePopover = useRef<HTMLDivElement>(null)
   useEffect(() => {
     const dialog = loginErrorDialog.current
     if (!dialog) return
@@ -56,6 +56,38 @@ export function AuthPage({ mode }: { readonly mode: AuthMode }) {
       dialog.close()
     }
   }, [credentialsRejected, frozenInfo])
+  useEffect(() => {
+    const popover = messagePopover.current
+    if (!message || !popover) {
+      setMessagePaused(false)
+      return
+    }
+    if (typeof popover.showPopover === "function" && !popover.matches(":popover-open")) {
+      try {
+        popover.showPopover()
+      } catch {
+        // Fallback to fixed positioning when top-layer popover cannot open.
+      }
+    }
+    return () => {
+      if (typeof popover.hidePopover === "function" && popover.matches(":popover-open")) {
+        try {
+          popover.hidePopover()
+        } catch {
+          // Ignore if already disconnected.
+        }
+      }
+    }
+  }, [message])
+  useEffect(() => {
+    if (!message || messagePaused) return
+    const timer = window.setTimeout(() => {
+      const popover = messagePopover.current
+      if (popover?.contains(document.activeElement)) return
+      setMessage("")
+    }, 4000)
+    return () => window.clearTimeout(timer)
+  }, [message, messagePaused])
   useEffect(() => {
     if (mode !== "register" || !inviteCode.trim()) {
       setInvitePreview(null)
@@ -325,9 +357,30 @@ export function AuthPage({ mode }: { readonly mode: AuthMode }) {
             </Field>
           )}
           {message ? (
-            <p className="form-message" role="alert">
-              {t(message)}
-            </p>
+            <div
+              ref={messagePopover}
+              className="form-message auth-toast"
+              role="alert"
+              popover="manual"
+              onMouseEnter={() => setMessagePaused(true)}
+              onMouseLeave={() => setMessagePaused(false)}
+              onFocus={() => setMessagePaused(true)}
+              onBlur={(event) => {
+                if (!event.currentTarget.contains(event.relatedTarget as Node | null)) {
+                  setMessagePaused(false)
+                }
+              }}
+            >
+              <span>{t(message)}</span>
+              <button
+                type="button"
+                className="auth-toast-close"
+                aria-label={t("Close")}
+                onClick={() => setMessage("")}
+              >
+                <X size={16} aria-hidden="true" />
+              </button>
+            </div>
           ) : null}
           {(mode === "login" || mode === "register") && (
             <LegalReview disabled={loading} onReady={setLegalReady} />
