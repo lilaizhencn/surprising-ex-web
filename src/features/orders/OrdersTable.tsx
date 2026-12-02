@@ -81,6 +81,7 @@ export function OrderTable({
       <table className="data-table">
         <thead>
           <tr>
+            <th>{t("Order ID")}</th>
             <th>{t("Symbol")}</th>
             <th>{t("Side / Type")}</th>
             <th>{t("Price")}</th>
@@ -135,6 +136,7 @@ function OrderRow({
   const orderId = text(row, "orderId")
   return (
     <tr>
+      <td className="mono">{orderId || "—"}</td>
       <td>{text(row, "symbol") || "—"}</td>
       <td>
         {t(text(row, "side") === "BUY" ? "Buy" : "Sell")} /{" "}
@@ -153,39 +155,41 @@ function OrderRow({
       <td>{text(row, "displayUpdatedAt")}</td>
       {canCancel ? (
         <td>
-          {productLine === "SPOT" && (
-            <SpotAmendOrderButton
-              row={row}
-              market={market}
-              scales={scales}
-              disabled={commandPending || busy}
-              onNotice={(message) => onDone(message)}
-            />
-          )}
-          <Button
-            tone="negative"
-            loading={busy}
-            disabled={commandPending || !orderId}
-            onClick={() => {
-              if (!orderId) return
-              void confirm({
-                title: t("Cancel this order?"),
-                confirmLabel: t("Cancel"),
-                danger: true,
-              }).then((ok) => {
-                if (!ok) return
-                setBusy(true)
-                void cancelOrder(text(row, "instrumentId"), orderId, productLine)
-                  .then(
-                    () => onDone(t("Order cancellation requested.")),
-                    (reason: unknown) => onDone(readError(reason)),
-                  )
-                  .finally(() => setBusy(false))
-              })
-            }}
-          >
-            <XCircle size={14} /> {t("Cancel")}{" "}
-          </Button>
+          <div style={{ display: "inline-flex", alignItems: "center", gap: "6px" }}>
+            {productLine === "SPOT" && (
+              <SpotAmendOrderButton
+                row={row}
+                market={market}
+                scales={scales}
+                disabled={commandPending || busy}
+                onNotice={(message) => onDone(message)}
+              />
+            )}
+            <Button
+              tone="negative"
+              loading={busy}
+              disabled={commandPending || !orderId}
+              onClick={() => {
+                if (!orderId) return
+                void confirm({
+                  title: t("Cancel this order?"),
+                  confirmLabel: t("Cancel"),
+                  danger: true,
+                }).then((ok) => {
+                  if (!ok) return
+                  setBusy(true)
+                  void cancelOrder(text(row, "instrumentId"), orderId, productLine)
+                    .then(
+                      () => onDone(t("Order cancellation requested.")),
+                      (reason: unknown) => onDone(readError(reason)),
+                    )
+                    .finally(() => setBusy(false))
+                })
+              }}
+            >
+              <XCircle size={14} /> {t("Cancel")}{" "}
+            </Button>
+          </div>
           {dialog}
         </td>
       ) : null}

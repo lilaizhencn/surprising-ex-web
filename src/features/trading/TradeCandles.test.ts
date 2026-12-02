@@ -3,7 +3,7 @@ import { mapCandle } from "../../api/mappers"
 import { CandleSchema } from "../../api/types"
 import { prepareChartCandles } from "../../components/trading/PriceChart"
 import type { Candle } from "../../types/domain"
-import { mergeCandleSnapshot } from "./marketData"
+import { applyTradeToCandles, mergeCandleSnapshot } from "./marketData"
 
 const snapshot: Candle = {
   time: "2026-09-26T13:30:00.000Z",
@@ -16,8 +16,14 @@ const snapshot: Candle = {
 }
 
 it("replaces an inflated local volume with the authoritative aggregate", () => {
-  const live = { ...snapshot, close: 103, high: 103, volume: 110.25 }
+  const { updatedAt: _, ...unconfirmed } = snapshot
+  const live = { ...unconfirmed, close: 103, high: 103, volume: 110.25 }
   expect(mergeCandleSnapshot(snapshot, live)).toEqual(snapshot)
+})
+
+it("keeps a higher-volume aggregate at the same server watermark", () => {
+  const live = { ...snapshot, close: 103, high: 103, volume: 110.25 }
+  expect(mergeCandleSnapshot(snapshot, live)).toEqual(live)
 })
 
 it("does not add a cumulative snapshot twice", () => {
@@ -67,4 +73,21 @@ it("uses history updatedAt and realtime eventTime as the same aggregation waterm
 
 it("normalizes historical timestamps at the API boundary", () => {
   expect(mapCandle({ ...apiSnapshot, openTime: "2026-09-26T13:30:00Z" }).time).toBe(snapshot.time)
+})
+
+it("updates the active candle from live trades and opens the next bucket on rollover", () => {
+  const updated = applyTradeToCandles([snapshot], "1m", 109, "2026-09-26T13:30:20.000Z")
+  expect(updated).toHaveLength(1)
+  expect(updated[0]).toMatchObject({ time: snapshot.time, high: 109, close: 109, volume: 10.25 })
+
+  const nextBar = applyTradeToCandles(updated, "1m", 111, "2026-09-26T13:31:02.000Z")
+  expect(nextBar).toHaveLength(2)
+  expect(nextBar[1]).toEqual({
+    time: "2026-09-26T13:31:00.000Z",
+    open: 109,
+    high: 111,
+    low: 109,
+    close: 111,
+    volume: 0,
+  })
 })

@@ -3,6 +3,63 @@ import { stepUnitsToDecimal } from "../../lib/units"
 import type { Candle, Market } from "../../types/domain"
 import { marketQuantitySpec } from "./marketQuantity"
 
+const CANDLE_PERIOD_MS: Readonly<Record<string, number>> = {
+  "1m": 60_000,
+  "5m": 300_000,
+  "15m": 900_000,
+  "1h": 3_600_000,
+  "4h": 14_400_000,
+  "1d": 86_400_000,
+}
+
+export function applyTradeToCandles(
+  rows: readonly Candle[],
+  period: string,
+  price: number,
+  tradeTime: string,
+): readonly Candle[] {
+  const interval = CANDLE_PERIOD_MS[period]
+  const tradeMs = Date.parse(tradeTime)
+  if (
+    !interval ||
+    rows.length === 0 ||
+    !Number.isFinite(tradeMs) ||
+    !Number.isFinite(price) ||
+    price <= 0
+  ) {
+    return rows
+  }
+  const bucketMs = Math.floor(tradeMs / interval) * interval
+  const bucketTime = new Date(bucketMs).toISOString()
+  const live = rows.find((row) => row.time === bucketTime)
+  if (live) {
+    if (live.close === price && price <= live.high && price >= live.low) return rows
+    return rows.map((row) =>
+      row.time === bucketTime
+        ? {
+            ...row,
+            high: Math.max(row.high, price),
+            low: Math.min(row.low, price),
+            close: price,
+          }
+        : row,
+    )
+  }
+  const last = rows[rows.length - 1]
+  if (!last || bucketMs <= Date.parse(last.time)) return rows
+  return [
+    ...rows,
+    {
+      time: bucketTime,
+      open: last.close,
+      high: Math.max(last.close, price),
+      low: Math.min(last.close, price),
+      close: price,
+      volume: 0,
+    },
+  ].slice(-1500)
+}
+
 export function mergeCandleSnapshot(snapshot: Candle, live: Candle | undefined): Candle {
   // History can finish after a newer WebSocket aggregate. Both carry the server's
   // aggregation time; quantities from the trade tape never enter this cumulative volume.

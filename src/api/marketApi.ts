@@ -155,9 +155,10 @@ export async function loadCandles(
   period: string,
   productLine?: ProductLine,
   signal?: AbortSignal,
+  endTime: Date = new Date(),
 ): Promise<readonly ApiCandle[]> {
   const query = new URLSearchParams({ instrumentId, period, limit: "120" })
-  const range = candleRange(period, new Date(), 120)
+  const range = candleRange(period, endTime, 120)
   query.set("startTime", range.startTime)
   query.set("endTime", range.endTime)
   const response = await request(

@@ -1,6 +1,7 @@
 const key = "surprising.affiliate.invitation"
 export function invitationCode(): string {
-  const incoming = new URLSearchParams(window.location.search).get("invite")
+  const params = new URLSearchParams(window.location.search)
+  const incoming = params.get("invite") ?? params.get("ref")
   if (incoming !== null) {
     try {
       sessionStorage.setItem(key, incoming)
@@ -24,4 +25,7 @@ export function clearInvitation() {
 }
 export function invitationLink(code: string) {
   return `${window.location.origin}/affiliate?invite=${encodeURIComponent(code)}`
+}
+export function registrationInviteLink(code: string) {
+  return `${window.location.origin}/auth/register?invite=${encodeURIComponent(code)}`
 }

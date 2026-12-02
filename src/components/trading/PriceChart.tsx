@@ -122,7 +122,7 @@ export function prepareChartCandles(
       })
     }
   }
-  return result.slice(-120)
+  return result.slice(-1500)
 }
 
 export function PriceChart({
@@ -133,6 +133,7 @@ export function PriceChart({
   volumeUnit,
   demo,
   unavailable,
+  onLoadMoreHistory,
 }: {
   readonly candles: readonly Candle[]
   readonly period: string
@@ -141,7 +142,10 @@ export function PriceChart({
   readonly volumeUnit: string
   readonly demo: boolean
   readonly unavailable: boolean
+  readonly onLoadMoreHistory?: () => void
 }) {
+  const onLoadMoreRef = useRef(onLoadMoreHistory)
+  onLoadMoreRef.current = onLoadMoreHistory
   const containerRef = useRef<HTMLDivElement>(null)
   const chartRef = useRef<IChartApi | null>(null)
   const candleRef = useRef<ISeriesApi<"Candlestick"> | null>(null)
@@ -278,6 +282,12 @@ export function PriceChart({
     chart.subscribeCrosshairMove((event) => {
       setHoveredTime(typeof event.time === "number" ? event.time : null)
     })
+    const handleVisibleLogicalRangeChange = (range: { from: number; to: number } | null) => {
+      if (range && range.from < 10) {
+        onLoadMoreRef.current?.()
+      }
+    }
+    chart.timeScale().subscribeVisibleLogicalRangeChange(handleVisibleLogicalRangeChange)
     chartRef.current = chart
     candleRef.current = price
     volumeRef.current = volume
@@ -315,6 +325,7 @@ export function PriceChart({
     return () => {
       themeObserver.disconnect()
       resize.disconnect()
+      chart.timeScale().unsubscribeVisibleLogicalRangeChange(handleVisibleLogicalRangeChange)
       chart.remove()
       chartRef.current = null
       candleRef.current = null

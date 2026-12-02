@@ -4,46 +4,304 @@
   min-width: 0;
 }
 .affiliate-page h1 {
-  margin: 0 0 10px;
+  margin: 0 0 8px;
 }
 .affiliate-page h2 {
-  font-size: 20px;
-  margin: 0 0 14px;
+  font-size: 18px;
+  margin: 0 0 6px;
 }
 .affiliate-page p {
-  line-height: 1.7;
+  line-height: 1.6;
   overflow-wrap: anywhere;
+}
+.affiliate-muted {
+  color: var(--color-ink-muted);
+  font-size: 13px;
+  margin: 0;
 }
 .affiliate-page .panel {
   min-width: 0;
-  padding: 24px;
+  padding: 20px 22px;
 }
 .affiliate-heading {
   display: flex;
   justify-content: space-between;
   gap: 16px;
-  align-items: start;
+  align-items: center;
 }
-.affiliate-form {
+
+/* Hero & QR card */
+.affiliate-hero-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 230px;
+  gap: 16px;
+  align-items: stretch;
+}
+.affiliate-hero-card {
   display: grid;
   gap: 16px;
-  max-width: 700px;
+  background:
+    radial-gradient(circle at 90% 10%, rgba(245, 196, 81, 0.08), transparent 45%),
+    var(--color-surface);
+  border-color: rgba(245, 196, 81, 0.22);
 }
-.affiliate-page input,
-.affiliate-page select {
-  width: 100%;
+.affiliate-hero-top {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 12px;
+}
+.affiliate-badge-gold {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 10px;
+  border-radius: 999px;
+  background: rgba(245, 196, 81, 0.14);
+  border: 1px solid rgba(245, 196, 81, 0.35);
+  color: #f5c451;
+  font-size: 12px;
+  font-weight: 600;
+  margin-bottom: 8px;
+}
+.affiliate-hero-title {
+  font-size: 20px;
+  margin: 0;
+}
+.affiliate-share-box {
+  display: grid;
+  gap: 12px;
+  padding: 14px;
+  border-radius: 12px;
+  background: rgba(255, 255, 255, 0.025);
+  border: 1px solid var(--color-border);
+}
+.affiliate-share-row {
+  display: grid;
+  grid-template-columns: 240px minmax(0, 1fr);
+  gap: 12px;
+}
+.affiliate-share-field {
+  display: grid;
+  gap: 6px;
   min-width: 0;
-  padding: 12px;
+}
+.affiliate-field-label {
+  font-size: 12px;
+  color: var(--color-ink-muted);
+}
+.affiliate-copy-pill {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  height: 38px;
+  padding: 0 6px 0 12px;
+  border-radius: 8px;
+  background: var(--color-surface-elevated, rgba(10, 13, 24, 0.7));
+  border: 1px solid var(--color-border);
+  min-width: 0;
+}
+.affiliate-code-value {
+  font-size: 15px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  color: #f5c451;
+}
+.affiliate-link-input {
+  flex: 1;
+  min-width: 0;
+  border: 0;
+  background: transparent;
+  color: var(--color-ink);
+  font-size: 12px;
+  outline: none;
+}
+.affiliate-icon-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  flex-shrink: 0;
+  height: 26px;
+  padding: 0 10px;
+  border-radius: 6px;
+  border: 1px solid var(--color-border);
+  background: rgba(255, 255, 255, 0.05);
+  color: var(--color-ink);
+  font-size: 12px;
+  cursor: pointer;
+  transition: background-color 140ms ease;
+}
+.affiliate-icon-btn:hover {
+  background: rgba(255, 255, 255, 0.12);
+}
+.affiliate-poster-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+.affiliate-kpi-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(130px, 1fr));
+  gap: 10px;
+}
+.affiliate-kpi {
+  display: grid;
+  gap: 4px;
+  padding: 10px 12px;
+  border-radius: 10px;
+  background: rgba(255, 255, 255, 0.02);
+  border: 1px solid var(--color-border);
+}
+.affiliate-kpi span {
+  font-size: 12px;
+  color: var(--color-ink-muted);
+}
+.affiliate-kpi strong {
+  font-size: 17px;
+}
+.affiliate-qr-card {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  text-align: center;
+}
+.affiliate-qr-frame {
+  padding: 10px;
+  border-radius: 12px;
+  background: #ffffff;
+  box-shadow: 0 10px 24px rgba(0, 0, 0, 0.35);
+}
+.affiliate-qr-frame img {
+  display: block;
+  width: 136px;
+  height: 136px;
+}
+.affiliate-qr-caption {
+  display: grid;
+  gap: 4px;
+}
+.affiliate-qr-caption strong {
+  font-size: 13px;
+}
+.affiliate-qr-caption span {
+  font-size: 11px;
+  color: var(--color-ink-muted);
+}
+
+/* Accept invite & compact controls */
+.affiliate-bind-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-end;
+  gap: 16px;
+  flex-wrap: wrap;
+}
+.affiliate-bind-controls {
+  display: flex;
+  align-items: flex-end;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+.affiliate-compact-input {
+  height: 36px;
+  min-width: 200px;
+  padding: 0 10px;
   border: 1px solid var(--color-border);
   border-radius: 8px;
   background: var(--color-surface);
   color: inherit;
+  font-size: 13px;
 }
+.affiliate-compact-select {
+  height: 34px;
+  width: auto;
+  min-width: 112px;
+  max-width: 180px;
+  padding: 0 10px;
+  border: 1px solid var(--color-border);
+  border-radius: 8px;
+  background: var(--color-surface);
+  color: inherit;
+  font-size: 12px;
+  cursor: pointer;
+}
+.affiliate-preview-banner {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+  margin-top: 12px;
+  padding: 10px 12px;
+  border-radius: 8px;
+  background: rgba(45, 212, 191, 0.08);
+  border: 1px solid rgba(45, 212, 191, 0.28);
+  font-size: 13px;
+}
+
+/* Section headers, search, filters, pagination */
+.affiliate-section-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 14px;
+  flex-wrap: wrap;
+  margin-bottom: 14px;
+}
+.affiliate-filter-bar {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.affiliate-search-box {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 34px;
+  padding: 0 10px;
+  border-radius: 8px;
+  border: 1px solid var(--color-border);
+  background: var(--color-surface);
+  color: var(--color-ink-muted);
+}
+.affiliate-search-box input {
+  width: 150px;
+  border: 0;
+  background: transparent;
+  color: var(--color-ink);
+  font-size: 12px;
+  outline: none;
+}
+.affiliate-pagination {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+  margin-top: 14px;
+  padding-top: 12px;
+  border-top: 1px solid var(--color-border);
+}
+.affiliate-pagination-meta {
+  font-size: 12px;
+  color: var(--color-ink-muted);
+}
+.affiliate-pagination-controls {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+/* Tables, skeleton, and placeholder rows */
 .affiliate-actions {
   display: flex;
   flex-wrap: wrap;
   gap: 8px;
-  margin-top: 12px;
 }
 .affiliate-table {
   overflow-x: auto;
@@ -56,19 +314,158 @@
 }
 .affiliate-table th,
 .affiliate-table td {
-  padding: 12px;
+  padding: 11px 12px;
   text-align: left;
   white-space: nowrap;
+  font-size: 13px;
   border-bottom: 1px solid var(--color-border);
+}
+.affiliate-table th {
+  font-size: 12px;
+  color: var(--color-ink-muted);
+  font-weight: 500;
+}
+.affiliate-skeleton-bar {
+  display: inline-block;
+  height: 12px;
+  border-radius: 6px;
+  background: linear-gradient(
+    90deg,
+    rgba(255, 255, 255, 0.05),
+    rgba(255, 255, 255, 0.12),
+    rgba(255, 255, 255, 0.05)
+  );
+  background-size: 200% 100%;
+  animation: affiliate-shimmer 1.4s infinite linear;
+}
+@keyframes affiliate-shimmer {
+  0% {
+    background-position: 200% 0;
+  }
+  100% {
+    background-position: -200% 0;
+  }
+}
+.affiliate-placeholder-wrap {
+  position: relative;
+}
+.affiliate-placeholder-table {
+  opacity: 0.35;
+  pointer-events: none;
+}
+.affiliate-placeholder-cell {
+  color: var(--color-ink-muted);
+}
+.affiliate-placeholder-overlay {
+  position: absolute;
+  inset: 38px 0 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 13px;
+  color: var(--color-ink-muted);
+  text-align: center;
+  padding: 12px;
+}
+
+/* KOL & invitations */
+.affiliate-kol-grid {
+  display: flex;
+  align-items: flex-end;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+.affiliate-created-link {
+  display: flex;
+  align-items: flex-end;
+  gap: 10px;
+  flex-wrap: wrap;
+  margin-top: 12px;
 }
 .affiliate-invitation {
   display: flex;
   flex-wrap: wrap;
   gap: 12px;
   justify-content: space-between;
-  padding: 14px 0;
+  padding: 12px 0;
   overflow-wrap: anywhere;
   border-bottom: 1px solid var(--color-border);
+}
+.affiliate-path {
+  max-height: 280px;
+  overflow: auto;
+}
+
+/* Poster Modal */
+.affiliate-modal-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 1150;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+  background: rgba(5, 7, 15, 0.78);
+  backdrop-filter: blur(8px);
+}
+.affiliate-modal {
+  width: min(460px, 100%);
+  max-height: 92vh;
+  display: grid;
+  gap: 14px;
+  padding: 18px;
+  border-radius: 16px;
+  background: #0d1220;
+  border: 1px solid rgba(245, 196, 81, 0.3);
+  box-shadow: 0 24px 64px rgba(0, 0, 0, 0.75);
+}
+.affiliate-modal-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+.affiliate-modal-head h3 {
+  margin: 0;
+  font-size: 16px;
+}
+.affiliate-modal-close {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 30px;
+  height: 30px;
+  border-radius: 8px;
+  border: 0;
+  background: transparent;
+  color: var(--color-ink-muted);
+  cursor: pointer;
+}
+.affiliate-modal-close:hover {
+  background: rgba(255, 255, 255, 0.08);
+  color: #ffffff;
+}
+.affiliate-poster-preview {
+  overflow: auto;
+  border-radius: 12px;
+  border: 1px solid var(--color-border);
+  max-height: 64vh;
+}
+.affiliate-poster-preview img {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+.affiliate-modal-foot {
+  display: flex;
+  justify-content: flex-end;
+  gap: 10px;
+}
+
+@media (max-width: 860px) {
+  .affiliate-hero-grid,
+  .affiliate-share-row {
+    grid-template-columns: 1fr;
+  }
 }
 @media (max-width: 600px) {
   .affiliate-page .panel {
@@ -76,31 +473,10 @@
   }
   .affiliate-heading {
     flex-direction: column;
+    align-items: flex-start;
   }
   .affiliate-table td,
   .affiliate-table th {
-    padding: 10px 8px;
-  }
-}
-
-.affiliate-path {
-  max-height: 320px;
-  overflow: auto;
-}
-
-@media (max-width: 600px) {
-  .affiliate-basic-members table {
-    table-layout: fixed;
-  }
-  .affiliate-basic-members th,
-  .affiliate-basic-members td {
-    white-space: normal;
-    overflow-wrap: anywhere;
-  }
-  .affiliate-basic-members th:first-child {
-    width: 20%;
-  }
-  .affiliate-basic-members th:nth-child(2) {
-    width: 32%;
+    padding: 9px 8px;
   }
 }

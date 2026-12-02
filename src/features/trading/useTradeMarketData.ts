@@ -17,6 +17,7 @@ import { t, tf } from "../../i18n"
 import type { WsEnvelope } from "../../realtime"
 import { type Candle, type Market, PRODUCT_LINES, type ProductLine } from "../../types/domain"
 import {
+  applyTradeToCandles,
   marketPriceFromRecord,
   mergeCandleSnapshot,
   normalizeOrderBook,
@@ -46,6 +47,10 @@ export function useTradeMarketData(
   const marketGeneration = useRef(0)
   const fundingEventVersion = useRef(0)
   const processedEvents = useRef(new Set<string>())
+  const loadingMoreHistory = useRef(false)
+  const hasMoreHistory = useRef(true)
+  const oldestCandleMs = useRef<number | null>(null)
+  const historyController = useRef<AbortController | null>(null)
   const fundingProduct =
     productLine === PRODUCT_LINES.usdMPerpetual || productLine === PRODUCT_LINES.coinMPerpetual
   useEffect(() => {
@@ -84,6 +89,11 @@ export function useTradeMarketData(
   }, [])
   useEffect(() => {
     setCandles([])
+    oldestCandleMs.current = null
+    hasMoreHistory.current = true
+    loadingMoreHistory.current = false
+    historyController.current?.abort()
+    historyController.current = null
     if (!current) return
     const generation = ++marketGeneration.current
     const controller = new AbortController()
@@ -91,6 +101,7 @@ export function useTradeMarketData(
       .then((rows) => {
         if (generation !== marketGeneration.current) return
         const history = rows.map(mapCandle)
+        if (history.length < 120) hasMoreHistory.current = false
         const latestCandle = history.at(-1)
         if (latestCandle && latestTradeInstrumentRef.current !== current.instrumentId)
           updateMarketQuote(current.instrumentId, latestCandle.close)
@@ -100,9 +111,12 @@ export function useTradeMarketData(
             const snapshot = byTime.get(candle.time)
             byTime.set(candle.time, snapshot ? mergeCandleSnapshot(snapshot, candle) : candle)
           }
-          return [...byTime.values()]
+          const merged = [...byTime.values()]
             .sort((left, right) => left.time.localeCompare(right.time))
-            .slice(-120)
+            .slice(-1500)
+          const oldest = merged[0]
+          oldestCandleMs.current = oldest ? Date.parse(oldest.time) : null
+          return merged
         })
       })
       .catch((reason: unknown) => {
@@ -110,9 +124,61 @@ export function useTradeMarketData(
       })
     return () => {
       controller.abort()
+      historyController.current?.abort()
       marketGeneration.current++
     }
   }, [current?.instrumentId, period, updateMarketQuote, productLine])
+
+  const loadMoreCandles = useCallback(() => {
+    if (
+      !current ||
+      loadingMoreHistory.current ||
+      !hasMoreHistory.current ||
+      oldestCandleMs.current === null
+    ) {
+      return
+    }
+    const generation = marketGeneration.current
+    const beforeMs = oldestCandleMs.current
+    loadingMoreHistory.current = true
+    const controller = new AbortController()
+    historyController.current = controller
+    void loadCandles(
+      current.instrumentId,
+      period,
+      productLine,
+      controller.signal,
+      new Date(beforeMs - 1),
+    )
+      .then((rows) => {
+        if (generation !== marketGeneration.current) return
+        const older = rows.map(mapCandle).filter((candle) => Date.parse(candle.time) < beforeMs)
+        if (older.length === 0) {
+          hasMoreHistory.current = false
+          return
+        }
+        if (rows.length < 120) hasMoreHistory.current = false
+        setCandles((existing) => {
+          const byTime = new Map(older.map((candle) => [candle.time, candle]))
+          for (const candle of existing) {
+            const snapshot = byTime.get(candle.time)
+            byTime.set(candle.time, snapshot ? mergeCandleSnapshot(snapshot, candle) : candle)
+          }
+          const merged = [...byTime.values()]
+            .sort((left, right) => left.time.localeCompare(right.time))
+            .slice(-1500)
+          const oldest = merged[0]
+          oldestCandleMs.current = oldest ? Date.parse(oldest.time) : beforeMs
+          return merged
+        })
+      })
+      .catch(() => {
+        /* Keep existing chart state when incremental history fetch aborts or fails transiently. */
+      })
+      .finally(() => {
+        if (generation === marketGeneration.current) loadingMoreHistory.current = false
+      })
+  }, [current, period, productLine])
 
   useEffect(() => {
     setRecentTrades([])
@@ -232,7 +298,7 @@ export function useTradeMarketData(
           const resolved = mergeCandleSnapshot(next, live)
           return [...rows.filter((row) => row.time !== next.time), resolved]
             .sort((left, right) => left.time.localeCompare(right.time))
-            .slice(-120)
+            .slice(-1500)
         })
         return true
       }
@@ -248,11 +314,13 @@ export function useTradeMarketData(
         const nextTrade = normalizeTrade(data, current, assetScales)
         const quote = marketPriceFromRecord(nextTrade, current, assetScales)
         if (quote === null) throw new Error("Invalid trade price")
+        const tradeTime = text(data, "tradeTime") || event.eventTime || new Date().toISOString()
         setRecentTrades((previous) =>
           mergeRecentTrades(previous, [
             { ...nextTrade, eventTime: event.eventTime ?? new Date().toISOString() },
           ]),
         )
+        setCandles((rows) => applyTradeToCandles(rows, period, quote, tradeTime))
         updateMarketQuote(current.instrumentId, quote)
         latestTradeInstrumentRef.current = current.instrumentId
         return true
@@ -308,6 +376,7 @@ export function useTradeMarketData(
   )?.[1]
   return {
     candles,
+    loadMoreCandles,
     recentTrades,
     book,
     marketQuotes,

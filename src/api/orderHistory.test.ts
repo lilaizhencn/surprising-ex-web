@@ -6,7 +6,8 @@ vi.mock("./client", async (original) => ({
   ...(await original<typeof import("./client")>()),
   request: vi.fn(),
 }))
-vi.mock("../state/session", () => ({
+vi.mock("../state/session", async (original) => ({
+  ...(await original<typeof import("../state/session")>()),
   loadSession: () => ({ user: { userId: "1" }, sessionKey: "qa" }),
 }))
 const send = vi.mocked(request)

@@ -57,15 +57,9 @@ it("shows committed spot filled value, limit value and quote-asset semantics", (
   const html = render()
   expect(html).not.toContain("Side / Margin")
   expect(html).not.toContain("Reduce only / Post only")
-  for (const value of [
-    "123.445 USDT",
-    "308.625 USDT",
-    "61.7225",
-    "-0.001 USDT",
-    "Quote asset",
-    "9007199254740993",
-  ])
+  for (const value of ["123.445 USDT", "308.625 USDT", "61.7225", "-0.001 USDT", "Quote asset"])
     expect(html).toContain(value)
+  expect(html).not.toContain("9007199254740993")
 })
 it("market orders show committed executed value without inventing a limit value", () => {
   const html = render({ ...row, orderType: "MARKET", priceTicks: "0" })

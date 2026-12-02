@@ -94,7 +94,7 @@ export function SpotAmendOrderButton({
   return (
     <>
       <button
-        className="compact-cancel"
+        className="compact-amend"
         type="button"
         disabled={disabled || busy || !session || market.status !== "TRADING"}
         onClick={() => {

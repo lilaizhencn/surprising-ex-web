@@ -7,17 +7,11 @@ import {
   loadOrderPriceProtection,
   PendingTradingCommand,
 } from "../../api/endpoints"
-import type {
-  ApiBalance,
-  ApiOrder,
-  ApiOrderBook,
-  ApiOrderBookLevel,
-  AuthSession,
-} from "../../api/types"
+import type { ApiBalance, ApiOrder, ApiOrderBook, AuthSession } from "../../api/types"
 import { DropdownSelect } from "../../components/ui/DropdownSelect"
-import { Button, Field } from "../../components/ui/Primitives"
+import { Field } from "../../components/ui/Primitives"
 import { t } from "../../i18n"
-import { decimalToStepUnits, stepUnitsToDecimal, unitsToDecimal } from "../../lib/units"
+import { decimalToStepUnits, stepUnitsToDecimal } from "../../lib/units"
 import {
   clearPendingCommand,
   type PendingOrderCommand,
@@ -33,6 +27,7 @@ import {
   type ProductLine,
 } from "../../types/domain"
 import { marketQuantitySpec } from "./marketQuantity"
+import { OrderTicketSubmitSection } from "./OrderTicketSubmitSection"
 import {
   contractOpeningCapacity,
   deliveryFee,
@@ -47,11 +42,18 @@ import {
   prepareOrderSubmission,
   submitPreparedOrder,
 } from "./orderSubmission"
+import {
+  balanceAmount,
+  estimatedFee,
+  levelPrice,
+  numberValue,
+  readError,
+  triggerSubmitError,
+} from "./orderTicketHelpers"
 import type { TradingOrderSettings } from "./TradingAccountControls"
 import { type LeverageSettings, TradingTicketControls } from "./TradingTicketControls"
 import "./TradingTicketControls.css"
 import { displayPrice, formatTradeQuantity, isDollarQuote } from "./tradeFormatting"
-import { canSubmitTradingOrder, canSubmitTriggerOrder } from "./tradingAvailability"
 import {
   closeSideForPosition,
   positionPercentageSteps,
@@ -718,7 +720,9 @@ export function TradingOrderTicket({
                     onClick={() => setOcoActiveLeg("TAKE_PROFIT")}
                   >
                     <span>{t("Take profit")}</span>
-                    {takeProfitTriggerPrice.trim() !== "" && <span className="oco-configured-dot" />}
+                    {takeProfitTriggerPrice.trim() !== "" && (
+                      <span className="oco-configured-dot" />
+                    )}
                   </button>
                 </div>
                 <div
@@ -852,7 +856,8 @@ export function TradingOrderTicket({
                   className="trigger-side-action"
                   onClick={() => setSide(triggerCloseSide)}
                 >
-                  {t("Switch to")} {triggerCloseSide === "SELL" ? t("Close long") : t("Close short")}
+                  {t("Switch to")}{" "}
+                  {triggerCloseSide === "SELL" ? t("Close long") : t("Close short")}
                 </button>
               ) : null}
             </>
@@ -888,7 +893,9 @@ export function TradingOrderTicket({
                   aria-label={t("Trigger type")}
                   value={triggerType}
                   onChange={(event) =>
-                    setTriggerType(event.target.value === "TAKE_PROFIT" ? "TAKE_PROFIT" : "STOP_LOSS")
+                    setTriggerType(
+                      event.target.value === "TAKE_PROFIT" ? "TAKE_PROFIT" : "STOP_LOSS",
+                    )
                   }
                 >
                   <option value="STOP_LOSS">{t("Stop loss")}</option>
@@ -917,7 +924,8 @@ export function TradingOrderTicket({
                   className="trigger-side-action"
                   onClick={() => setSide(triggerCloseSide)}
                 >
-                  {t("Switch to")} {triggerCloseSide === "SELL" ? t("Close long") : t("Close short")}
+                  {t("Switch to")}{" "}
+                  {triggerCloseSide === "SELL" ? t("Close long") : t("Close short")}
                 </button>
               ) : null}
               <Field label={t("Trigger price")}>
@@ -956,7 +964,8 @@ export function TradingOrderTicket({
         </>
       ) : null}
       {orderType !== "MARKET" &&
-      (orderType !== "STOP" || (protectionMode === "SINGLE" && triggerExecutionType === "LIMIT")) ? (
+      (orderType !== "STOP" ||
+        (protectionMode === "SINGLE" && triggerExecutionType === "LIMIT")) ? (
         <Field label={orderType === "STOP" ? t("Limit price") : t("Price")}>
           <div className="limit-price-control">
             {useBbo ? (
@@ -1233,183 +1242,25 @@ export function TradingOrderTicket({
           )}
         </p>
       )}
-      {pendingForUser && (
-        <div role="status">
-          <p>
-            {t(
-              pendingCommand?.cancelPlan
-                ? "Cancellation results are pending. Check and continue the original request."
-                : "Order result is pending. Do not submit it again.",
-            )}
-          </p>
-          <Button loading={submitState === "loading"} onClick={() => void checkPendingCommand()}>
-            {t(
-              pendingCommand?.cancelPlan
-                ? "Check and continue cancellations"
-                : pendingCommand?.amendRequestId
-                  ? "Check amendment result"
-                  : pendingCommand?.cancelOrderId || pendingCommand?.cancelTriggerOrderId
-                    ? "Check cancellation result"
-                    : "Check order result",
-            )}
-          </Button>
-        </div>
-      )}
-      {!session ? (
-        <a className="ticket-sign-in" href="/auth/login">
-          {t("Log in to trade")}
-        </a>
-      ) : productLine !== PRODUCT_LINES.spot && orderType !== "STOP" ? (
-        <div className="ticket-order-actions">
-          <Button
-            tone="positive"
-            loading={submitState === "loading"}
-            disabled={
-              !accountReady ||
-              pendingForUser ||
-              !canSubmitTradingOrder(current, closingTicket) ||
-              (closingTicket && triggerCloseSide !== "BUY")
-            }
-            onClick={() => void submit("BUY")}
-          >
-            {session
-              ? t(
-                  optionProduct
-                    ? ticketAction === "OPEN"
-                      ? "Buy option"
-                      : "Buy to close"
-                    : ticketAction === "OPEN"
-                      ? "Open long"
-                      : "Close short",
-                )
-              : t("Log in to trade")}
-          </Button>
-          <Button
-            tone="negative"
-            loading={submitState === "loading"}
-            disabled={
-              !accountReady ||
-              pendingForUser ||
-              !canSubmitTradingOrder(current, closingTicket) ||
-              (closingTicket && triggerCloseSide !== "SELL")
-            }
-            onClick={() => void submit("SELL")}
-          >
-            {session
-              ? t(
-                  optionProduct
-                    ? ticketAction === "OPEN"
-                      ? "Sell option"
-                      : "Sell to close"
-                    : ticketAction === "OPEN"
-                      ? "Open short"
-                      : "Close long",
-                )
-              : t("Log in to trade")}
-          </Button>
-        </div>
-      ) : (
-        <Button
-          tone={side === "BUY" ? "positive" : "negative"}
-          loading={submitState === "loading"}
-          disabled={
-            !accountReady ||
-            pendingForUser ||
-            !(orderType === "STOP"
-              ? canSubmitTriggerOrder(current)
-              : canSubmitTradingOrder(current, false))
-          }
-          onClick={() => void submit(orderType === "STOP" ? (triggerCloseSide ?? side) : side)}
-        >
-          {session && orderType === "STOP"
-            ? `${protectionMode === "OCO" ? t("Set TP/SL pair") : triggerType === "STOP_LOSS" ? t("Set stop loss") : t("Set take profit")}（${side === "SELL" ? t("Sell to close") : t("Buy to close")}）`
-            : session
-              ? `${side === "BUY" ? t("Buy") : t("Sell")} ${productLine === PRODUCT_LINES.spot ? (current?.baseAsset ?? t("Asset")) : t("Contracts")}`
-              : t("Log in to trade")}
-        </Button>
-      )}
-      <a className="route-link ticket-login" href={session ? "/orders" : "/auth/register"}>
-        {session ? t("Manage orders") : t("Create an account")}
-      </a>
+      <OrderTicketSubmitSection
+        session={session}
+        productLine={productLine}
+        current={current}
+        orderType={orderType}
+        ticketAction={ticketAction}
+        optionProduct={optionProduct}
+        closingTicket={closingTicket}
+        triggerCloseSide={triggerCloseSide}
+        side={side}
+        protectionMode={protectionMode}
+        triggerType={triggerType}
+        accountReady={accountReady}
+        pendingForUser={pendingForUser}
+        pendingCommand={pendingCommand}
+        submitState={submitState}
+        onCheckPendingCommand={() => void checkPendingCommand()}
+        onSubmit={(orderSide) => void submit(orderSide)}
+      />
     </aside>
   )
-}
-function balanceAmount(
-  balance: ApiBalance | null,
-  assetScales: Readonly<Record<string, string>>,
-): string | null {
-  if (!balance) return null
-  const direct = numericValue(balance.free)
-  if (direct !== null) return String(balance.free)
-  const scale = assetScales[balance.asset]
-  if (balance.availableUnits === undefined || scale === undefined) return null
-  return unitsToDecimal(balance.availableUnits, scale)
-}
-
-function estimatedFee(
-  market: Market | null,
-  price: string,
-  quantity: string,
-  rate: number | null,
-): string {
-  const priceValue = Number(price)
-  const quantityValue = Number(quantity)
-  if (
-    rate === null ||
-    !Number.isFinite(priceValue) ||
-    !Number.isFinite(quantityValue) ||
-    priceValue <= 0 ||
-    quantityValue <= 0
-  ) {
-    return "—"
-  }
-  const contractSize =
-    market?.productLine === PRODUCT_LINES.spot
-      ? 1
-      : market?.productLine === PRODUCT_LINES.usdMPerpetual ||
-          market?.productLine === PRODUCT_LINES.usdMDelivery
-        ? (market.contractMultiplierPpm ?? 0) / 1_000_000
-        : 0
-  if (contractSize <= 0) return "—"
-  const fee = ((priceValue * quantityValue * contractSize * rate) / 1_000_000).toFixed(8)
-  return `${displayPrice(fee, isDollarQuote(market?.quoteAsset))} ${market?.quoteAsset ?? ""}`
-}
-
-function numericValue(value: string | number | undefined): number | null {
-  if (value === undefined) return null
-  const result = typeof value === "number" ? value : Number(value)
-  return Number.isFinite(result) ? result : null
-}
-
-function numberValue(row: Record<string, unknown> | null, key: string): number | null {
-  const value = row?.[key]
-  if (typeof value === "number") return Number.isFinite(value) ? value : null
-  if (typeof value !== "string" || value.trim() === "") return null
-  const parsed = Number(value)
-  return Number.isFinite(parsed) ? parsed : null
-}
-
-function readError(reason: unknown): string {
-  return reason instanceof Error
-    ? reason.message
-    : t("Trading service is unavailable. Please retry later.")
-}
-function triggerSubmitError(reason: unknown): string {
-  const message = readError(reason)
-  const explanations: Record<string, string> = {
-    TRIGGER_POSITION_REQUIRED: "Open a position in this pair before setting TP/SL.",
-    TRIGGER_SIDE_NOT_REDUCING: "Select the side that closes your current position.",
-    TRIGGER_CLOSE_CAPACITY_EXCEEDED:
-      "TP/SL quantity exceeds the position available to close, including existing close orders.",
-    POSITION_MARGIN_ADJUSTMENT_INVALID: "TP/SL margin mode must match the current position.",
-    POSITION_MODE_MISMATCH: "TP/SL position side must match your account position mode.",
-    INVALID_COMMAND:
-      "TP/SL request is invalid. Check trigger price, execution price, quantity and position settings.",
-  }
-  const code = Object.keys(explanations).find((key) => message.includes(key))
-  return code ? t(explanations[code] ?? message) : message
-}
-
-function levelPrice(level: ApiOrderBookLevel): number {
-  return Number(Array.isArray(level) ? level[0] : level.priceTicks)
 }

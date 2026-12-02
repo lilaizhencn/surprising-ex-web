@@ -1,11 +1,6 @@
 import { useEffect, useRef, useState } from "react"
 import "./TradingAccountTables.css"
-import {
-  cancelOpenOrders,
-  cancelOrder,
-  closePosition,
-  loadPositionRisk,
-} from "../../api/endpoints"
+import { cancelOpenOrders, cancelOrder, closePosition, loadPositionRisk } from "../../api/endpoints"
 import type { ApiOrder, ApiTriggerOrder } from "../../api/types"
 import { useConfirmDialog } from "../../components/ui/ConfirmDialog"
 import { t } from "../../i18n"
@@ -224,6 +219,7 @@ function TradingAccountTablesView(props: Props) {
   const [onlyCurrent, setOnlyCurrent] = useState(true)
   const [cancelingAll, setCancelingAll] = useState(false)
   const [closingAll, setClosingAll] = useState(false)
+  const [closingKey, setClosingKey] = useState<string | null>(null)
   const [history, setHistory] = useState<readonly Row[]>([])
   const [riskSnapshots, setRiskSnapshots] = useState<readonly Row[]>([])
   const positionVersion =
@@ -457,167 +453,234 @@ function TradingAccountTablesView(props: Props) {
         positionRows.length === 0 ? (
           <p className="account-table-empty">{t("No open positions.")}</p>
         ) : (
-        <div className="table-wrap">
-          <table className="data-table compact-trading-table">
-            <thead>
-              <tr>
-                {[
-                  "Symbol / Side",
-                  "Margin / Leverage",
-                  "Position quantity",
-                  "Entry price",
-                  "Mark price",
-                  "Unrealized PnL",
-                  "Realized PnL",
-                  "Position margin",
-                  "Maintenance margin",
-                  "Margin ratio",
-                  "Liquidation price",
-                  "Risk status",
-                  "TP/SL",
-                ].map((label) => (
-                  <th key={label}>{t(label)}</th>
-                ))}
-              </tr>
-            </thead>
-            <tbody>
-              {positionRows.map((position) => {
-                const instrumentId = field(position, "instrumentId"),
-                  side = field(position, "positionSide"),
-                  mode = field(position, "marginMode")
-                const m = marketFor(instrumentId),
-                  settle = field(position, "marginAsset") || m?.settleAsset || m?.quoteAsset
-                const risk = account?.ready()
-                  ? account
-                      .rows("risk")
-                      .find(
-                        (row) =>
-                          row["instrumentId"] === instrumentId && row["positionSide"] === side,
-                      )
-                  : undefined
-                const queriedRisk = riskSnapshots.find(
-                  (row) => row["instrumentId"] === instrumentId && row["positionSide"] === side,
-                )
-                const leverage = account
-                  ?.rows("leverage")
-                  .find((row) => row["instrumentId"] === instrumentId && row["marginMode"] === mode)
-                const mark = events.find(
-                  (event) =>
-                    event.channel === "mark" &&
-                    event.instrumentId === instrumentId &&
-                    event.productLine === productLine,
-                )?.data as Row | undefined
-                const markTicks =
-                  mark?.["markPriceTicks"] ??
-                  (mark?.["markPrice"] != null && m?.priceTickUnits && assetScales[m.quoteAsset]
-                    ? String(
-                        Math.round(
-                          (Number(mark["markPrice"]) * Number(assetScales[m.quoteAsset])) /
-                            Number(m.priceTickUnits),
-                        ),
-                      )
-                    : undefined)
-                const livePnl =
-                  markTicks == null || m?.productLine === "OPTION"
-                    ? null
-                    : positionValuation(position, {
-                        ...m,
-                        contractType: m?.productLine,
-                        markPriceTicks: markTicks,
-                        settleScaleUnits: assetScales[settle ?? ""],
-                      })?.pnl
-                const positionMargin = marginAmount(
-                  position["positionMarginUnits"],
-                  settle,
-                  assetScales,
-                )
-                const maintenanceMargin = marginAmount(
-                  risk?.["maintenanceMarginUnits"],
-                  settle,
-                  assetScales,
-                )
-                const isLong = Number(position["signedQuantitySteps"]) > 0
-                const triggers = props.triggers.filter(
-                  (row) => row.instrumentId === instrumentId && row.positionSide === side,
-                )
-                return (
-                  <tr key={`${instrumentId}:${side}:${mode}`}>
-                    <td>
-                      <b>{m?.symbol ?? "—"}</b>
-                      <small className={isLong ? "positive" : "negative"}>
-                        {t(isLong ? "Long" : "Short")}
-                      </small>
-                    </td>
-                    <td>
-                      {t(mode === "ISOLATED" ? "Isolated" : "Cross")}
-                      <small>
-                        {leverage
-                          ? `${Number(leverage["leveragePpm"]) / 1000000}×`
-                          : m?.instrumentId === props.market?.instrumentId && props.leverageSetting
-                            ? `${props.leverageSetting.leveragePpm / 1000000}×`
-                            : "—"}
-                      </small>
-                    </td>
-                    <td>{quantity(position["signedQuantitySteps"], m, assetScales)}</td>
-                    <td>{price(position["entryPriceTicks"], m, assetScales)}</td>
-                    <td>
-                      {mark?.["markPrice"] == null
-                        ? price(mark?.["markPriceTicks"], m, assetScales)
-                        : formatPrice(
-                            Number(mark["markPrice"]),
-                            priceDecimalsForStep(
-                              Number(m?.priceTickUnits) / Number(assetScales[m?.quoteAsset ?? ""]),
-                              m?.pricePrecision,
-                            ),
-                          )}
-                    </td>
-                    <td
-                      className={
-                        Number(livePnl ?? risk?.["unrealizedPnlUnits"]) >= 0
-                          ? "positive"
-                          : "negative"
-                      }
+          <div className="table-wrap">
+            <table className="data-table compact-trading-table">
+              <thead>
+                <tr>
+                  {[
+                    "Symbol / Side",
+                    "Margin / Leverage",
+                    "Quantity",
+                    "Entry price",
+                    "Mark price",
+                    "Unrealized / Realized PnL",
+                    "Pos / Maint. margin",
+                    "Margin ratio / Risk",
+                    "Liquidation price",
+                    "TP/SL",
+                    "Actions",
+                  ].map((label) => (
+                    <th
+                      key={label}
+                      className={label === "Actions" ? "trading-order-actions" : undefined}
                     >
-                      {units(
-                        livePnl?.toString() ?? risk?.["unrealizedPnlUnits"],
-                        settle,
-                        assetScales,
-                      )}
-                    </td>
-                    <td>{units(position["realizedPnlUnits"], settle, assetScales)}</td>
-                    <td>
-                      <span className="position-margin-amount" title={positionMargin}>
-                        {positionMargin}
-                      </span>
-                    </td>
-                    <td>
-                      <span className="position-margin-amount" title={maintenanceMargin}>
-                        {maintenanceMargin}
-                      </span>
-                    </td>
-                    <td>
-                      {risk?.["marginRatioPpm"] == null
-                        ? "—"
-                        : `${Number(risk["marginRatioPpm"]) / 10000}%`}
-                    </td>
-                    <td>{price(queriedRisk?.["liquidationPriceTicks"], m, assetScales)}</td>
-                    <td>{field(risk, "status") || t("Risk data pending")}</td>
-                    <td>
-                      {triggers.length
-                        ? triggers
-                            .map(
-                              (row) =>
-                                `${row.triggerType}: ${price(row.triggerPriceTicks, m, assetScales)}`,
-                            )
-                            .join(" / ")
-                        : t("Not set")}
-                    </td>
-                  </tr>
-                )
-              })}
-            </tbody>
-          </table>
-        </div>
+                      {t(label)}
+                    </th>
+                  ))}
+                </tr>
+              </thead>
+              <tbody>
+                {positionRows.map((position) => {
+                  const instrumentId = field(position, "instrumentId"),
+                    side = field(position, "positionSide"),
+                    mode = field(position, "marginMode")
+                  const m = marketFor(instrumentId),
+                    settle = field(position, "marginAsset") || m?.settleAsset || m?.quoteAsset
+                  const risk = account?.ready()
+                    ? account
+                        .rows("risk")
+                        .find(
+                          (row) =>
+                            row["instrumentId"] === instrumentId && row["positionSide"] === side,
+                        )
+                    : undefined
+                  const queriedRisk = riskSnapshots.find(
+                    (row) => row["instrumentId"] === instrumentId && row["positionSide"] === side,
+                  )
+                  const leverage = account
+                    ?.rows("leverage")
+                    .find(
+                      (row) => row["instrumentId"] === instrumentId && row["marginMode"] === mode,
+                    )
+                  const mark = events.find(
+                    (event) =>
+                      event.channel === "mark" &&
+                      event.instrumentId === instrumentId &&
+                      event.productLine === productLine,
+                  )?.data as Row | undefined
+                  const markTicks =
+                    mark?.["markPriceTicks"] ??
+                    (mark?.["markPrice"] != null && m?.priceTickUnits && assetScales[m.quoteAsset]
+                      ? String(
+                          Math.round(
+                            (Number(mark["markPrice"]) * Number(assetScales[m.quoteAsset])) /
+                              Number(m.priceTickUnits),
+                          ),
+                        )
+                      : undefined)
+                  const livePnl =
+                    markTicks == null || m?.productLine === "OPTION"
+                      ? null
+                      : positionValuation(position, {
+                          ...m,
+                          contractType: m?.productLine,
+                          markPriceTicks: markTicks,
+                          settleScaleUnits: assetScales[settle ?? ""],
+                        })?.pnl
+                  const positionMargin = marginAmount(
+                    position["positionMarginUnits"],
+                    settle,
+                    assetScales,
+                  )
+                  const maintenanceMargin = marginAmount(
+                    risk?.["maintenanceMarginUnits"],
+                    settle,
+                    assetScales,
+                  )
+                  const isLong = Number(position["signedQuantitySteps"]) > 0
+                  const triggers = props.triggers.filter(
+                    (row) => row.instrumentId === instrumentId && row.positionSide === side,
+                  )
+                  return (
+                    <tr key={`${instrumentId}:${side}:${mode}`}>
+                      <td>
+                        <b>{m?.symbol ?? "—"}</b>
+                        <small className={isLong ? "positive" : "negative"}>
+                          {t(isLong ? "Long" : "Short")}
+                        </small>
+                      </td>
+                      <td>
+                        {t(mode === "ISOLATED" ? "Isolated" : "Cross")}
+                        <small>
+                          {leverage
+                            ? `${Number(leverage["leveragePpm"]) / 1000000}×`
+                            : m?.instrumentId === props.market?.instrumentId &&
+                                props.leverageSetting
+                              ? `${props.leverageSetting.leveragePpm / 1000000}×`
+                              : "—"}
+                        </small>
+                      </td>
+                      <td>{quantity(position["signedQuantitySteps"], m, assetScales)}</td>
+                      <td>{price(position["entryPriceTicks"], m, assetScales)}</td>
+                      <td>
+                        {mark?.["markPrice"] == null
+                          ? price(mark?.["markPriceTicks"], m, assetScales)
+                          : formatPrice(
+                              Number(mark["markPrice"]),
+                              priceDecimalsForStep(
+                                Number(m?.priceTickUnits) /
+                                  Number(assetScales[m?.quoteAsset ?? ""]),
+                                m?.pricePrecision,
+                              ),
+                            )}
+                      </td>
+                      <td
+                        className={
+                          Number(livePnl ?? risk?.["unrealizedPnlUnits"]) >= 0
+                            ? "positive"
+                            : "negative"
+                        }
+                      >
+                        {units(
+                          livePnl?.toString() ?? risk?.["unrealizedPnlUnits"],
+                          settle,
+                          assetScales,
+                        )}
+                        <small>{units(position["realizedPnlUnits"], settle, assetScales)}</small>
+                      </td>
+                      <td>
+                        <span className="position-margin-amount" title={positionMargin}>
+                          {positionMargin}
+                        </span>
+                        <small className="position-margin-amount" title={maintenanceMargin}>
+                          {maintenanceMargin}
+                        </small>
+                      </td>
+                      <td>
+                        {risk?.["marginRatioPpm"] == null
+                          ? "—"
+                          : `${Number(risk["marginRatioPpm"]) / 10000}%`}
+                        <small>{field(risk, "status") || t("Risk data pending")}</small>
+                      </td>
+                      <td>{price(queriedRisk?.["liquidationPriceTicks"], m, assetScales)}</td>
+                      <td>
+                        {triggers.length
+                          ? triggers
+                              .map(
+                                (row) =>
+                                  `${row.triggerType}: ${price(row.triggerPriceTicks, m, assetScales)}`,
+                              )
+                              .join(" / ")
+                          : t("Not set")}
+                      </td>
+                      <td className="trading-order-actions">
+                        {loggedIn && userId != null ? (
+                          <div className="trading-actions-group">
+                            <button
+                              type="button"
+                              className="compact-close"
+                              disabled={
+                                !!props.commandPending ||
+                                closingAll ||
+                                closingKey === `${instrumentId}:${side}:${mode}`
+                              }
+                              onClick={() => {
+                                const key = `${instrumentId}:${side}:${mode}`
+                                void confirm({
+                                  title: t("Close this position at market?"),
+                                  confirmLabel: t("Confirm"),
+                                  danger: true,
+                                }).then((ok) => {
+                                  if (!ok) return
+                                  setClosingKey(key)
+                                  void closePosition(
+                                    {
+                                      userId,
+                                      clientOrderId: `web-close-${crypto.randomUUID()}`,
+                                      instrumentId,
+                                      marginMode: mode || "CROSS",
+                                      positionSide: side || "NET",
+                                    },
+                                    productLine,
+                                  )
+                                    .then(() => {
+                                      if (
+                                        String(loadSession()?.user.userId ?? "") !== String(userId)
+                                      )
+                                        return
+                                      onNotice(t("Position close requested."), false)
+                                    })
+                                    .catch((reason) => {
+                                      if (
+                                        String(loadSession()?.user.userId ?? "") !== String(userId)
+                                      )
+                                        return
+                                      onNotice(
+                                        reason instanceof Error ? reason.message : String(reason),
+                                        true,
+                                      )
+                                    })
+                                    .finally(() =>
+                                      setClosingKey((prev) => (prev === key ? null : prev)),
+                                    )
+                                })
+                              }}
+                            >
+                              {t(
+                                closingKey === `${instrumentId}:${side}:${mode}`
+                                  ? "Closing all…"
+                                  : "Close position",
+                              )}
+                            </button>
+                          </div>
+                        ) : null}
+                      </td>
+                    </tr>
+                  )
+                })}
+              </tbody>
+            </table>
+          </div>
         )
       ) : orderTableRows.length === 0 ? (
         <p className="account-table-empty">{t("No orders.")}</p>
@@ -639,7 +702,7 @@ function TradingAccountTablesView(props: Props) {
                   productLine === "SPOT" ? "Quote asset" : "Settlement asset",
                   productLine === "SPOT" ? "Post only" : "Reduce only / Post only",
                   "Fee / Time in force",
-                  "Status / Order ID",
+                  "Status",
                   "Actions",
                 ].map((label) => (
                   <th
@@ -688,7 +751,9 @@ function TradingOrderRow({
 }) {
   const [canceling, setCanceling] = useState(false)
   const status = orderStatus(row),
-    id = field(row, "orderId")
+    id = field(row, "orderId"),
+    createdText = timestamp(row, "created"),
+    updatedText = timestamp(row, "updated")
   const open = ["ACCEPTED", "PARTIALLY_FILLED", "PENDING_RESERVE"].includes(status)
   return (
     <tr>
@@ -697,8 +762,10 @@ function TradingOrderRow({
         <small>{field(row, "orderType")}</small>
       </td>
       <td>
-        {timestamp(row, "created")}
-        <small title={t("Last updated")}>{timestamp(row, "updated")}</small>
+        <span>{createdText}</span>
+        {updatedText !== "—" && updatedText !== createdText ? (
+          <small title={t("Last updated")}>{updatedText}</small>
+        ) : null}
       </td>
       <td className={row["side"] === "BUY" ? "positive" : "negative"}>
         {t(row["side"] === "BUY" ? "Buy" : "Sell")}
@@ -755,36 +822,37 @@ function TradingOrderRow({
       </td>
       <td>
         <b>{t(statusLabels[status] ?? status)}</b>
-        <small title={id}>{id}</small>
       </td>
       <td className="trading-order-actions">
-        {open && productLine === "SPOT" && (
-          <SpotAmendOrderButton
-            row={row}
-            market={market}
-            scales={scales}
-            disabled={!!commandPending || canceling}
-            onNotice={onNotice}
-          />
-        )}
-        {open && (
-          <button
-            className="compact-cancel"
-            type="button"
-            disabled={commandPending || canceling}
-            onClick={() => {
-              setCanceling(true)
-              void cancelOrder(field(row, "instrumentId"), id, productLine)
-                .then(() => onNotice(t("Cancellation requested."), false))
-                .catch((reason) =>
-                  onNotice(reason instanceof Error ? reason.message : String(reason), true),
-                )
-                .finally(() => setCanceling(false))
-            }}
-          >
-            {t(canceling ? "Canceling" : "Cancel")}
-          </button>
-        )}
+        {open ? (
+          <div className="trading-actions-group">
+            {productLine === "SPOT" && (
+              <SpotAmendOrderButton
+                row={row}
+                market={market}
+                scales={scales}
+                disabled={!!commandPending || canceling}
+                onNotice={onNotice}
+              />
+            )}
+            <button
+              className="compact-cancel"
+              type="button"
+              disabled={commandPending || canceling}
+              onClick={() => {
+                setCanceling(true)
+                void cancelOrder(field(row, "instrumentId"), id, productLine)
+                  .then(() => onNotice(t("Cancellation requested."), false))
+                  .catch((reason) =>
+                    onNotice(reason instanceof Error ? reason.message : String(reason), true),
+                  )
+                  .finally(() => setCanceling(false))
+              }}
+            >
+              {t(canceling ? "Canceling" : "Cancel")}
+            </button>
+          </div>
+        ) : null}
       </td>
     </tr>
   )
