@@ -8,6 +8,7 @@ import {
   tracksSingleOrderIntent,
   tracksTriggerIntent,
 } from "../state/pendingOrders"
+import { sendActiveTradingCommand } from "../sharedRealtimeConnections"
 import { currentAccountUserId, loadSession } from "../state/session"
 import type { ProductLine } from "../types/domain"
 import { cancelSpotBatchOrders, cancelSpotOpenOrders } from "./cancellation"
@@ -327,13 +328,20 @@ async function submitSingleOrder(
     }
   }
   try {
-    const response = await request(path, GenericObjectSchema, {
-      method: "POST",
-      productLine,
-      idempotencyKey: String(body[CLIENT_ORDER_ID_KEY] ?? ""),
-      ...(intent ? { expectedUserId: intent.userId } : {}),
-      body,
-    })
+    const wsPending =
+      path === "/api/v1/trading/orders"
+        ? sendActiveTradingCommand("order.place", productLine, body)
+        : null
+    const response =
+      wsPending !== null
+        ? GenericObjectSchema.parse(await wsPending)
+        : await request(path, GenericObjectSchema, {
+            method: "POST",
+            productLine,
+            idempotencyKey: String(body[CLIENT_ORDER_ID_KEY] ?? ""),
+            ...(intent ? { expectedUserId: intent.userId } : {}),
+            body,
+          })
     const order = OrderSubmissionSchema.safeParse(response)
     if (
       order.success &&
@@ -421,22 +429,27 @@ export async function amendOrder(
     }
   }
   try {
-    const response = await request("/api/v1/trading/orders/amend", GenericObjectSchema, {
-      method: "POST",
-      productLine,
-      expectedUserId: userId,
-      idempotencyKey: requestId,
-      body: {
-        userId: body["userId"],
-        orderId: body["orderId"],
-        newClientOrderId: clientId,
-        clientRequestId: requestId,
-        priceTicks: body["priceTicks"],
-        quantitySteps: body["quantitySteps"],
-        ...(body["timeInForce"] === undefined ? {} : { timeInForce: body["timeInForce"] }),
-        ...(body["postOnly"] === undefined ? {} : { postOnly: body["postOnly"] }),
-      },
-    })
+    const amendBody = {
+      userId: body["userId"],
+      orderId: body["orderId"],
+      newClientOrderId: clientId,
+      clientRequestId: requestId,
+      priceTicks: body["priceTicks"],
+      quantitySteps: body["quantitySteps"],
+      ...(body["timeInForce"] === undefined ? {} : { timeInForce: body["timeInForce"] }),
+      ...(body["postOnly"] === undefined ? {} : { postOnly: body["postOnly"] }),
+    }
+    const wsPending = sendActiveTradingCommand("order.amend", productLine, amendBody)
+    const response =
+      wsPending !== null
+        ? GenericObjectSchema.parse(await wsPending)
+        : await request("/api/v1/trading/orders/amend", GenericObjectSchema, {
+            method: "POST",
+            productLine,
+            expectedUserId: userId,
+            idempotencyKey: requestId,
+            body: amendBody,
+          })
     if (["MATCHING_PENDING", "RESULT_UNKNOWN"].includes(String(response["outcome"]))) {
       if (intent && typeof response["commandId"] === "string" && response["commandId"])
         savePendingCommand({ ...intent, commandId: response["commandId"] })
@@ -788,13 +801,18 @@ export async function cancelOrder(_symbol: string, orderId: string, productLine:
     }
   }
   try {
-    const response = await request(`/api/v1/trading/orders/cancel`, GenericObjectSchema, {
-      method: "POST",
-      productLine,
-      expectedUserId: userId,
-      idempotencyKey: `cancel-${orderId}`,
-      body: { userId: currentAccountUserId(session), orderId },
-    })
+    const cancelBody = { userId: currentAccountUserId(session), orderId }
+    const wsPending = sendActiveTradingCommand("order.cancel", productLine, cancelBody)
+    const response =
+      wsPending !== null
+        ? GenericObjectSchema.parse(await wsPending)
+        : await request(`/api/v1/trading/orders/cancel`, GenericObjectSchema, {
+            method: "POST",
+            productLine,
+            expectedUserId: userId,
+            idempotencyKey: `cancel-${orderId}`,
+            body: cancelBody,
+          })
     if (["MATCHING_PENDING", "RESULT_UNKNOWN"].includes(String(response["outcome"]))) {
       if (intent && typeof response["commandId"] === "string" && response["commandId"])
         savePendingCommand({ ...intent, commandId: response["commandId"] })

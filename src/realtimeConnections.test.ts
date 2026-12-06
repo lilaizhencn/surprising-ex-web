@@ -411,4 +411,54 @@ describe("realtime connection lifecycle", () => {
     expect(socket(1).sent.some((message) => message["op"] === "authenticate")).toBe(false)
     manager.close()
   })
+  it("routes order.place asynchronously over an authenticated WebSocket and resolves on order.result", async () => {
+    const state = vi.fn()
+    const manager = new RealtimeConnections(() => "ws://fixture", "secret", vi.fn(), state)
+    manager.update([account])
+    socket().open()
+    expect(manager.isAuthenticatedReady()).toBe(false)
+    socket().receive({ op: "authenticated" })
+    expect(manager.isAuthenticatedReady()).toBe(true)
+
+    const pending = manager.sendTradingCommand("order.place", "LINEAR_PERPETUAL", {
+      clientOrderId: "ws-cli-1",
+      instrumentId: "15001",
+    })
+    const sent = socket().sent.find((frame) => frame["op"] === "order.place")
+    expect(sent).toBeDefined()
+    expect(sent?.["productLine"]).toBe("LINEAR_PERPETUAL")
+
+    socket().receive({
+      op: "order.result",
+      id: sent?.["id"],
+      productLine: "LINEAR_PERPETUAL",
+      data: { commandId: "cmd-1", outcome: "TERMINAL", code: "NONE", orderId: "9001" },
+    })
+    await expect(pending).resolves.toMatchObject({ commandId: "cmd-1", orderId: "9001" })
+    manager.close()
+  })
+  it("rejects with ApiError on order.error without dropping connection and fails in-flight commands on disconnect", async () => {
+    const state = vi.fn()
+    const manager = new RealtimeConnections(() => "ws://fixture", "secret", vi.fn(), state)
+    manager.update([account])
+    socket().open()
+    socket().receive({ op: "authenticated" })
+
+    const rejected = manager.sendTradingCommand("order.cancel", "SPOT", { orderId: "123" })
+    const sentCancel = socket().sent.find((frame) => frame["op"] === "order.cancel")
+    socket().receive({
+      op: "order.error",
+      id: sentCancel?.["id"],
+      productLine: "SPOT",
+      error: "INSUFFICIENT_BALANCE",
+      data: { code: "INSUFFICIENT_BALANCE", httpStatus: 409, message: "INSUFFICIENT_BALANCE" },
+    })
+    await expect(rejected).rejects.toMatchObject({ status: 409, message: "INSUFFICIENT_BALANCE" })
+    expect(manager.isAuthenticatedReady()).toBe(true)
+
+    const interrupted = manager.sendTradingCommand("order.amend", "SPOT", { orderId: "123" })
+    socket().onclose?.({ code: 1006 })
+    await expect(interrupted).rejects.toThrow("WebSocket disconnected before command completed")
+    manager.close()
+  })
 })

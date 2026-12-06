@@ -6,7 +6,7 @@ import {
   subscriptionKey,
   subscriptionProducts,
 } from "./realtime"
-import { RealtimeConnections } from "./realtimeConnections"
+import { RealtimeConnections, type WsTradingOp } from "./realtimeConnections"
 import type { ProductLine } from "./types/domain"
 
 type Endpoint = (product: ProductLine) => string
@@ -23,11 +23,26 @@ export type RealtimeConnectionHandle = Pick<
 
 // Application session owns authentication; pages only retain subscription lifetimes.
 const sessions = new WeakMap<Endpoint, SharedRealtimeSession>()
+let activeSession: SharedRealtimeSession | null = null
+
+export function sendActiveTradingCommand(
+  op: WsTradingOp,
+  productLine: ProductLine,
+  data: Readonly<Record<string, unknown>>,
+  timeoutMs = 10000,
+): Promise<Record<string, unknown>> | null {
+  if (!activeSession?.isAuthenticatedReady()) return null
+  return activeSession.sendTradingCommand(op, productLine, data, timeoutMs)
+}
 
 export function retainRealtimeSession(endpoint: Endpoint, token: string | null) {
   if (sessions.has(endpoint)) throw new Error("Realtime application session already exists")
-  const session = new SharedRealtimeSession(endpoint, token, () => sessions.delete(endpoint))
+  const session = new SharedRealtimeSession(endpoint, token, () => {
+    sessions.delete(endpoint)
+    if (activeSession === session) activeSession = null
+  })
   sessions.set(endpoint, session)
+  activeSession = session
   let owner = session.attach(
     token,
     () => {},
@@ -114,6 +129,19 @@ class SharedRealtimeSession {
     this.token = token
     this.transport.updateToken(token)
     this.reconcile()
+  }
+
+  isAuthenticatedReady(): boolean {
+    return !this.closed && this.transport.isAuthenticatedReady()
+  }
+
+  sendTradingCommand(
+    op: WsTradingOp,
+    productLine: ProductLine,
+    data: Readonly<Record<string, unknown>>,
+    timeoutMs = 10000,
+  ): Promise<Record<string, unknown>> {
+    return this.transport.sendTradingCommand(op, productLine, data, timeoutMs)
   }
 
   attach(

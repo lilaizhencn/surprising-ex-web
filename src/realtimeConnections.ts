@@ -1,9 +1,10 @@
-import { verifyStoredSession } from "./api/client"
+import { ApiError, verifyStoredSession } from "./api/client"
 import { t } from "./i18n"
 import {
   isC2cSubscription,
   isPrivateRealtimeChannel,
   parseRealtimeJson,
+  record,
   type RealtimeSubscription,
   subscriptionKey,
   subscriptionProducts,
@@ -16,6 +17,8 @@ import {
   setSessionRefreshIssue,
 } from "./state/session"
 import type { ProductLine } from "./types/domain"
+
+export type WsTradingOp = "order.place" | "order.cancel" | "order.amend"
 
 /** One application transport; product/channel isolation lives in subscription metadata. */
 export class RealtimeConnections {
@@ -74,6 +77,18 @@ export class RealtimeConnections {
   refresh() {
     this.connection?.refresh()
   }
+  isAuthenticatedReady(): boolean {
+    return this.connection?.isAuthenticatedReady() ?? false
+  }
+  sendTradingCommand(
+    op: WsTradingOp,
+    productLine: ProductLine,
+    data: Readonly<Record<string, unknown>>,
+    timeoutMs = 10000,
+  ): Promise<Record<string, unknown>> {
+    if (!this.connection) return Promise.reject(new Error("WebSocket connection is not active"))
+    return this.connection.sendTradingCommand(op, productLine, data, timeoutMs)
+  }
   resubscribe(subscription: RealtimeSubscription) {
     this.connection?.resubscribe(subscription)
   }
@@ -102,6 +117,15 @@ class Connection {
   private attempt = 0
   private lastReceivedAt = 0
   private lastPingAt = 0
+  private commandSeq = 0
+  private readonly pendingCommands = new Map<
+    string,
+    {
+      resolve: (value: Record<string, unknown>) => void
+      reject: (reason: unknown) => void
+      timer: ReturnType<typeof setTimeout>
+    }
+  >()
   // Per active depth subscription only: a recovery deadline, not a book or event history.
   private readonly depthProgress = new Map<string, { at: number; awaitingSnapshot: boolean }>()
   constructor(
@@ -110,6 +134,50 @@ class Connection {
     private readonly message: (event: WsEnvelope) => void,
     private readonly state: (products: readonly ProductLine[], live: boolean) => void,
   ) {}
+  isAuthenticatedReady(): boolean {
+    return (
+      !this.closed &&
+      !this.suspended &&
+      this.socket?.readyState === WebSocket.OPEN &&
+      this.token !== null &&
+      this.authenticated
+    )
+  }
+  sendTradingCommand(
+    op: WsTradingOp,
+    productLine: ProductLine,
+    data: Readonly<Record<string, unknown>>,
+    timeoutMs = 10000,
+  ): Promise<Record<string, unknown>> {
+    const socket = this.socket
+    if (!this.isAuthenticatedReady() || !socket) {
+      return Promise.reject(new Error("WebSocket trading channel is not authenticated"))
+    }
+    const id = `ws-ord-${++this.commandSeq}`
+    return new Promise((resolve, reject) => {
+      const timer = setTimeout(() => {
+        this.pendingCommands.delete(id)
+        reject(new Error("WebSocket trading command timed out"))
+      }, timeoutMs)
+      this.pendingCommands.set(id, { resolve, reject, timer })
+      try {
+        socket.send(JSON.stringify({ op, id, productLine, data }))
+      } catch (error) {
+        clearTimeout(timer)
+        this.pendingCommands.delete(id)
+        reject(error)
+      }
+    })
+  }
+  private failPendingCommands(reason: Error) {
+    if (!this.pendingCommands.size) return
+    const entries = [...this.pendingCommands.values()]
+    this.pendingCommands.clear()
+    for (const entry of entries) {
+      clearTimeout(entry.timer)
+      entry.reject(reason)
+    }
+  }
   private products() {
     return subscriptionProducts([...this.desired.values()])
   }
@@ -188,6 +256,32 @@ class Connection {
           this.state(this.products(), true)
           this.reconcile()
         }
+        if (event.op === "order.result" && typeof event.id === "string") {
+          const pending = this.pendingCommands.get(event.id)
+          if (pending) {
+            clearTimeout(pending.timer)
+            this.pendingCommands.delete(event.id)
+            pending.resolve(record(event.data))
+          }
+          return
+        }
+        if (event.op === "order.error" && typeof event.id === "string") {
+          const pending = this.pendingCommands.get(event.id)
+          if (pending) {
+            clearTimeout(pending.timer)
+            this.pendingCommands.delete(event.id)
+            const body = record(event.data)
+            const status = Number(body["httpStatus"])
+            const message =
+              typeof event["error"] === "string" && event["error"]
+                ? event["error"]
+                : typeof body["message"] === "string" && body["message"]
+                  ? body["message"]
+                  : "Order command failed"
+            pending.reject(new ApiError(message, Number.isFinite(status) ? status : 409, body))
+          }
+          return
+        }
         if (event.op === "error") {
           const data = event.data as { code?: string; retryAfterSeconds?: number } | null
           if (
@@ -235,6 +329,7 @@ class Connection {
     }
   }
   private retireAuthentication() {
+    this.failPendingCommands(new Error("WebSocket authentication retired"))
     const rejectedToken = this.token
     this.token = null
     this.awaitingAuthentication = false
@@ -270,6 +365,7 @@ class Connection {
   }
   private disconnect(socket: WebSocket, retryAfter = 0) {
     if (this.closed || this.socket !== socket) return
+    this.failPendingCommands(new Error("WebSocket disconnected before command completed"))
     clearInterval(this.heartbeat)
     this.socket = null
     this.state(this.products(), false)
@@ -352,6 +448,7 @@ class Connection {
   }
   suspend() {
     if (this.closed || this.suspended) return
+    this.failPendingCommands(new Error("WebSocket suspended before command completed"))
     this.suspended = true
     clearTimeout(this.reconnect)
     clearInterval(this.heartbeat)
