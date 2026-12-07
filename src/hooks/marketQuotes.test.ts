@@ -67,7 +67,12 @@ describe("public market price without a recent execution", () => {
           {
             channel: "marketList",
             productLine: "LINEAR_PERPETUAL",
-            data: { quotes: [{ instrumentId: "604", price: "59125.9" }, { instrumentId: "1", price: "0" }] },
+            data: {
+              quotes: [
+                { instrumentId: "604", price: "59125.9" },
+                { instrumentId: "1", price: "0" },
+              ],
+            },
           },
         ],
         "LINEAR_PERPETUAL",

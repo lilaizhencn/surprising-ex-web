@@ -429,8 +429,7 @@ function AccountApiKeys() {
             ) : null}
             {action.kind !== "revoke" ? (
               <>
-                {action.kind === "create" &&
-                subAccounts.some((s) => s.status === "ACTIVE") ? (
+                {action.kind === "create" && subAccounts.some((s) => s.status === "ACTIVE") ? (
                   <Field label={t("Account")}>
                     <DropdownSelect
                       aria-label={t("Account")}

@@ -241,10 +241,14 @@ export function DepositPage() {
                 <span className="deposit-step">2</span>
                 <h2>{t("Deposit details")}</h2>
                 {network.isDefault ? (
-                  <span className="funding-tag funding-tag-default">{isZh ? "推荐网络" : "Recommended"}</span>
+                  <span className="funding-tag funding-tag-default">
+                    {isZh ? "推荐网络" : "Recommended"}
+                  </span>
                 ) : null}
                 {network.maintenanceMode ? (
-                  <span className="funding-tag funding-tag-warn">{isZh ? "暂停维护中" : "Under Maintenance"}</span>
+                  <span className="funding-tag funding-tag-warn">
+                    {isZh ? "暂停维护中" : "Under Maintenance"}
+                  </span>
                 ) : null}
               </div>
               {network.maintenanceMode ? (
@@ -330,7 +334,8 @@ export function DepositPage() {
                       <div>
                         <span>{t("Required confirmations")}</span>
                         <strong>
-                          {network.unlockConfirmations && network.unlockConfirmations > network.confirmations
+                          {network.unlockConfirmations &&
+                          network.unlockConfirmations > network.confirmations
                             ? `${network.confirmations} / ${network.unlockConfirmations}`
                             : network.confirmations}
                         </strong>
@@ -338,7 +343,11 @@ export function DepositPage() {
                       {network.estimatedArrivalMinutes && network.estimatedArrivalMinutes > 0 ? (
                         <div>
                           <span>{isZh ? "预计到账" : "Est. arrival"}</span>
-                          <strong>{isZh ? `约 ${network.estimatedArrivalMinutes} 分钟` : `~${network.estimatedArrivalMinutes} min`}</strong>
+                          <strong>
+                            {isZh
+                              ? `约 ${network.estimatedArrivalMinutes} 分钟`
+                              : `~${network.estimatedArrivalMinutes} min`}
+                          </strong>
                         </div>
                       ) : null}
                       {!network.nativeAsset && network.contractAddress ? (

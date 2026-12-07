@@ -295,7 +295,11 @@ export function C2cMerchantTab({
                     }).then((ok) => {
                       if (!ok) return
                       void act(() =>
-                        c2cWrite(owner, `/me/merchant-bonds/${bond.bond?.bondId}/withdraw`, undefined),
+                        c2cWrite(
+                          owner,
+                          `/me/merchant-bonds/${bond.bond?.bondId}/withdraw`,
+                          undefined,
+                        ),
                       )
                     })
                   }}
@@ -362,14 +366,11 @@ export function C2cMerchantTab({
                           }
                           void confirm({
                             title: tf("确认关闭广告 {p0}？", { p0: ad.adId }),
-                            description: tf(
-                              "{p0}/{p1} · 剩余 {p2}\n后续资金进度以广告状态为准。",
-                              {
-                                p0: ad.market.asset,
-                                p1: ad.market.fiat,
-                                p2: ad.availableQuantity,
-                              },
-                            ),
+                            description: tf("{p0}/{p1} · 剩余 {p2}\n后续资金进度以广告状态为准。", {
+                              p0: ad.market.asset,
+                              p1: ad.market.fiat,
+                              p2: ad.availableQuantity,
+                            }),
                             confirmLabel: t("关闭广告"),
                             danger: true,
                           }).then((ok) => {
@@ -439,9 +440,10 @@ export function C2cMerchantTab({
               }}
             >
               <div className="c2c-modal-grid">
-                <label className="c2c-select-field">
+                <div className="c2c-select-field">
                   <span>{t("面向法币市场")}</span>
                   <DropdownSelect
+                    aria-label={t("面向法币市场")}
                     value={targetFiat}
                     onChange={(event) => setTargetFiat(event.target.value)}
                   >
@@ -451,10 +453,11 @@ export function C2cMerchantTab({
                       </option>
                     ))}
                   </DropdownSelect>
-                </label>
-                <label className="c2c-select-field">
+                </div>
+                <div className="c2c-select-field">
                   <span>{t("面向币种")}</span>
                   <DropdownSelect
+                    aria-label={t("面向币种")}
                     value={targetAsset}
                     onChange={(event) => setTargetAsset(event.target.value)}
                   >
@@ -464,7 +467,7 @@ export function C2cMerchantTab({
                       </option>
                     ))}
                   </DropdownSelect>
-                </label>
+                </div>
               </div>
 
               <label className="c2c-modal-textarea">
@@ -475,7 +478,9 @@ export function C2cMerchantTab({
                   onChange={(event) => setApplicationText(event.target.value)}
                   minLength={10}
                   maxLength={2000}
-                  placeholder={t("请填写主营承兑渠道、日均成交规模、风控经验及联系方式（至少 10 字）")}
+                  placeholder={t(
+                    "请填写主营承兑渠道、日均成交规模、风控经验及联系方式（至少 10 字）",
+                  )}
                   required
                 />
               </label>

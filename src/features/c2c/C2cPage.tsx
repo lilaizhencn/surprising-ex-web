@@ -11,7 +11,6 @@ import {
   startC2cConversation,
 } from "../../api/c2c"
 import { c2cWrite } from "../../api/c2cTrading"
-import { c2cStatusLabel } from "./C2cOrderPanel"
 import { DropdownSelect } from "../../components/ui/DropdownSelect"
 import { Badge, Button, IconButton, SearchField, StateView } from "../../components/ui/Primitives"
 import { t, useLocale } from "../../i18n"
@@ -19,6 +18,7 @@ import { config } from "../../lib/config"
 import { unitsToDecimal } from "../../lib/units"
 import { acquireRealtimeConnections } from "../../sharedRealtimeConnections"
 import { useSession } from "../../state/session"
+import { c2cStatusLabel } from "./C2cOrderPanel"
 import { ChatAttachment } from "./ChatAttachment"
 import { ChatComposer } from "./ChatComposer"
 import { useC2cConversation } from "./useC2cConversation"
@@ -496,12 +496,19 @@ function ConversationPanel({
       {liveOrder ? (
         <div className="c2c-chat-order-bar">
           <div className="c2c-chat-order-info">
-            <Badge tone={liveOrder.status === "COMPLETED" ? "positive" : liveOrder.status === "APPEALED" ? "negative" : "info"}>
+            <Badge
+              tone={
+                liveOrder.status === "COMPLETED"
+                  ? "positive"
+                  : liveOrder.status === "APPEALED"
+                    ? "negative"
+                    : "info"
+              }
+            >
               {c2cStatusLabel(liveOrder.status, liveOrder.status)}
             </Badge>
             <span>
-              {liveOrder.buyerUserId === owner ? t("购买") : t("出售")}{" "}
-              {liveOrder.quantity}{" "}
+              {liveOrder.buyerUserId === owner ? t("购买") : t("出售")} {liveOrder.quantity}{" "}
               {liveOrder.market.asset} · {liveOrder.fiatAmount} {liveOrder.market.fiat}
             </span>
           </div>
@@ -525,10 +532,7 @@ function ConversationPanel({
               </Button>
             )}
             {liveOrder.status === "PAID" && liveOrder.sellerUserId === owner && (
-              <Button
-                tone="primary"
-                onClick={() => setShowOrder(true)}
-              >
+              <Button tone="primary" onClick={() => setShowOrder(true)}>
                 {t("确认已收到并放币")}
               </Button>
             )}

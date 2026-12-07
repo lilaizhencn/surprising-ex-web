@@ -1,5 +1,6 @@
 import { z } from "zod"
 import { t } from "../i18n"
+import { sendActiveTradingCommand } from "../sharedRealtimeConnections"
 import {
   clearPendingCommand,
   type PendingOrderCommand,
@@ -8,7 +9,6 @@ import {
   tracksSingleOrderIntent,
   tracksTriggerIntent,
 } from "../state/pendingOrders"
-import { sendActiveTradingCommand } from "../sharedRealtimeConnections"
 import { currentAccountUserId, loadSession } from "../state/session"
 import type { ProductLine } from "../types/domain"
 import { cancelSpotBatchOrders, cancelSpotOpenOrders } from "./cancellation"

@@ -245,7 +245,11 @@ export function C2cAccountsTab({
                 setVerification({ ...verification, totpCode }),
               )}
             </div>
-            <button type="submit" className="c2c-primary c2c-account-full" disabled={busy || !market}>
+            <button
+              type="submit"
+              className="c2c-primary c2c-account-full"
+              disabled={busy || !market}
+            >
               {t("提交实名收款审核")}
             </button>
           </div>

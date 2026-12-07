@@ -153,10 +153,7 @@ export const OrderBook = memo(function OrderBook({
     revealScrollbar(el)
   }
   const rememberAsk = (el: HTMLDivElement) => {
-    if (
-      programmedTop.current !== null &&
-      Math.abs(el.scrollTop - programmedTop.current) <= 1
-    ) {
+    if (programmedTop.current !== null && Math.abs(el.scrollTop - programmedTop.current) <= 1) {
       programmedTop.current = null
       return
     }

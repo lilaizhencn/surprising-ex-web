@@ -1,10 +1,4 @@
-import {
-  ArrowLeftRight,
-  ClipboardList,
-  MessageCircle,
-  Store,
-  Wallet,
-} from "lucide-react"
+import { ArrowLeftRight, ClipboardList, MessageCircle, Store, Wallet } from "lucide-react"
 import { useCallback, useEffect, useRef, useState } from "react"
 import { z } from "zod"
 import { type C2cConversation, loadC2cStatus, startC2cConversation } from "../../api/c2c"
@@ -405,10 +399,7 @@ function TradingWorkspace({
     )
     return () => clearTimeout(timer)
   }, [quoteDeadline])
-  const act = async (
-    action: () => Promise<unknown>,
-    success = t("操作已提交，请刷新确认进度"),
-  ) => {
+  const act = async (action: () => Promise<unknown>, success = t("操作已提交，请刷新确认进度")) => {
     if (operation.current) return
     operation.current = true
     onBusyChange(true)
@@ -582,9 +573,7 @@ function TradingWorkspace({
               {me.blacklistReason ||
                 t("由于您累计超过一次 C2C 订单付款超时未确认，当前仅可查看，不可发起下单。")}
             </span>
-            {me.unblockAppealStatus === "PENDING" && (
-              <span> {t("（解除申请审核中）")}</span>
-            )}
+            {me.unblockAppealStatus === "PENDING" && <span> {t("（解除申请审核中）")}</span>}
             {me.unblockAppealStatus === "REJECTED" && me.unblockReviewNote && (
               <span>
                 {" "}

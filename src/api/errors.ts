@@ -104,9 +104,14 @@ export interface AccountFrozenInfo {
 
 export function extractAccountFrozen(payload: unknown): AccountFrozenInfo | null {
   if (!record(payload) || payload["code"] !== "ACCOUNT_FROZEN") return null
-  const reason = typeof payload["reason"] === "string" && payload["reason"].trim() ? payload["reason"].trim() : null
+  const reason =
+    typeof payload["reason"] === "string" && payload["reason"].trim()
+      ? payload["reason"].trim()
+      : null
   const frozenUntil =
-    typeof payload["frozenUntil"] === "string" && payload["frozenUntil"].trim() ? payload["frozenUntil"].trim() : null
+    typeof payload["frozenUntil"] === "string" && payload["frozenUntil"].trim()
+      ? payload["frozenUntil"].trim()
+      : null
   return { reason, frozenUntil }
 }
 

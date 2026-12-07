@@ -89,10 +89,11 @@ export function AdForm({
         {(
           [
             ["price", "单价"],
-          ["quantity", "总数量"],
-          ["min", "单笔最低法币金额"],
-          ["max", "单笔最高法币金额"],
-        ] as const).map(([name, label]) => (
+            ["quantity", "总数量"],
+            ["min", "单笔最低法币金额"],
+            ["max", "单笔最高法币金额"],
+          ] as const
+        ).map(([name, label]) => (
           <label key={name}>
             {t(label)}
             <input name={name} inputMode="decimal" required />

@@ -224,7 +224,9 @@ export function TradingAccountControls({
               if (next === positionMode) return
               void confirm({
                 title: `${t("Position mode")}: ${t(next === "HEDGE" ? "Hedge" : "One-way")}`,
-                description: t("Close positions and cancel open orders before changing position mode."),
+                description: t(
+                  "Close positions and cancel open orders before changing position mode.",
+                ),
                 confirmLabel: t("Confirm"),
               }).then((ok) => {
                 if (ok) void savePositionMode(next)

@@ -136,7 +136,7 @@ export function TradeToast({
   readonly error: boolean
   readonly onClose: () => void
 }) {
-  const toastRef = useRef<HTMLDivElement>(null)
+  const toastRef = useRef<HTMLElement>(null)
   useEffect(() => {
     const node = toastRef.current
     if (!node) return
@@ -174,11 +174,10 @@ export function TradeToast({
     }
   }, [error, message, onClose])
   const toast = (
-    <div
+    <section
       ref={toastRef}
       popover="manual"
       className={`trade-toast ${error ? "trade-toast-error" : "trade-toast-success"}`}
-      role="region"
       aria-label={t("Notifications")}
     >
       {error ? (
@@ -201,7 +200,7 @@ export function TradeToast({
       <button type="button" className="trade-toast-close" onClick={onClose} aria-label={t("Close")}>
         <X size={14} aria-hidden="true" />
       </button>
-    </div>
+    </section>
   )
   return typeof document === "undefined" ? toast : createPortal(toast, document.body)
 }

@@ -1129,7 +1129,7 @@ export function TradingOrderTicket({
                 </div>
               </div>
               <div className="stp-field-row">
-                <label>{t("Price source")}</label>
+                <span className="stp-field-label">{t("Price source")}</span>
                 <DropdownSelect
                   aria-label={t("Price source")}
                   value={bracketPriceSource}

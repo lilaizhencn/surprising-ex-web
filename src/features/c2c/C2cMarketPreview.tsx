@@ -46,9 +46,7 @@ export function C2cMarketPreview() {
     })()
       .catch((failure) => {
         if (!abort.signal.aborted)
-          setError(
-            failure instanceof Error ? failure.message : t("C2C 市场暂不可用，请重试。"),
-          )
+          setError(failure instanceof Error ? failure.message : t("C2C 市场暂不可用，请重试。"))
       })
       .finally(() => {
         if (!abort.signal.aborted) setLoading(false)
@@ -72,9 +70,7 @@ export function C2cMarketPreview() {
         })
         .catch((failure) => {
           if (!abort.signal.aborted)
-            setOffersError(
-              failure instanceof Error ? failure.message : t("广告暂不可用，请重试。"),
-            )
+            setOffersError(failure instanceof Error ? failure.message : t("广告暂不可用，请重试。"))
         })
         .finally(() => {
           if (!abort.signal.aborted) setOffersLoading(false)
@@ -151,7 +147,7 @@ export function C2cMarketPreview() {
         ) : (
           <>
             <div className="c2c-form-row">
-              <div className="c2c-side-switch" role="group" aria-label={t("交易方向")}>
+              <fieldset className="c2c-side-switch" aria-label={t("交易方向")}>
                 <button
                   type="button"
                   className="c2c-side-buy"
@@ -174,7 +170,7 @@ export function C2cMarketPreview() {
                 >
                   {t("我要卖")}
                 </button>
-              </div>
+              </fieldset>
               <div className="c2c-select-field c2c-market-field">
                 <span>{t("币种")}</span>
                 <DropdownSelect
@@ -305,11 +301,8 @@ export function C2cMarketPreview() {
                   </p>
                   <p>
                     {ad.methodCodes
-                      .map(
-                        (code) =>
-                        t(
-                          catalog.paymentMethods.find((row) => row.code === code)?.label || code,
-                        ),
+                      .map((code) =>
+                        t(catalog.paymentMethods.find((row) => row.code === code)?.label || code),
                       )
                       .join(" · ")}
                   </p>

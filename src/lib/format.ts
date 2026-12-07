@@ -14,7 +14,8 @@ export function formatCompactNumber(
 ): string {
   if (value === null || value === undefined || !Number.isFinite(value)) return "—"
   const abs = Math.abs(value)
-  if (abs >= 1_000_000_000_000) return `${formatNumber(value / 1_000_000_000_000, maximumFractionDigits)}T`
+  if (abs >= 1_000_000_000_000)
+    return `${formatNumber(value / 1_000_000_000_000, maximumFractionDigits)}T`
   if (abs >= 1_000_000_000) return `${formatNumber(value / 1_000_000_000, maximumFractionDigits)}B`
   if (abs >= 1_000_000) return `${formatNumber(value / 1_000_000, maximumFractionDigits)}M`
   return formatNumber(value, maximumFractionDigits)

@@ -120,7 +120,8 @@ export function VipTierPage() {
             <div className="vip-progress-section">
               <div className="progress-labels">
                 <span>
-                  {t("30D Volume")}: <strong className="mono">{formatUsd(myStatus.rolling30DayVolumeUsd)}</strong>
+                  {t("30D Volume")}:{" "}
+                  <strong className="mono">{formatUsd(myStatus.rolling30DayVolumeUsd)}</strong>
                 </span>
                 <span>
                   {myStatus.nextTierMinVolumeUsd > 0

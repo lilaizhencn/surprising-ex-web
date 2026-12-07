@@ -65,9 +65,7 @@ export function WithdrawPage() {
   )
 }
 
-function pickDefaultWithdrawNetwork(
-  networks: readonly FundingAsset["networks"][number][],
-): string {
+function pickDefaultWithdrawNetwork(networks: readonly FundingAsset["networks"][number][]): string {
   if (!networks.length) return ""
   const preferred = networks.find((row) => row.isDefault && !row.maintenanceMode)
   if (preferred) return preferred.networkCode
@@ -295,7 +293,10 @@ function WithdrawalForm({ session }: { readonly session: AuthSession }) {
         network.minWithdrawal,
         availableUnits,
       )
-      if (network.maxWithdrawal && comparePositiveDecimals(normalizedAmount, network.maxWithdrawal) > 0) {
+      if (
+        network.maxWithdrawal &&
+        comparePositiveDecimals(normalizedAmount, network.maxWithdrawal) > 0
+      ) {
         throw new Error(
           isZh
             ? `超过当前网络单笔最大提现限额 (${network.maxWithdrawal} ${asset})。`
@@ -544,357 +545,380 @@ function WithdrawalForm({ session }: { readonly session: AuthSession }) {
       ) : (
         <>
           <div className="withdraw-layout">
-        <div className="withdraw-main">
-          {recovery.error ? (
-            <Panel>
-              <StateView
-                kind="error"
-                message={recovery.error}
-                retry={() => setRecovery(readRecovery(userId))}
-              />
-            </Panel>
-          ) : pending ? (
-            <Panel
-              className={`withdraw-receipt ${rejected ? "rejected" : recorded ? "recorded" : "unconfirmed"}`}
-            >
-              <div className="withdraw-receipt-title">
-                {recorded && !rejected ? (
-                  <CheckCircle2 size={25} aria-hidden="true" />
-                ) : (
-                  <CircleAlert size={25} aria-hidden="true" />
-                )}
-                <div>
-                  <h2 ref={receiptHeading} tabIndex={-1}>
-                    {t(
-                      pending.rejected ||
-                        pending.receipt?.status === "REJECTED" ||
-                        pending.receipt?.status === "REFUNDED"
-                        ? "Withdrawal request rejected"
-                        : withdrawalRecorded(pending)
-                          ? "Withdrawal request recorded"
-                          : "Withdrawal result needs confirmation",
-                    )}
-                  </h2>
-                  <p>
-                    {t(
-                      withdrawalRecorded(pending)
-                        ? "A recorded request does not mean the blockchain transfer is complete."
-                        : "Keep this reference. Retrying sends the original request, using the same details and reference.",
-                    )}
-                  </p>
-                </div>
-              </div>
-              <WithdrawalDetails intent={pending} />
-              <div className="withdraw-reference">
-                <span>{t("Request reference")}</span>
-                <code>{pending.reference}</code>
-                <Button
-                  tone="ghost"
-                  aria-label={t("Copy request reference")}
-                  onClick={() => void copyReference(pending.reference)}
-                >
-                  <Copy size={16} aria-hidden="true" />
-                </Button>
-              </div>
-              <p role="status" className="withdraw-status">
-                {t("Submission status")}:{" "}
-                <strong>
-                  {pending.rejected
-                    ? t("Request rejected")
-                    : (pending.receipt?.status ?? t("Not confirmed"))}
-                </strong>
-              </p>
-              <div className="withdraw-receipt-actions">
-                <Button tone="outline" onClick={() => void refreshOutcome()} disabled={busy}>
-                  <RefreshCw size={16} aria-hidden="true" />
-                  {t("Refresh records")}
-                </Button>
-                {withdrawalRecorded(pending) ? (
-                  <Button key="start-new-withdrawal" onClick={() => void startNew()} loading={busy}>
-                    {t("Start a new withdrawal")}
-                  </Button>
-                ) : null}
-              </div>
-            </Panel>
-          ) : (
-            <>
-              <Panel>
-                <div className="withdraw-panel-title">
-                  <span className="withdraw-step">1</span>
-                  <h2>{t("Recipient and network")}</h2>
-                </div>
-                {catalogError ? (
+            <div className="withdraw-main">
+              {recovery.error ? (
+                <Panel>
                   <StateView
                     kind="error"
-                    message={catalogError}
-                    retry={() => setRevision((value) => value + 1)}
+                    message={recovery.error}
+                    retry={() => setRecovery(readRecovery(userId))}
                   />
-                ) : catalog?.key !== readScope || !catalog.value ? (
-                  <StateView kind="loading" message="Loading assets…" />
-                ) : assets.length === 0 ? (
-                  <StateView kind="empty" message="No withdrawal assets are currently available." />
-                ) : (
-                  <fieldset disabled={busy} className="withdraw-fields">
-                    {!selectedAsset && asset ? (
-                      <p role="status" className="withdraw-network-note">
-                        {t("This asset is not enabled for withdrawals. Select an available asset.")}
+                </Panel>
+              ) : pending ? (
+                <Panel
+                  className={`withdraw-receipt ${rejected ? "rejected" : recorded ? "recorded" : "unconfirmed"}`}
+                >
+                  <div className="withdraw-receipt-title">
+                    {recorded && !rejected ? (
+                      <CheckCircle2 size={25} aria-hidden="true" />
+                    ) : (
+                      <CircleAlert size={25} aria-hidden="true" />
+                    )}
+                    <div>
+                      <h2 ref={receiptHeading} tabIndex={-1}>
+                        {t(
+                          pending.rejected ||
+                            pending.receipt?.status === "REJECTED" ||
+                            pending.receipt?.status === "REFUNDED"
+                            ? "Withdrawal request rejected"
+                            : withdrawalRecorded(pending)
+                              ? "Withdrawal request recorded"
+                              : "Withdrawal result needs confirmation",
+                        )}
+                      </h2>
+                      <p>
+                        {t(
+                          withdrawalRecorded(pending)
+                            ? "A recorded request does not mean the blockchain transfer is complete."
+                            : "Keep this reference. Retrying sends the original request, using the same details and reference.",
+                        )}
                       </p>
-                    ) : null}
-                    <div className="grid-2">
-                      <Field label={t("Asset")}>
-                        <FundingAssetSelect
-                          assets={assets}
-                          value={asset}
-                          onChange={(value) => {
-                            const next = assets.find((row) => row.asset === value)
-                            setSelection({
-                              asset: value,
-                              network: next ? pickDefaultWithdrawNetwork(next.networks) : "",
-                            })
-                            setAmount("")
-                            setAddress("")
-                            setMessage("")
-                          }}
-                        />
-                      </Field>
-                      <Field label={t("Network")}>
-                        <DropdownSelect
-                          aria-label={t("Network")}
-                          value={selection.network}
-                          onChange={(event) => {
-                            setSelection((current) => ({ ...current, network: event.target.value }))
-                            setMessage("")
-                          }}
-                        >
-                          <option value="">{t("Select network")}</option>
-                          {selectedAsset?.networks.map((row) => (
-                            <option key={row.networkCode} value={row.networkCode}>
-                              {`${row.displayName} (${row.networkCode})${row.tokenStandard && row.tokenStandard !== "NATIVE" ? ` · ${row.tokenStandard}` : ""}${row.isDefault ? (isZh ? " · 推荐" : " · Recommended") : ""}${row.maintenanceMode ? (isZh ? " · 维护中" : " · Maintenance") : ""}`}
-                            </option>
-                          ))}
-                        </DropdownSelect>
-                      </Field>
                     </div>
-                    <Field label={t("Recipient address")}>
-                      <input
-                        value={address}
-                        onChange={(event) => setAddress(event.target.value)}
-                        aria-label={t("Recipient wallet address")}
-                        placeholder={t("Enter or paste wallet address")}
-                        autoComplete="off"
-                        autoCorrect="off"
-                        autoCapitalize="none"
-                        spellCheck={false}
-                        maxLength={160}
+                  </div>
+                  <WithdrawalDetails intent={pending} />
+                  <div className="withdraw-reference">
+                    <span>{t("Request reference")}</span>
+                    <code>{pending.reference}</code>
+                    <Button
+                      tone="ghost"
+                      aria-label={t("Copy request reference")}
+                      onClick={() => void copyReference(pending.reference)}
+                    >
+                      <Copy size={16} aria-hidden="true" />
+                    </Button>
+                  </div>
+                  <p role="status" className="withdraw-status">
+                    {t("Submission status")}:{" "}
+                    <strong>
+                      {pending.rejected
+                        ? t("Request rejected")
+                        : (pending.receipt?.status ?? t("Not confirmed"))}
+                    </strong>
+                  </p>
+                  <div className="withdraw-receipt-actions">
+                    <Button tone="outline" onClick={() => void refreshOutcome()} disabled={busy}>
+                      <RefreshCw size={16} aria-hidden="true" />
+                      {t("Refresh records")}
+                    </Button>
+                    {withdrawalRecorded(pending) ? (
+                      <Button
+                        key="start-new-withdrawal"
+                        onClick={() => void startNew()}
+                        loading={busy}
+                      >
+                        {t("Start a new withdrawal")}
+                      </Button>
+                    ) : null}
+                  </div>
+                </Panel>
+              ) : (
+                <>
+                  <Panel>
+                    <div className="withdraw-panel-title">
+                      <span className="withdraw-step">1</span>
+                      <h2>{t("Recipient and network")}</h2>
+                    </div>
+                    {catalogError ? (
+                      <StateView
+                        kind="error"
+                        message={catalogError}
+                        retry={() => setRevision((value) => value + 1)}
                       />
+                    ) : catalog?.key !== readScope || !catalog.value ? (
+                      <StateView kind="loading" message="Loading assets…" />
+                    ) : assets.length === 0 ? (
+                      <StateView
+                        kind="empty"
+                        message="No withdrawal assets are currently available."
+                      />
+                    ) : (
+                      <fieldset disabled={busy} className="withdraw-fields">
+                        {!selectedAsset && asset ? (
+                          <p role="status" className="withdraw-network-note">
+                            {t(
+                              "This asset is not enabled for withdrawals. Select an available asset.",
+                            )}
+                          </p>
+                        ) : null}
+                        <div className="grid-2">
+                          <Field label={t("Asset")}>
+                            <FundingAssetSelect
+                              assets={assets}
+                              value={asset}
+                              onChange={(value) => {
+                                const next = assets.find((row) => row.asset === value)
+                                setSelection({
+                                  asset: value,
+                                  network: next ? pickDefaultWithdrawNetwork(next.networks) : "",
+                                })
+                                setAmount("")
+                                setAddress("")
+                                setMessage("")
+                              }}
+                            />
+                          </Field>
+                          <Field label={t("Network")}>
+                            <DropdownSelect
+                              aria-label={t("Network")}
+                              value={selection.network}
+                              onChange={(event) => {
+                                setSelection((current) => ({
+                                  ...current,
+                                  network: event.target.value,
+                                }))
+                                setMessage("")
+                              }}
+                            >
+                              <option value="">{t("Select network")}</option>
+                              {selectedAsset?.networks.map((row) => (
+                                <option key={row.networkCode} value={row.networkCode}>
+                                  {`${row.displayName} (${row.networkCode})${row.tokenStandard && row.tokenStandard !== "NATIVE" ? ` · ${row.tokenStandard}` : ""}${row.isDefault ? (isZh ? " · 推荐" : " · Recommended") : ""}${row.maintenanceMode ? (isZh ? " · 维护中" : " · Maintenance") : ""}`}
+                                </option>
+                              ))}
+                            </DropdownSelect>
+                          </Field>
+                        </div>
+                        <Field label={t("Recipient address")}>
+                          <input
+                            value={address}
+                            onChange={(event) => setAddress(event.target.value)}
+                            aria-label={t("Recipient wallet address")}
+                            placeholder={t("Enter or paste wallet address")}
+                            autoComplete="off"
+                            autoCorrect="off"
+                            autoCapitalize="none"
+                            spellCheck={false}
+                            maxLength={160}
+                          />
+                        </Field>
+                        {network?.maintenanceMode ? (
+                          <p role="alert" className="funding-callout funding-callout-warn">
+                            {isZh
+                              ? `${network.displayName} (${network.networkCode}) 当前正处于维护挂起状态，请切换其他可用网络后再试。`
+                              : `${network.displayName} (${network.networkCode}) is currently under maintenance.`}
+                          </p>
+                        ) : null}
+                        {network?.specialTips ? (
+                          <p role="note" className="funding-callout funding-callout-info">
+                            {network.specialTips}
+                          </p>
+                        ) : null}
+                        {network?.memoRequired ? (
+                          <p className="withdraw-network-note">
+                            <CircleAlert size={16} aria-hidden="true" />
+                            {isZh
+                              ? "该网络在部分接收方地址可能要求附带 Memo / Tag，请确认目标平台要求。"
+                              : "Memo/Tag may be required by receiving venues on this network."}
+                          </p>
+                        ) : null}
+                        <p className="withdraw-network-note">
+                          <CircleAlert size={16} aria-hidden="true" />
+                          {t(
+                            "Use the same network as the receiving wallet. Transfers to the wrong network may be lost.",
+                          )}
+                        </p>
+                      </fieldset>
+                    )}
+                  </Panel>
+                  <Panel>
+                    <div className="withdraw-panel-title">
+                      <span className="withdraw-step">2</span>
+                      <h2>{t("Withdrawal amount")}</h2>
+                    </div>
+                    <div className="withdraw-available">
+                      <span>{t("Available")}</span>
+                      <strong className="mono">
+                        {available} {asset}
+                      </strong>
+                      <Button
+                        tone="ghost"
+                        disabled={busy}
+                        aria-label={t("Refresh balance")}
+                        onClick={() => setRevision((value) => value + 1)}
+                      >
+                        <RefreshCw size={16} aria-hidden="true" />
+                      </Button>
+                    </div>
+                    {cashError ? (
+                      <p className="negative" role="alert">
+                        {cashError}
+                      </p>
+                    ) : null}
+                    <Field label={`${t("Amount")} (${asset || "—"})`}>
+                      <div className="number-input">
+                        <input
+                          value={amount}
+                          disabled={busy}
+                          onChange={(event) => setAmount(event.target.value)}
+                          inputMode="decimal"
+                          aria-label={t("Withdrawal amount")}
+                          placeholder="0.00"
+                        />
+                        <span>{asset}</span>
+                      </div>
+                      <div style={{ display: "flex", gap: 6, marginTop: 8 }}>
+                        {[25, 50, 75, 100].map((pct) => (
+                          <Button
+                            key={pct}
+                            tone="ghost"
+                            disabled={
+                              busy ||
+                              !availableUnits ||
+                              !scale ||
+                              !/^[1-9][0-9]*$/.test(availableUnits)
+                            }
+                            onClick={() => {
+                              if (!availableUnits || !scale) return
+                              const bi = BigInt(availableUnits)
+                              const next = pct === 100 ? bi : (bi * BigInt(pct)) / 100n
+                              setAmount(signedUnitsToDecimal(next.toString(), scale))
+                            }}
+                          >
+                            {pct === 100 ? "MAX" : `${pct}%`}
+                          </Button>
+                        ))}
+                      </div>
                     </Field>
-                    {network?.maintenanceMode ? (
-                      <p role="alert" className="funding-callout funding-callout-warn">
-                        {isZh
-                          ? `${network.displayName} (${network.networkCode}) 当前正处于维护挂起状态，请切换其他可用网络后再试。`
-                          : `${network.displayName} (${network.networkCode}) is currently under maintenance.`}
-                      </p>
-                    ) : null}
-                    {network?.specialTips ? (
-                      <p role="note" className="funding-callout funding-callout-info">
-                        {network.specialTips}
-                      </p>
-                    ) : null}
-                    {network?.memoRequired ? (
-                      <p className="withdraw-network-note">
-                        <CircleAlert size={16} aria-hidden="true" />
-                        {isZh
-                          ? "该网络在部分接收方地址可能要求附带 Memo / Tag，请确认目标平台要求。"
-                          : "Memo/Tag may be required by receiving venues on this network."}
-                      </p>
-                    ) : null}
-                    <p className="withdraw-network-note">
-                      <CircleAlert size={16} aria-hidden="true" />
+                    <dl className="withdraw-limits">
+                      <div>
+                        <dt>{t("Minimum withdrawal")}</dt>
+                        <dd className="mono">
+                          {network ? `${network.minWithdrawal} ${asset}` : "—"}
+                        </dd>
+                      </div>
+                      <div>
+                        <dt>{t("Platform withdrawal fee")}</dt>
+                        <dd className="mono">
+                          {network ? `${network.withdrawalFee} ${asset}` : "—"}
+                        </dd>
+                      </div>
+                      {network?.maxWithdrawal ? (
+                        <div>
+                          <dt>{isZh ? "单笔提现上限" : "Single limit"}</dt>
+                          <dd className="mono">{`${network.maxWithdrawal} ${asset}`}</dd>
+                        </div>
+                      ) : null}
+                      {network?.estimatedArrivalMinutes && network.estimatedArrivalMinutes > 0 ? (
+                        <div>
+                          <dt>{isZh ? "预计到账耗时" : "Estimated arrival"}</dt>
+                          <dd className="mono">
+                            {isZh
+                              ? `约 ${network.estimatedArrivalMinutes} 分钟`
+                              : `~${network.estimatedArrivalMinutes} min`}
+                          </dd>
+                        </div>
+                      ) : null}
+                    </dl>
+                    <p className="muted">
                       {t(
-                        "Use the same network as the receiving wallet. Transfers to the wrong network may be lost.",
+                        "Final fees, limits and withdrawal eligibility are confirmed by the service.",
                       )}
                     </p>
-                  </fieldset>
-                )}
-              </Panel>
+                  </Panel>
+                </>
+              )}
+              {!recovery.error && (!pending || !withdrawalRecorded(pending)) ? (
+                <fieldset className="withdraw-fields" disabled={busy}>
+                  {security}
+                  <Panel className="withdraw-submit">
+                    {message ? (
+                      <p role="alert" className="negative">
+                        {message}
+                      </p>
+                    ) : null}
+                    <Button
+                      key={pending ? "retry-original-withdrawal" : "review-new-withdrawal"}
+                      loading={busy}
+                      disabled={
+                        !pending &&
+                        (!selectedAsset ||
+                          !network ||
+                          !scale ||
+                          availableUnits === null ||
+                          !!catalogError ||
+                          !!cashError)
+                      }
+                      onClick={() => (pending ? void send(pending, true) : void openReview())}
+                    >
+                      {t(pending ? "Retry original withdrawal" : "Review withdrawal")}
+                      <ArrowUpRight size={16} aria-hidden="true" />
+                    </Button>
+                    <p>
+                      {t(
+                        "Withdrawals use the SPOT funding balance. Product balances must be transferred first.",
+                      )}
+                    </p>
+                  </Panel>
+                </fieldset>
+              ) : message ? (
+                <p className="withdraw-notice" role="status">
+                  {message}
+                </p>
+              ) : null}
+              <WithdrawalHistory
+                asset={asset}
+                refreshVersion={revision}
+                onRefresh={() => setRevision((value) => value + 1)}
+                busy={busy}
+              />
+            </div>
+            <aside className="withdraw-side">
               <Panel>
-                <div className="withdraw-panel-title">
-                  <span className="withdraw-step">2</span>
-                  <h2>{t("Withdrawal amount")}</h2>
-                </div>
-                <div className="withdraw-available">
-                  <span>{t("Available")}</span>
-                  <strong className="mono">
-                    {available} {asset}
-                  </strong>
-                  <Button
-                    tone="ghost"
-                    disabled={busy}
-                    aria-label={t("Refresh balance")}
-                    onClick={() => setRevision((value) => value + 1)}
-                  >
-                    <RefreshCw size={16} aria-hidden="true" />
-                  </Button>
-                </div>
-                {cashError ? (
-                  <p className="negative" role="alert">
-                    {cashError}
-                  </p>
-                ) : null}
-                <Field label={`${t("Amount")} (${asset || "—"})`}>
-                  <div className="number-input">
-                    <input
-                      value={amount}
-                      disabled={busy}
-                      onChange={(event) => setAmount(event.target.value)}
-                      inputMode="decimal"
-                      aria-label={t("Withdrawal amount")}
-                      placeholder="0.00"
-                    />
-                    <span>{asset}</span>
-                  </div>
-                  <div style={{ display: "flex", gap: 6, marginTop: 8 }}>
-                    {[25, 50, 75, 100].map((pct) => (
-                      <Button
-                        key={pct}
-                        tone="ghost"
-                        disabled={
-                          busy || !availableUnits || !scale || !/^[1-9][0-9]*$/.test(availableUnits)
-                        }
-                        onClick={() => {
-                          if (!availableUnits || !scale) return
-                          const bi = BigInt(availableUnits)
-                          const next = pct === 100 ? bi : (bi * BigInt(pct)) / 100n
-                          setAmount(signedUnitsToDecimal(next.toString(), scale))
-                        }}
-                      >
-                        {pct === 100 ? "MAX" : `${pct}%`}
-                      </Button>
-                    ))}
-                  </div>
-                </Field>
-                <dl className="withdraw-limits">
-                  <div>
-                    <dt>{t("Minimum withdrawal")}</dt>
-                    <dd className="mono">{network ? `${network.minWithdrawal} ${asset}` : "—"}</dd>
-                  </div>
-                  <div>
-                    <dt>{t("Platform withdrawal fee")}</dt>
-                    <dd className="mono">{network ? `${network.withdrawalFee} ${asset}` : "—"}</dd>
-                  </div>
-                  {network?.maxWithdrawal ? (
-                    <div>
-                      <dt>{isZh ? "单笔提现上限" : "Single limit"}</dt>
-                      <dd className="mono">{`${network.maxWithdrawal} ${asset}`}</dd>
-                    </div>
-                  ) : null}
-                  {network?.estimatedArrivalMinutes && network.estimatedArrivalMinutes > 0 ? (
-                    <div>
-                      <dt>{isZh ? "预计到账耗时" : "Estimated arrival"}</dt>
-                      <dd className="mono">
-                        {isZh ? `约 ${network.estimatedArrivalMinutes} 分钟` : `~${network.estimatedArrivalMinutes} min`}
-                      </dd>
-                    </div>
-                  ) : null}
-                </dl>
-                <p className="muted">
-                  {t("Final fees, limits and withdrawal eligibility are confirmed by the service.")}
-                </p>
-              </Panel>
-            </>
-          )}
-          {!recovery.error && (!pending || !withdrawalRecorded(pending)) ? (
-            <fieldset className="withdraw-fields" disabled={busy}>
-              {security}
-              <Panel className="withdraw-submit">
-                {message ? (
-                  <p role="alert" className="negative">
-                    {message}
-                  </p>
-                ) : null}
-                <Button
-                  key={pending ? "retry-original-withdrawal" : "review-new-withdrawal"}
-                  loading={busy}
-                  disabled={
-                    !pending &&
-                    (!selectedAsset ||
-                      !network ||
-                      !scale ||
-                      availableUnits === null ||
-                      !!catalogError ||
-                      !!cashError)
-                  }
-                  onClick={() => (pending ? void send(pending, true) : void openReview())}
+                <ShieldCheck size={24} aria-hidden="true" />
+                <h2>{t("Before you withdraw")}</h2>
+                <ol>
+                  <li>{t("Check the asset, network and recipient address.")}</li>
+                  <li>{t("Review the minimum amount and configured fee.")}</li>
+                  <li>{t("Keep the request reference until the result is confirmed.")}</li>
+                </ol>
+                <a
+                  className="route-link"
+                  href={`/assets/transfer?asset=${encodeURIComponent(asset)}&from=SPOT`}
                 >
-                  {t(pending ? "Retry original withdrawal" : "Review withdrawal")}
+                  {t("Transfer funds to the funding account")}
                   <ArrowUpRight size={16} aria-hidden="true" />
-                </Button>
-                <p>
-                  {t(
-                    "Withdrawals use the SPOT funding balance. Product balances must be transferred first.",
-                  )}
-                </p>
+                </a>
               </Panel>
-            </fieldset>
-          ) : message ? (
-            <p className="withdraw-notice" role="status">
-              {message}
-            </p>
-          ) : null}
-          <WithdrawalHistory
-            asset={asset}
-            refreshVersion={revision}
-            onRefresh={() => setRevision((value) => value + 1)}
-            busy={busy}
-          />
-        </div>
-        <aside className="withdraw-side">
-          <Panel>
-            <ShieldCheck size={24} aria-hidden="true" />
-            <h2>{t("Before you withdraw")}</h2>
-            <ol>
-              <li>{t("Check the asset, network and recipient address.")}</li>
-              <li>{t("Review the minimum amount and configured fee.")}</li>
-              <li>{t("Keep the request reference until the result is confirmed.")}</li>
-            </ol>
-            <a
-              className="route-link"
-              href={`/assets/transfer?asset=${encodeURIComponent(asset)}&from=SPOT`}
-            >
-              {t("Transfer funds to the funding account")}
-              <ArrowUpRight size={16} aria-hidden="true" />
-            </a>
-          </Panel>
-        </aside>
-      </div>
-      {review ? (
-        <StandardDialog
-          returnFocus={reviewOpener.current}
-          title={t("Review withdrawal")}
-          subtitle={t("Check the complete recipient address and network before confirming.")}
-          onClose={() => setReview(null)}
-          closeDisabled={busy}
-          className="withdraw-review"
-        >
-          <WithdrawalDetails intent={review} />
-          <p className="muted">
-            {t(
-              "The platform fee is included in the total debit. Blockchain Gas is accounted separately.",
-            )}
-          </p>
-          <p className="withdraw-network-note">
-            {t("The transfer cannot be reversed after it is broadcast.")}
-          </p>
-          <div className="withdraw-dialog-actions">
-            <Button tone="outline" onClick={() => setReview(null)} disabled={busy}>
-              {t("Back")}
-            </Button>
-            <Button loading={busy} onClick={() => void send(review, false)}>
-              {t("Confirm withdrawal")}
-            </Button>
+            </aside>
           </div>
-        </StandardDialog>
-      ) : null}
+          {review ? (
+            <StandardDialog
+              returnFocus={reviewOpener.current}
+              title={t("Review withdrawal")}
+              subtitle={t("Check the complete recipient address and network before confirming.")}
+              onClose={() => setReview(null)}
+              closeDisabled={busy}
+              className="withdraw-review"
+            >
+              <WithdrawalDetails intent={review} />
+              <p className="muted">
+                {t(
+                  "The platform fee is included in the total debit. Blockchain Gas is accounted separately.",
+                )}
+              </p>
+              <p className="withdraw-network-note">
+                {t("The transfer cannot be reversed after it is broadcast.")}
+              </p>
+              <div className="withdraw-dialog-actions">
+                <Button tone="outline" onClick={() => setReview(null)} disabled={busy}>
+                  {t("Back")}
+                </Button>
+                <Button loading={busy} onClick={() => void send(review, false)}>
+                  {t("Confirm withdrawal")}
+                </Button>
+              </div>
+            </StandardDialog>
+          ) : null}
         </>
       )}
     </div>

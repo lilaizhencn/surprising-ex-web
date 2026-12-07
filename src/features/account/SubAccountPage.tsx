@@ -15,7 +15,6 @@ import "./SubAccountPage.css"
 export function SubAccountPage() {
   const session = useSession()
   const [subAccounts, setSubAccounts] = useState<readonly SubAccountRecord[]>([])
-  const [loading, setLoading] = useState(false)
   const [notice, setNotice] = useState<{ message: string; failed?: boolean } | null>(null)
 
   // 创建子账户表单
@@ -34,7 +33,6 @@ export function SubAccountPage() {
 
   const reloadSubAccounts = async () => {
     if (!session) return
-    setLoading(true)
     try {
       const list = await loadSubAccounts()
       setSubAccounts(list)
@@ -43,8 +41,6 @@ export function SubAccountPage() {
         message: err instanceof Error ? err.message : t("Failed to load sub accounts"),
         failed: true,
       })
-    } finally {
-      setLoading(false)
     }
   }
 
@@ -180,7 +176,9 @@ export function SubAccountPage() {
                         account={account}
                         onStatusChange={(updated) =>
                           setSubAccounts((current) =>
-                            current.map((row) => (row.subUserId === updated.subUserId ? { ...row, ...updated } : row)),
+                            current.map((row) =>
+                              row.subUserId === updated.subUserId ? { ...row, ...updated } : row,
+                            ),
                           )
                         }
                       />
@@ -229,7 +227,11 @@ export function SubAccountPage() {
               >
                 {t("Cancel")}
               </button>
-              <Button className="sub-gradient-btn" loading={creating} onClick={() => void handleCreate()}>
+              <Button
+                className="sub-gradient-btn"
+                loading={creating}
+                onClick={() => void handleCreate()}
+              >
                 {t("Create Account")}
               </Button>
             </div>
@@ -293,7 +295,11 @@ export function SubAccountPage() {
               >
                 {t("Cancel")}
               </button>
-              <Button className="sub-gradient-btn" loading={transferring} onClick={() => void handleTransfer()}>
+              <Button
+                className="sub-gradient-btn"
+                loading={transferring}
+                onClick={() => void handleTransfer()}
+              >
                 {t("Confirm Transfer")}
               </Button>
             </div>

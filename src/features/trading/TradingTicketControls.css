@@ -644,7 +644,8 @@
   border-top: 1px dashed rgba(255, 255, 255, 0.08);
 }
 
-.stp-field-row label {
+.stp-field-row label,
+.stp-field-row .stp-field-label {
   font-size: 12px;
   font-weight: 500;
   color: var(--text-primary);
@@ -698,7 +699,10 @@
   box-shadow:
     0 0 10px rgba(0, 229, 255, 0.65),
     0 2px 5px rgba(0, 0, 0, 0.45);
-  transition: transform 140ms ease, border-color 140ms ease, box-shadow 140ms ease;
+  transition:
+    transform 140ms ease,
+    border-color 140ms ease,
+    box-shadow 140ms ease;
 }
 
 .slider-row input[type="range"].ticket-pct-slider:hover:not(:disabled)::-webkit-slider-thumb {

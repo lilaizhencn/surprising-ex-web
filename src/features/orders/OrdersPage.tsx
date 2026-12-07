@@ -68,7 +68,8 @@ export function OrdersPage() {
       window.removeEventListener(pendingOrderChanged, update)
     }
   }, [currentAccountUserId(session)])
-  const commandPending = pending !== null && pending.userId === String(currentAccountUserId(session) ?? "")
+  const commandPending =
+    pending !== null && pending.userId === String(currentAccountUserId(session) ?? "")
   const [tab, setTab] = useState<Tab>("open")
   const [productLine, setProductLine] = useState<ProductLine>(PRODUCT_LINES.spot)
   const [instrumentId, setInstrumentId] = useState("")
@@ -436,7 +437,11 @@ export function OrdersPage() {
             void runBulkAction(
               () =>
                 cancelOpenAlgoOrders(
-                  { userId: currentAccountUserId(session), instrumentId: instrumentId || null, limit: 1000 },
+                  {
+                    userId: currentAccountUserId(session),
+                    instrumentId: instrumentId || null,
+                    limit: 1000,
+                  },
                   productLine,
                 ),
               t("Algo order batch cancellation requested."),
@@ -454,7 +459,11 @@ export function OrdersPage() {
             void runBulkAction(
               () =>
                 cancelOpenTriggerOrders(
-                  { userId: currentAccountUserId(session), instrumentId: instrumentId || null, limit: 1000 },
+                  {
+                    userId: currentAccountUserId(session),
+                    instrumentId: instrumentId || null,
+                    limit: 1000,
+                  },
                   productLine,
                 ),
               t("Trigger order batch cancellation requested."),

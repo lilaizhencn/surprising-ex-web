@@ -1,4 +1,10 @@
-import { type Dispatch, type MutableRefObject, type ReactNode, type SetStateAction, useState } from "react"
+import {
+  type Dispatch,
+  type MutableRefObject,
+  type ReactNode,
+  type SetStateAction,
+  useState,
+} from "react"
 import type {
   C2cAd,
   C2cMarket,
@@ -38,7 +44,6 @@ export function C2cMarketTab({
   setMinAmount,
   maxAmount,
   setMaxAmount,
-  method,
   setMethod,
   adsLoading,
   ads,
@@ -147,7 +152,7 @@ export function C2cMarketTab({
   return (
     <>
       <div className="c2c-form-row">
-        <div className="c2c-side-switch" role="group" aria-label={t("交易方向")}>
+        <fieldset className="c2c-side-switch" aria-label={t("交易方向")}>
           <button
             type="button"
             className="c2c-side-buy"
@@ -172,7 +177,7 @@ export function C2cMarketTab({
           >
             {t("我要卖")}
           </button>
-        </div>
+        </fieldset>
         <div className="c2c-select-field c2c-market-field">
           <span>{t("币种")}</span>
           <DropdownSelect
@@ -233,7 +238,9 @@ export function C2cMarketTab({
           </DropdownSelect>
         </div>
         <div className="c2c-select-field c2c-amount-range-field">
-          <span>{market ? tf("法币金额筛选（{p0}）", { p0: market.fiat }) : t("法币金额筛选")}</span>
+          <span>
+            {market ? tf("法币金额筛选（{p0}）", { p0: market.fiat }) : t("法币金额筛选")}
+          </span>
           <div className="c2c-amount-range">
             <input
               aria-label={t("最小金额")}
@@ -264,7 +271,7 @@ export function C2cMarketTab({
         </div>
         <div className="c2c-select-field c2c-method-multi">
           <span>{t("支付方式（可多选）")}</span>
-          <div className="c2c-badge-filters" role="group" aria-label={t("支付方式")}>
+          <fieldset className="c2c-badge-filters" aria-label={t("支付方式")}>
             <button
               type="button"
               className={`c2c-filter-pill ${selectedMethods.length === 0 ? "active" : ""}`}
@@ -300,9 +307,9 @@ export function C2cMarketTab({
                   </button>
                 )
               })}
-          </div>
+          </fieldset>
         </div>
-        <div className="c2c-badge-filters" role="group" aria-label={t("商户认证筛选")}>
+        <fieldset className="c2c-badge-filters" aria-label={t("商户认证筛选")}>
           <button
             type="button"
             className={`c2c-filter-pill ${onlyPremium ? "active" : ""}`}
@@ -325,7 +332,7 @@ export function C2cMarketTab({
           >
             {t("冻结必赔")}
           </button>
-        </div>
+        </fieldset>
       </div>
       <div className="c2c-offers">
         {adsLoading && ads.length === 0 ? (
@@ -347,61 +354,60 @@ export function C2cMarketTab({
           )
         )}
         {visibleAds.map((ad) => (
-            <article key={ad.adId} className="c2c-panel c2c-offer-card">
-              <div className="c2c-offer-merchant-head">
-                <h2>{ad.merchant?.nickname || tf("商家 {p0}", { p0: ad.makerUserId })}</h2>
-                {(ad.merchant?.premiumVerified || ad.merchant?.freezeCompensation) && (
-                  <div className="c2c-merchant-badges">
-                    {ad.merchant?.premiumVerified && (
-                      <span className="c2c-badge c2c-badge-premium">{t("优质商户")}</span>
-                    )}
-                    {ad.merchant?.freezeCompensation && (
-                      <span className="c2c-badge c2c-badge-freeze">{t("冻结必赔")}</span>
-                    )}
-                  </div>
-                )}
-              </div>
-              <strong className="c2c-offer-price">
-                {c2cDecimal(ad.price)} {ad.market.fiat}
-              </strong>
-              <p>
-                {t("可交易 ")}
-                {ad.availableQuantity} {ad.market.asset}
-              </p>
-              <p>
-                {t("限额 ")}
-                {c2cDecimal(ad.minFiat)} – {c2cDecimal(ad.maxFiat)} {ad.market.fiat}
-              </p>
-              <p>
-                {ad.methodCodes
-                  .map(
-                    (code) =>
-                      t(catalog?.paymentMethods.find((m) => m.code === code)?.label || code),
-                  )
-                  .join(" · ")}
-              </p>
-              <button
-                type="button"
-                className="c2c-primary"
-                disabled={
-                  busy ||
-                  blacklisted ||
-                  ad.makerUserId === owner ||
-                  !!pending ||
-                  !!pendingError ||
-                  adsLoading ||
-                  !available
-                }
-                onClick={() => void act(() => choose(ad), t("请确认数量和收款方式"))}
-              >
-                {ad.makerUserId === owner
-                  ? t("本人广告")
-                  : ad.side === "SELL"
-                    ? t("购买")
-                    : t("出售")}
-              </button>
-            </article>
-          ))}
+          <article key={ad.adId} className="c2c-panel c2c-offer-card">
+            <div className="c2c-offer-merchant-head">
+              <h2>{ad.merchant?.nickname || tf("商家 {p0}", { p0: ad.makerUserId })}</h2>
+              {(ad.merchant?.premiumVerified || ad.merchant?.freezeCompensation) && (
+                <div className="c2c-merchant-badges">
+                  {ad.merchant?.premiumVerified && (
+                    <span className="c2c-badge c2c-badge-premium">{t("优质商户")}</span>
+                  )}
+                  {ad.merchant?.freezeCompensation && (
+                    <span className="c2c-badge c2c-badge-freeze">{t("冻结必赔")}</span>
+                  )}
+                </div>
+              )}
+            </div>
+            <strong className="c2c-offer-price">
+              {c2cDecimal(ad.price)} {ad.market.fiat}
+            </strong>
+            <p>
+              {t("可交易 ")}
+              {ad.availableQuantity} {ad.market.asset}
+            </p>
+            <p>
+              {t("限额 ")}
+              {c2cDecimal(ad.minFiat)} – {c2cDecimal(ad.maxFiat)} {ad.market.fiat}
+            </p>
+            <p>
+              {ad.methodCodes
+                .map((code) =>
+                  t(catalog?.paymentMethods.find((m) => m.code === code)?.label || code),
+                )
+                .join(" · ")}
+            </p>
+            <button
+              type="button"
+              className="c2c-primary"
+              disabled={
+                busy ||
+                blacklisted ||
+                ad.makerUserId === owner ||
+                !!pending ||
+                !!pendingError ||
+                adsLoading ||
+                !available
+              }
+              onClick={() => void act(() => choose(ad), t("请确认数量和收款方式"))}
+            >
+              {ad.makerUserId === owner
+                ? t("本人广告")
+                : ad.side === "SELL"
+                  ? t("购买")
+                  : t("出售")}
+            </button>
+          </article>
+        ))}
       </div>
       {(adMore || adOffset > 0) && (
         <nav className="c2c-action-row" aria-label={t("广告分页")}>
@@ -601,7 +607,10 @@ export function C2cMarketTab({
                   ]
                     .filter(Boolean)
                     .join(" · ")
-                  const windowMins = Math.max(1, Math.round(selected.market.paymentWindowSeconds / 60))
+                  const windowMins = Math.max(
+                    1,
+                    Math.round(selected.market.paymentWindowSeconds / 60),
+                  )
                   void confirm({
                     title: t("确认下单并遵守交易规则"),
                     description: tf(

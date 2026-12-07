@@ -120,7 +120,7 @@ export function GridTradingPanel({
     const stepText = isArithmetic
       ? tf("{p0} {p1} per grid", { p0: ((high - low) / count).toFixed(2), p1: quoteAsset })
       : tf("{p0}% per grid", {
-          p0: ((Math.pow(high / low, 1 / count) - 1) * 100).toFixed(2),
+          p0: (((high / low) ** (1 / count) - 1) * 100).toFixed(2),
         })
     const perGridText =
       Number.isFinite(invest) && invest > 0
@@ -227,7 +227,7 @@ export function GridTradingPanel({
           <span className="badge-tech">{current?.symbol ?? "BTC-USDT"}</span>
         </div>
 
-        <div className="grid-mode-selector" role="group" aria-label={t("Grid price mode")}>
+        <fieldset className="grid-mode-selector" aria-label={t("Grid price mode")}>
           <button
             type="button"
             className={isArithmetic ? "active" : ""}
@@ -246,12 +246,14 @@ export function GridTradingPanel({
           >
             {t("Geometric grid")}
           </button>
-        </div>
+        </fieldset>
 
         <div className="grid-inputs-row">
           <div className="grid-field">
             <label htmlFor={lowerId}>{t("Lower range price")}</label>
-            <div className={`number-input ${showError("lower", validation.lowerErr) ? "has-error" : ""}`}>
+            <div
+              className={`number-input ${showError("lower", validation.lowerErr) ? "has-error" : ""}`}
+            >
               <input
                 ref={lowerRef}
                 id={lowerId}
@@ -264,7 +266,9 @@ export function GridTradingPanel({
                 onBlur={() => setTouched((prev) => ({ ...prev, lower: true }))}
                 placeholder={marketQuote ? (marketQuote * 0.9).toFixed(2) : "55000"}
                 aria-invalid={showError("lower", validation.lowerErr) || undefined}
-                aria-describedby={showError("lower", validation.lowerErr) ? `${lowerId}-err` : undefined}
+                aria-describedby={
+                  showError("lower", validation.lowerErr) ? `${lowerId}-err` : undefined
+                }
               />
               <span className="unit">{quoteAsset}</span>
             </div>
@@ -277,7 +281,9 @@ export function GridTradingPanel({
 
           <div className="grid-field">
             <label htmlFor={upperId}>{t("Upper range price")}</label>
-            <div className={`number-input ${showError("upper", validation.upperErr) ? "has-error" : ""}`}>
+            <div
+              className={`number-input ${showError("upper", validation.upperErr) ? "has-error" : ""}`}
+            >
               <input
                 ref={upperRef}
                 id={upperId}
@@ -290,7 +296,9 @@ export function GridTradingPanel({
                 onBlur={() => setTouched((prev) => ({ ...prev, upper: true }))}
                 placeholder={marketQuote ? (marketQuote * 1.1).toFixed(2) : "68000"}
                 aria-invalid={showError("upper", validation.upperErr) || undefined}
-                aria-describedby={showError("upper", validation.upperErr) ? `${upperId}-err` : undefined}
+                aria-describedby={
+                  showError("upper", validation.upperErr) ? `${upperId}-err` : undefined
+                }
               />
               <span className="unit">{quoteAsset}</span>
             </div>
@@ -303,7 +311,9 @@ export function GridTradingPanel({
 
           <div className="grid-field">
             <label htmlFor={countId}>{t("Grid count (2-150)")}</label>
-            <div className={`number-input ${showError("count", validation.countErr) ? "has-error" : ""}`}>
+            <div
+              className={`number-input ${showError("count", validation.countErr) ? "has-error" : ""}`}
+            >
               <input
                 ref={countRef}
                 id={countId}
@@ -316,7 +326,9 @@ export function GridTradingPanel({
                 onBlur={() => setTouched((prev) => ({ ...prev, count: true }))}
                 placeholder="10"
                 aria-invalid={showError("count", validation.countErr) || undefined}
-                aria-describedby={showError("count", validation.countErr) ? `${countId}-err` : undefined}
+                aria-describedby={
+                  showError("count", validation.countErr) ? `${countId}-err` : undefined
+                }
               />
               <span className="unit">{t("grids")}</span>
             </div>
@@ -329,7 +341,9 @@ export function GridTradingPanel({
 
           <div className="grid-field">
             <label htmlFor={investId}>{t("Total investment")}</label>
-            <div className={`number-input ${showError("invest", validation.investErr) ? "has-error" : ""}`}>
+            <div
+              className={`number-input ${showError("invest", validation.investErr) ? "has-error" : ""}`}
+            >
               <input
                 ref={investRef}
                 id={investId}
@@ -342,7 +356,9 @@ export function GridTradingPanel({
                 onBlur={() => setTouched((prev) => ({ ...prev, invest: true }))}
                 placeholder="1000.00"
                 aria-invalid={showError("invest", validation.investErr) || undefined}
-                aria-describedby={showError("invest", validation.investErr) ? `${investId}-err` : undefined}
+                aria-describedby={
+                  showError("invest", validation.investErr) ? `${investId}-err` : undefined
+                }
               />
               <span className="unit">{quoteAsset}</span>
             </div>
@@ -393,7 +409,11 @@ export function GridTradingPanel({
 
         {strategies.length === 0 ? (
           <div className="empty-strategies">
-            <p>{t("No grid strategies yet. Set the parameters above to buy low and sell high automatically.")}</p>
+            <p>
+              {t(
+                "No grid strategies yet. Set the parameters above to buy low and sell high automatically.",
+              )}
+            </p>
           </div>
         ) : (
           <div className="grid-strategy-cards">
@@ -411,7 +431,9 @@ export function GridTradingPanel({
                         {st.isArithmetic ? t("Arithmetic") : t("Geometric")}
                       </span>
                     </div>
-                    <span className={`status-pill ${isRunning ? "status-running" : "status-stopped"}`}>
+                    <span
+                      className={`status-pill ${isRunning ? "status-running" : "status-stopped"}`}
+                    >
                       {isRunning ? t("Running") : t("Stopped")}
                     </span>
                   </div>
@@ -434,7 +456,9 @@ export function GridTradingPanel({
                     </div>
                     <div>
                       <span>{t("Filled")}</span>
-                      <strong className="profit-cell">{tf("{p0} fills", { p0: st.matchedTradeCount })}</strong>
+                      <strong className="profit-cell">
+                        {tf("{p0} fills", { p0: st.matchedTradeCount })}
+                      </strong>
                     </div>
                   </div>
                   {isRunning && (
@@ -456,29 +480,42 @@ export function GridTradingPanel({
         )}
       </div>
 
-      <section className="grid-guide-card" aria-label={t("How grid trading works and how to use it")}>
+      <section
+        className="grid-guide-card"
+        aria-label={t("How grid trading works and how to use it")}
+      >
         <div className="grid-guide-header">
           <h4>{t("How grid trading works")}</h4>
         </div>
         <p className="grid-guide-summary">
-          {t("A grid bot places orders across a price range and earns the gap when the market moves back and forth.")}
+          {t(
+            "A grid bot places orders across a price range and earns the gap when the market moves back and forth.",
+          )}
         </p>
         <ul className="grid-guide-list">
           <li>
             <strong>{t("Automatic orders:")}</strong>{" "}
-            {t("After it starts, buy orders sit below the market and sell orders sit above it. A filled buy places a sell one grid higher, and a filled sell places a buy one grid lower.")}
+            {t(
+              "After it starts, buy orders sit below the market and sell orders sit above it. A filled buy places a sell one grid higher, and a filled sell places a buy one grid lower.",
+            )}
           </li>
           <li>
             <strong>{t("Arithmetic vs geometric:")}</strong>{" "}
-            {t("An arithmetic grid keeps a fixed price gap and suits a narrow range. A geometric grid keeps a fixed percentage and suits a wider range.")}
+            {t(
+              "An arithmetic grid keeps a fixed price gap and suits a narrow range. A geometric grid keeps a fixed percentage and suits a wider range.",
+            )}
           </li>
           <li>
             <strong>{t("Steps:")}</strong>{" "}
-            {t("Enter the lower price, upper price, and grid count from 2 to 150. Then enter the investment and create the strategy. Fills appear under running strategies, and you can stop and cancel orders at any time.")}
+            {t(
+              "Enter the lower price, upper price, and grid count from 2 to 150. Then enter the investment and create the strategy. Fills appear under running strategies, and you can stop and cancel orders at any time.",
+            )}
           </li>
           <li>
             <strong>{t("Risk:")}</strong>{" "}
-            {t("If price leaves the range, the bot stops opening new arbitrage orders. Keep enough available balance or margin, and choose a range you can hold.")}
+            {t(
+              "If price leaves the range, the bot stops opening new arbitrage orders. Keep enough available balance or margin, and choose a range you can hold.",
+            )}
           </li>
         </ul>
       </section>

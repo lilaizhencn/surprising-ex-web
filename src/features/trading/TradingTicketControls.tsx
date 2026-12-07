@@ -206,26 +206,40 @@ export function TradingTicketControls({
             </label>
             <label className="leverage-slider-label">
               <span>{t("Drag to adjust leverage")}</span>
-              {(() => {
-                const maxLeverage = Math.max(1, Math.floor(setting.maxLeveragePpm / 1_000_000))
-                const sliderValue = Math.min(maxLeverage, Math.max(1, Math.round(Number(draft) || 1)))
-                const pct = maxLeverage > 1 ? ((sliderValue - 1) / (maxLeverage - 1)) * 100 : 0
-                return (
-                  <input
-                    type="range"
-                    className="sf-slider ds-control leverage-range"
-                    aria-label={t("Leverage slider")}
-                    aria-valuetext={`${sliderValue}×`}
-                    min="1"
-                    max={maxLeverage}
-                    step="1"
-                    value={sliderValue}
-                    style={{ "--slider-pct": `${pct}%` } as React.CSSProperties}
-                    disabled={saving}
-                    onChange={(event) => setDraft(event.target.value.replace(/[^\d]/g, ""))}
-                  />
-                )
-              })()}
+              <input
+                type="range"
+                className="sf-slider ds-control leverage-range"
+                aria-label={t("Leverage slider")}
+                aria-valuetext={`${Math.min(
+                  Math.max(1, Math.floor(setting.maxLeveragePpm / 1_000_000)),
+                  Math.max(1, Math.round(Number(draft) || 1)),
+                )}×`}
+                min="1"
+                max={Math.max(1, Math.floor(setting.maxLeveragePpm / 1_000_000))}
+                step="1"
+                value={Math.min(
+                  Math.max(1, Math.floor(setting.maxLeveragePpm / 1_000_000)),
+                  Math.max(1, Math.round(Number(draft) || 1)),
+                )}
+                style={
+                  {
+                    "--slider-pct": `${
+                      Math.max(1, Math.floor(setting.maxLeveragePpm / 1_000_000)) > 1
+                        ? (
+                            (Math.min(
+                              Math.max(1, Math.floor(setting.maxLeveragePpm / 1_000_000)),
+                              Math.max(1, Math.round(Number(draft) || 1)),
+                            ) -
+                              1) /
+                              (Math.max(1, Math.floor(setting.maxLeveragePpm / 1_000_000)) - 1)
+                          ) * 100
+                        : 0
+                    }%`,
+                  } as React.CSSProperties
+                }
+                disabled={saving}
+                onChange={(event) => setDraft(event.target.value.replace(/[^\d]/g, ""))}
+              />
               <span className="leverage-slider-limits" aria-hidden="true">
                 <span>1×</span>
                 <span>{setting.maxLeveragePpm / 1_000_000}×</span>
