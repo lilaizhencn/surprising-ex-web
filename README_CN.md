@@ -2,7 +2,15 @@
 
 [English](README.md) | [简体中文](README_CN.md)
 
-Stitch 驱动的用户交易 Web 终端，独立于后端 `surprising-ex` 仓库；`surprising-ex-web` 仅作为旧项目参考。
+Surprising 交易用户 Web，使用 React、TypeScript 和 Vite，连接交易后端的 REST API 与 WebSocket。
+
+## 配套项目
+
+| 项目 | 代码仓库 | 同级目录下的相对路径 |
+| --- | --- | --- |
+| 交易后端 | [surprising-ex](https://github.com/lilaizhencn/surprising-ex) | `../surprising-ex/` |
+| 运营管理后台 | [surprising-admin-web](https://github.com/lilaizhencn/surprising-admin-web) | `../surprising-admin-web/` |
+| 移动端（iOS 和 Android） | [surprising-client](https://github.com/lilaizhencn/surprising-client) | `../surprising-client/` |
 
 ## 功能
 

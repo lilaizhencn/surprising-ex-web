@@ -6,6 +6,14 @@ The app is React 19, TypeScript, and Vite. It covers six product lines: spot, US
 
 The gateway stores the login session in an HttpOnly cookie. Write requests send that cookie with `credentials: include` and `X-CSRF-Token`.
 
+## Related Projects
+
+| Application | Repository | Local path when cloned alongside this project |
+| --- | --- | --- |
+| Exchange backend | [surprising-ex](https://github.com/lilaizhencn/surprising-ex) | `../surprising-ex/` |
+| Mobile app (iOS and Android) | [surprising-client](https://github.com/lilaizhencn/surprising-client) | `../surprising-client/` |
+| Admin console | [surprising-admin-web](https://github.com/lilaizhencn/surprising-admin-web) | `../surprising-admin-web/` |
+
 ## Requirements
 
 - Node.js 22.16+
