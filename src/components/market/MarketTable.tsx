@@ -1,12 +1,22 @@
 import { ArrowDown, ArrowUp, ArrowUpDown, ArrowUpRight, ChevronDown } from "lucide-react"
 import { t } from "../../i18n"
-import { formatPercent, formatPrice } from "../../lib/format"
+import { formatCompactNumber, formatPercent, formatPrice } from "../../lib/format"
 import { toggleFavoriteMarket, useFavoriteMarkets } from "../../state/favoriteMarkets"
 import type { Market } from "../../types/domain"
 import { productLineLabels } from "../layout/navigation"
 import { DropdownSelect } from "../ui/DropdownSelect"
 import { AssetIcon, Badge, FavoriteButton, Price, Sparkline } from "../ui/Primitives"
 import { type MarketSort, type MarketSortField, marketTradeUrl, sortMarkets } from "./marketList"
+
+function turnover(value: number | null | undefined) {
+  return value != null && value >= 1_000_000
+    ? formatCompactNumber(value)
+    : formatPrice(value ?? null)
+}
+
+function withUnit(label: string, asset?: string) {
+  return asset ? `${label} (${asset})` : label
+}
 
 export function MarketTable({
   markets,
@@ -21,6 +31,9 @@ export function MarketTable({
 }) {
   const favorites = useFavoriteMarkets()
   const sorted = sortMarkets(markets, sort)
+  const commonQuote = markets.every((row) => row.quoteAsset === markets[0]?.quoteAsset)
+    ? markets[0]?.quoteAsset
+    : undefined
   const fields: readonly { field: MarketSortField; label: string }[] = [
     { field: "symbol", label: "Trading pair" },
     { field: "price", label: "Price" },
@@ -47,7 +60,10 @@ export function MarketTable({
           })
         }
       >
-        {t(label)}
+        {withUnit(
+          t(label),
+          field === "price" || field === "quoteVolume24h" ? commonQuote : undefined,
+        )}
         <Icon size={13} aria-hidden="true" />
       </button>
     )
@@ -121,7 +137,7 @@ export function MarketTable({
                 {sortButton("change24h", "24h change")}
               </th>
               <th scope="col" className="number">
-                {t("24h high/low")}
+                {withUnit(t("24h high/low"), commonQuote)}
               </th>
               <th scope="col" className="number" aria-sort={ariaSort("quoteVolume24h")}>
                 {sortButton("quoteVolume24h", "24h turnover")}
@@ -140,7 +156,7 @@ export function MarketTable({
                   <MarketName market={market} />
                 </td>
                 <td className="number">
-                  <MarketPrice market={market} />
+                  <MarketPrice market={market} showUnit={!commonQuote} />
                 </td>
                 <td className="number">
                   <MarketChange value={market.change24h} />
@@ -148,11 +164,11 @@ export function MarketTable({
                 <td className="number mono">
                   {formatPrice(market.high24h, market.pricePrecision)} /{" "}
                   {formatPrice(market.low24h, market.pricePrecision)}
-                  <small className="market-value-unit">{market.quoteAsset}</small>
+                  {!commonQuote && <small className="market-value-unit">{market.quoteAsset}</small>}
                 </td>
                 <td className="number mono">
-                  {formatPrice(market.quoteVolume24h ?? null)}
-                  <small className="market-value-unit">{market.quoteAsset}</small>
+                  {turnover(market.quoteVolume24h)}
+                  {!commonQuote && <small className="market-value-unit">{market.quoteAsset}</small>}
                 </td>
                 <td className="trend-column">
                   <MarketTrend market={market} demo={demo} />
@@ -175,17 +191,17 @@ export function MarketTable({
             </div>
             <div className="market-card-quote">
               <div>
-                <span className="market-card-label">{t("Price")}</span>
+                <span className="market-card-label">{withUnit(t("Price"), market.quoteAsset)}</span>
                 <MarketPrice market={market} />
               </div>
               <MarketChange value={market.change24h} />
             </div>
             <div className="market-card-footer">
               <div>
-                <span className="market-card-label">{t("24h turnover")}</span>
-                <span className="mono">
-                  {formatPrice(market.quoteVolume24h ?? null)} <small>{market.quoteAsset}</small>
+                <span className="market-card-label">
+                  {withUnit(t("24h turnover"), market.quoteAsset)}
                 </span>
+                <span className="mono">{turnover(market.quoteVolume24h)}</span>
               </div>
               {tradeLink(market)}
             </div>
@@ -195,10 +211,10 @@ export function MarketTable({
                 <ChevronDown className="market-card-details-chevron" size={14} aria-hidden="true" />
               </summary>
               <div>
-                <span>{t("24h high/low")}</span>
+                <span>{withUnit(t("24h high/low"), market.quoteAsset)}</span>
                 <strong className="mono">
                   {formatPrice(market.high24h, market.pricePrecision)} /{" "}
-                  {formatPrice(market.low24h, market.pricePrecision)} {market.quoteAsset}
+                  {formatPrice(market.low24h, market.pricePrecision)}
                 </strong>
                 <span>{t("Trend")}</span>
                 <MarketTrend market={market} demo={demo} />
@@ -234,14 +250,20 @@ function MarketName({ market }: { readonly market: Market }) {
     <span className="market-list-name">{content}</span>
   )
 }
-function MarketPrice({ market }: { readonly market: Market }) {
+function MarketPrice({
+  market,
+  showUnit = false,
+}: {
+  readonly market: Market
+  readonly showUnit?: boolean
+}) {
+  const detail = [showUnit && market.quoteAsset, market.priceSource === "mark" && t("Mark price")]
+    .filter(Boolean)
+    .join(" · ")
   return (
     <>
       <Price value={market.price} pricePrecision={market.pricePrecision} />
-      <small className="market-value-unit">
-        {market.quoteAsset}
-        {market.priceSource === "mark" ? ` · ${t("Mark price")}` : ""}
-      </small>
+      {detail && <small className="market-value-unit">{detail}</small>}
     </>
   )
 }

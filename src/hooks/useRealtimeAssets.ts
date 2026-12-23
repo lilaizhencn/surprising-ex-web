@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from "react"
-import { loadMarkets, loadUsdValuation } from "../api/endpoints"
+import { loadAssetScales, loadMarkets, loadUsdValuation } from "../api/endpoints"
 import { mapBalance, mapMarket } from "../api/mappers"
 import { type ApiMarket, type AuthSession, BalanceSchema } from "../api/types"
 import { t } from "../i18n"
@@ -76,15 +76,37 @@ export function marketListPrices(
   return prices
 }
 
-export function marketWithListPrice(market: Market, prices: ReadonlyMap<string, number>): Market {
-  const price = prices.get(market.instrumentId)
-  if (price === undefined) return market
-  const quoted = marketWithLivePrice(
-    market,
-    { channel: "marketList", instrumentId: market.instrumentId, data: { price } },
-    {},
-  )
-  return { ...quoted, priceSource: market.productLine === "SPOT" ? "trade" : "mark" }
+/** Subscribe only to visible instruments. The derivatives marketList carries marks, not trades. */
+export function useMarketQuotes(markets: readonly Market[]): Market[] {
+  const [scales, setScales] = useState<Readonly<Record<string, string>>>({})
+  useEffect(() => {
+    const controller = new AbortController()
+    let retry: number | undefined
+    const load = () => {
+      void loadAssetScales(controller.signal).then(
+        (result) => {
+          if (!controller.signal.aborted) setScales(result)
+        },
+        () => {
+          if (!controller.signal.aborted) retry = window.setTimeout(load, 5000)
+        },
+      )
+    }
+    load()
+    return () => {
+      controller.abort()
+      window.clearTimeout(retry)
+    }
+  }, [])
+  const subscriptions: Subscription[] = []
+  for (const { productLine, instrumentId, price } of markets) {
+    if (productLine === "UNKNOWN") continue
+    subscriptions.push({ channel: "trades", productLine, instrumentId })
+    if (productLine !== "SPOT" && price === null)
+      subscriptions.push({ channel: "mark", productLine, instrumentId })
+  }
+  const { events } = useRealtimeFeed(null, subscriptions, 200, false)
+  return markets.map((market) => marketWithLiveQuote(market, events, scales))
 }
 
 /** A missing last trade may use a labelled mark quote, without inventing trade statistics. */

@@ -57,3 +57,40 @@ describe("market prices and units", () => {
     expect(html).toContain("0.00000001")
   })
 })
+
+it("moves shared quote units to headers and abbreviates turnover at millions and billions", () => {
+  const html = renderToStaticMarkup(
+    <MarketTable
+      markets={[999999, 1000000, 67456789, 1000000000, 1234567890].map((quoteVolume24h, index) => ({
+        ...sampleMarket,
+        instrumentId: String(index),
+        quoteVolume24h,
+      }))}
+      sort={{ field: "quoteVolume24h", direction: "desc" }}
+      onSort={() => {}}
+    />,
+  )
+  const table = html.split("</table>")[0] ?? ""
+  for (const label of ["Price", "24h high/low", "24h turnover"])
+    expect(table).toContain(label + " (USDT)")
+  expect(table).not.toContain('class="market-value-unit"')
+  for (const amount of ["999,999", "1M", "67.46M", "1B", "1.23B"])
+    expect(html.split(">" + amount + "<")).toHaveLength(3)
+})
+
+it("keeps units on rows with mixed quotes and identifies a fallback mark", () => {
+  const html = renderToStaticMarkup(
+    <MarketTable
+      markets={[
+        sampleMarket,
+        { ...sampleMarket, instrumentId: "2", quoteAsset: "BTC", priceSource: "mark" },
+      ]}
+      sort={{ field: "symbol", direction: "asc" }}
+      onSort={() => {}}
+    />,
+  )
+  const table = html.split("</table>")[0] ?? ""
+  expect(table).not.toContain("Price (USDT)")
+  expect(table).toContain("BTC · Mark price")
+  expect(table).toContain('class="market-value-unit">USDT')
+})

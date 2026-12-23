@@ -9,8 +9,7 @@ import { filterMarkets, type MarketSort, sortMarkets } from "../../components/ma
 import { DropdownSelect } from "../../components/ui/DropdownSelect"
 import { Button, Panel, SearchField } from "../../components/ui/Primitives"
 import { SciFiEmptyState } from "../../components/ui/SciFiPrimitives"
-import { useRealtimeFeed } from "../../hooks/useRealtime"
-import { marketListPrices, marketWithListPrice } from "../../hooks/useRealtimeAssets"
+import { useMarketQuotes } from "../../hooks/useRealtimeAssets"
 import { t } from "../../i18n"
 import { config } from "../../lib/config"
 import { demoMarkets } from "../../lib/demo"
@@ -21,7 +20,6 @@ import "./MarketsPage.css"
 type MarketData = {
   productLine: ProductLine
   markets: readonly Market[]
-  assetScales: Readonly<Record<string, string>>
   loading: boolean
   error: string | null
 }
@@ -36,7 +34,6 @@ export function MarketsPage() {
   const [data, setData] = useState<MarketData>({
     productLine,
     markets: [],
-    assetScales: {},
     loading: true,
     error: null,
   })
@@ -57,15 +54,13 @@ export function MarketsPage() {
   const pageCount = Math.max(1, Math.ceil(filtered.length / 50))
   const currentPage = Math.min(page, pageCount - 1)
   const visible = filtered.slice(currentPage * 50, (currentPage + 1) * 50)
-  const realtime = useRealtimeFeed(null, [{ channel: "marketList", productLine }])
-  const listPrices = marketListPrices(realtime.events, productLine)
-  const quotedMarkets = visible.map((market) => marketWithListPrice(market, listPrices))
+  const quotedMarkets = useMarketQuotes(visible)
   useEffect(() => setPage(0), [productLine, query, favoriteOnly, favorites, sort])
 
   useEffect(() => {
     const controller = new AbortController()
     let pending = false
-    setData({ productLine, markets: [], assetScales: {}, loading: true, error: null })
+    setData({ productLine, markets: [], loading: true, error: null })
     const load = async () => {
       if (pending || controller.signal.aborted) return
       pending = true
@@ -78,7 +73,6 @@ export function MarketsPage() {
         setData({
           productLine,
           markets: mapped,
-          assetScales: {},
           loading: false,
           error: null,
         })

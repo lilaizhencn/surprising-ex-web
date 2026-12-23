@@ -18,27 +18,13 @@ import { AeternMark } from "../../components/layout/AeternMark"
 import { MarketSkeleton } from "../../components/market/MarketSkeleton"
 import { AssetIcon, Panel, Price, Sparkline, StateView } from "../../components/ui/Primitives"
 import { navigateInApplication } from "../../hooks/useBrowserNavigation"
-import { useRealtimeFeed } from "../../hooks/useRealtime"
-import { marketListPrices, marketWithListPrice } from "../../hooks/useRealtimeAssets"
+import { useMarketQuotes } from "../../hooks/useRealtimeAssets"
 import { t } from "../../i18n"
 import { config } from "../../lib/config"
 import { demoMarkets, demoTrend } from "../../lib/demo"
 import { formatPercent } from "../../lib/format"
 import { type Market, PRODUCT_LINES } from "../../types/domain"
 import "./HomePage.css"
-
-function formatAppPrice(price: string | number | null | undefined): string {
-  if (price === null || price === undefined || price === "") return "--"
-  const num = Number(price)
-  if (Number.isNaN(num)) return String(price)
-  if (num >= 1000) {
-    return num.toLocaleString("en-US", { minimumFractionDigits: 1, maximumFractionDigits: 2 })
-  }
-  if (num >= 1) {
-    return num.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 4 })
-  }
-  return num.toLocaleString("en-US", { minimumFractionDigits: 4, maximumFractionDigits: 6 })
-}
 
 export function HomePage() {
   const [loaded, setLoaded] = useState(false)
@@ -95,11 +81,7 @@ export function HomePage() {
     .sort((left, right) => (right.quoteVolume24h ?? 0) - (left.quoteVolume24h ?? 0))
     .slice(0, 3)
 
-  const realtime = useRealtimeFeed(null, [
-    { channel: "marketList", productLine: PRODUCT_LINES.usdMPerpetual },
-  ])
-  const listPrices = marketListPrices(realtime.events, PRODUCT_LINES.usdMPerpetual)
-  const displayed = featured.map((market) => marketWithListPrice(market, listPrices))
+  const displayed = useMarketQuotes(featured)
 
   const handleRegisterWithEmail = () => {
     const email = emailInput.trim()
@@ -321,53 +303,29 @@ export function HomePage() {
                       <span className="market-more">{t("24h Change")}</span>
                     </div>
                     <div className="app-market-list">
-                      {displayed.length > 0 ? (
-                        displayed.slice(0, 3).map((item) => (
-                          <div key={item.symbol} className="app-market-row">
-                            <div className="m-left">
-                              <strong>{item.baseAsset}</strong>
-                              <small>/USDT</small>
-                            </div>
-                            <div className="m-mid mono">
-                              ${formatAppPrice(item.price ?? "75640.8")}
-                            </div>
-                            <div
-                              className={`m-badge ${
-                                (item.change24h ?? 0) >= 0 ? "positive" : "negative"
-                              }`}
-                            >
-                              {formatPercent(item.change24h ?? 0)}
-                            </div>
+                      {displayed.map((item) => (
+                        <div key={item.symbol} className="app-market-row">
+                          <div className="m-left">
+                            <strong>{item.baseAsset}</strong>
+                            <small>/{item.quoteAsset}</small>
                           </div>
-                        ))
-                      ) : (
-                        <>
-                          <div className="app-market-row">
-                            <div className="m-left">
-                              <strong>BTC</strong>
-                              <small>/USDT</small>
-                            </div>
-                            <div className="m-mid mono">$75,640.8</div>
-                            <div className="m-badge positive">+2.84%</div>
+                          <div className="m-mid mono">
+                            <Price
+                              value={item.price}
+                              prefix="$"
+                              pricePrecision={item.pricePrecision}
+                            />
+                            {item.priceSource === "mark" && <small>{t("Mark price")}</small>}
                           </div>
-                          <div className="app-market-row">
-                            <div className="m-left">
-                              <strong>ETH</strong>
-                              <small>/USDT</small>
-                            </div>
-                            <div className="m-mid mono">$2,740.20</div>
-                            <div className="m-badge positive">+1.92%</div>
+                          <div
+                            className={`m-badge ${
+                              (item.change24h ?? 0) >= 0 ? "positive" : "negative"
+                            }`}
+                          >
+                            {formatPercent(item.change24h)}
                           </div>
-                          <div className="app-market-row">
-                            <div className="m-left">
-                              <strong>SOL</strong>
-                              <small>/USDT</small>
-                            </div>
-                            <div className="m-mid mono">$188.45</div>
-                            <div className="m-badge positive">+5.45%</div>
-                          </div>
-                        </>
-                      )}
+                        </div>
+                      ))}
                     </div>
                   </div>
 
@@ -522,7 +480,7 @@ export function HomePage() {
                     {formatPercent(market.change24h)}
                   </span>
                 </div>
-                <Price value={market.price} prefix="$" />
+                <Price value={market.price} prefix="$" pricePrecision={market.pricePrecision} />
                 {market.priceSource === "mark" ? (
                   <small className="muted">{t("Mark price")}</small>
                 ) : null}

@@ -13,11 +13,11 @@
 
 应用根据启用产品线订阅本用户的私有频道；页面保留自己的私有视图和恢复基线，不增加第二份账户权威缓存。相同订阅按引用计数合并，最后一个消费者离开才退订。所有页面订阅合计上限为服务器规定的 200 项；超限明确报错，不额外开连接或悄悄丢弃订阅。
 
-- 行情页面只展示 SPOT；现货成交用于最新价，`bookTicker` 用于资产折算。交易页面订阅当前产品与交易对的 `depth`、`candles`、`trades`，衍生品额外订阅 `mark`、`index`，永续额外订阅 `funding`。切换页面、产品、交易对或周期会差量退订和订阅。
+- 首页和行情中心用行情摘要的 lastPrice 初始化，按当前可见合约订阅 trades 更新最新成交价。衍生品缺少成交价时才订阅 mark 并标注标记价。`bookTicker` 用于资产折算。交易页面订阅当前产品与交易对的 `depth`、`candles`、`trades`，衍生品额外订阅 `mark`、`index`，永续额外订阅 `funding`。切换页面、产品、交易对或周期会差量退订和订阅。
 - 登录后订阅六产品的 `accountState`、`orders`、`triggerOrders`、`positions`、`positionRisk`、`executionReports`。省略私有 instrumentId 表示本用户该产品的所有交易对；用户身份由服务器认证决定。已取消 `matches`。
 - 所有行情状态按产品线与 instrumentId 隔离。资产页保持六产品账户缓存，并根据实际持仓添加或移除标记价订阅。
 
-Markets show spot instruments. Trading subscriptions are scoped by product, instrumentId and candle interval. All six authenticated product accounts remain cached for the assets overview; mark subscriptions follow actual holdings. Public data and private account data never share a instrumentId-only key.
+Home and Markets use the last trade for each visible instrument and label the fallback mark when no trade is available. Trading subscriptions are scoped by product, instrumentId and candle interval. All six authenticated product accounts remain cached for the assets overview; mark subscriptions follow actual holdings. Public data and private account data never share a instrumentId-only key.
 
 ## 状态恢复 / Recovery
 
