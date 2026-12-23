@@ -1085,6 +1085,9 @@ export function TradePage({ productKey }: { readonly productKey: string }) {
               productLine={view.line}
               session={session}
               accountReady={accountReady}
+              productDisabled={
+                realtime.products.length > 0 && !realtime.products.includes(view.line)
+              }
               assetScales={assetScales}
               marketQuote={current ? (marketQuotes[current.instrumentId] ?? current.price) : null}
               book={book}

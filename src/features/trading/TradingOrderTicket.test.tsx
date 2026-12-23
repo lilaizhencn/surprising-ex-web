@@ -14,6 +14,7 @@ function render(
       productLine: "SPOT",
       session,
       accountReady: true,
+      productDisabled: false,
       assetScales: {},
       marketQuote: null,
       book: null,
@@ -97,4 +98,22 @@ it("preserves the pending receipt query while the account view is unavailable", 
   expect(query).toBeDefined()
   expect(query).not.toContain("disabled")
   expect(stale.match(/<button[^>]*>Buy BTC<\/button>/)?.[0]).toContain('disabled=""')
+})
+
+it("shows zero for a missing settlement asset only in a ready account", () => {
+  const perpetual = {
+    productLine: "LINEAR_PERPETUAL" as const,
+    current: { ...market, productLine: "LINEAR_PERPETUAL" as const, settleAsset: "USDT" },
+    assetScales: priorAccount.assetScales,
+  }
+  expect(render(signedIn, perpetual)).toContain(">0 USDT<")
+  expect(render(signedIn, { ...perpetual, accountReady: false })).toContain(">— USDT<")
+  expect(render(signedIn, { ...priorAccount, assetScales: {} })).toContain(">— USDT<")
+})
+
+it("identifies a disabled product instead of waiting for a snapshot", () => {
+  const html = render(signedIn, { current: market, accountReady: false, productDisabled: true })
+  expect(html).toContain("This product account is not enabled.")
+  expect(html).toContain(">Unavailable<")
+  expect(html).not.toContain("Account syncing")
 })

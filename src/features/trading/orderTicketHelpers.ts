@@ -7,8 +7,11 @@ import { displayPrice, isDollarQuote } from "./tradeFormatting"
 export function balanceAmount(
   balance: ApiBalance | null,
   assetScales: Readonly<Record<string, string>>,
+  snapshotReady: boolean,
 ): string | null {
-  if (!balance) return null
+  if (!snapshotReady) return null
+  // A complete account snapshot lists only held assets. Keep this display-only.
+  if (!balance) return "0"
   const direct = numericValue(balance.free)
   if (direct !== null) return String(balance.free)
   const scale = assetScales[balance.asset]

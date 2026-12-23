@@ -68,6 +68,7 @@ export function TradingOrderTicket({
   productLine,
   session,
   accountReady,
+  productDisabled,
   assetScales,
   marketQuote,
   book,
@@ -87,6 +88,7 @@ export function TradingOrderTicket({
   readonly productLine: ProductLine
   readonly session: AuthSession | null
   readonly accountReady: boolean
+  readonly productDisabled: boolean
   readonly assetScales: Readonly<Record<string, string>>
   readonly marketQuote: number | null
   readonly book: ApiOrderBook | null
@@ -141,18 +143,20 @@ export function TradingOrderTicket({
   const [bracketTakeProfitPrice, setBracketTakeProfitPrice] = useState("")
   const [bracketStopLossPrice, setBracketStopLossPrice] = useState("")
   const [bracketPriceSource, setBracketPriceSource] = useState<"MARK" | "LAST" | "INDEX">("MARK")
-  const balance = useMemo(() => {
-    if (!accountReady) return null
-    const asset =
-      productLine === PRODUCT_LINES.spot
-        ? side === "SELL"
-          ? current?.baseAsset
-          : current?.quoteAsset
-        : (current?.settleAsset ?? current?.quoteAsset)
-    return asset
-      ? (balances.find((row) => row.asset.toUpperCase() === asset.toUpperCase()) ?? null)
-      : null
-  }, [accountReady, balances, current, side, productLine])
+  const asset =
+    productLine === PRODUCT_LINES.spot
+      ? side === "SELL"
+        ? current?.baseAsset
+        : current?.quoteAsset
+      : (current?.settleAsset ?? current?.quoteAsset)
+  const balance = useMemo(
+    () =>
+      accountReady && asset
+        ? (balances.find((row) => row.asset.toUpperCase() === asset.toUpperCase()) ?? null)
+        : null,
+    [accountReady, balances, asset],
+  )
+  const available = balanceAmount(balance, assetScales, accountReady && !!asset && !productDisabled)
   useEffect(() => {
     let cancelled = false
     setUserFees(null)
@@ -1152,7 +1156,9 @@ export function TradingOrderTicket({
         <span>{t("Available")}</span>
         <span className="mono">
           {session
-            ? `${deliveryProduct || optionProduct ? (balanceAmount(balance, assetScales) ?? "—") : displayPrice(balanceAmount(balance, assetScales) ?? "", isDollarQuote(balance?.asset ?? current?.quoteAsset))} ${balance?.asset ?? current?.quoteAsset ?? ""}`
+            ? productDisabled
+              ? t("Unavailable")
+              : `${deliveryProduct || optionProduct ? (available ?? "—") : displayPrice(available ?? "", isDollarQuote(asset))} ${asset ?? ""}`
             : t("Login required")}
         </span>
         {optionProduct && current && orderType !== "STOP" ? (
@@ -1228,7 +1234,11 @@ export function TradingOrderTicket({
             : "—"}
         </span>
       </div>
-      {session && !accountReady && <p role="status">{t("Account syncing")}</p>}
+      {session && !accountReady && (
+        <p role="status">
+          {productDisabled ? t("This product account is not enabled.") : t("Account syncing")}
+        </p>
+      )}
       {current && current.status !== "TRADING" && (
         <p role="status">
           {t(
