@@ -12,7 +12,7 @@
   gap: 12px;
   padding: 6px 16px;
   border-bottom: 1px solid var(--color-border);
-  background: rgba(18, 18, 28, 0.45);
+  background: var(--color-surface-muted);
   min-height: 38px;
 }
 
@@ -38,15 +38,15 @@
 
 .account-table-toolbar [role="tab"]:hover {
   color: var(--text-primary);
-  background: rgba(255, 255, 255, 0.05);
+  background: var(--color-surface-active);
 }
 
 .account-table-toolbar [role="tab"][aria-selected="true"] {
-  color: #00c6ff;
+  color: var(--color-primary);
   font-weight: 600;
-  background: rgba(0, 198, 255, 0.12);
-  border-color: rgba(0, 198, 255, 0.3);
-  box-shadow: 0 0 10px rgba(0, 198, 255, 0.15);
+  background: color-mix(in oklab, var(--color-primary) 12%, transparent);
+  border-color: color-mix(in oklab, var(--color-primary) 32%, transparent);
+  box-shadow: var(--glow-1);
 }
 
 .account-table-toolbar [role="tab"][aria-selected="true"]::after {
@@ -112,7 +112,7 @@
   font-weight: 600;
   letter-spacing: 0.03em;
   color: var(--color-ink-muted);
-  background: rgba(18, 18, 28, 0.85);
+  background: var(--color-surface-muted);
   border-bottom: 1px solid var(--color-border);
 }
 

@@ -1,14 +1,12 @@
 .leverage-dialog {
   width: min(92vw, 420px);
   padding: 24px;
-  background: rgba(18, 18, 28, 0.96);
+  background: var(--color-surface);
   backdrop-filter: blur(20px);
   -webkit-backdrop-filter: blur(20px);
-  border: 1px solid rgba(255, 255, 255, 0.12);
+  border: 1px solid var(--color-border);
   border-radius: var(--radius-md);
-  box-shadow:
-    0 20px 50px rgba(0, 0, 0, 0.75),
-    inset 0 1px 0 rgba(255, 255, 255, 0.1);
+  box-shadow: var(--shadow-elevation-3);
   color: var(--color-ink);
 }
 
@@ -38,7 +36,7 @@
   height: 32px;
   border-radius: 6px;
   border: 0;
-  background: rgba(255, 255, 255, 0.05);
+  background: var(--color-surface-muted);
   color: var(--color-ink-muted);
   display: inline-flex;
   align-items: center;
@@ -48,8 +46,8 @@
 }
 
 .leverage-dialog-heading button:hover {
-  background: rgba(255, 255, 255, 0.1);
-  color: #ffffff;
+  background: var(--color-surface-active);
+  color: var(--color-ink);
 }
 
 .leverage-unavailable {
@@ -215,7 +213,7 @@
   padding: 0;
   border: 1px solid var(--color-border);
   border-radius: 4px;
-  background: rgba(255, 255, 255, 0.04);
+  background: var(--color-surface-muted);
   color: var(--color-ink-muted);
   font-size: 12px;
   font-weight: 600;
@@ -224,15 +222,15 @@
 }
 
 .leverage-presets button:hover {
-  border-color: rgba(0, 198, 255, 0.4);
+  border-color: var(--color-primary);
   color: var(--color-ink);
 }
 
 .leverage-presets button.active {
-  background: rgba(0, 198, 255, 0.15);
-  border-color: #00c6ff;
-  color: #00c6ff;
-  box-shadow: 0 0 10px rgba(0, 198, 255, 0.2);
+  background: color-mix(in oklab, var(--color-primary) 15%, transparent);
+  border-color: var(--color-primary);
+  color: var(--color-primary);
+  box-shadow: var(--glow-1);
 }
 
 .leverage-dialog-actions {
@@ -252,13 +250,13 @@
 }
 
 .leverage-dialog-actions button:first-child {
-  background: rgba(255, 255, 255, 0.06);
+  background: var(--color-surface-muted);
   border: 1px solid var(--color-border);
   color: var(--color-ink);
 }
 
 .leverage-dialog-actions button:first-child:hover {
-  background: rgba(255, 255, 255, 0.1);
+  background: var(--color-surface-active);
 }
 
 .leverage-dialog-actions button:last-child {
@@ -278,8 +276,8 @@
   gap: 4px;
   padding: 3px;
   border-radius: var(--radius-sm, 8px);
-  background: rgba(255, 255, 255, 0.04);
-  border: 1px solid rgba(255, 255, 255, 0.08);
+  background: var(--color-surface-muted);
+  border: 1px solid var(--color-border);
   margin: 0 0 12px 0;
 }
 
@@ -289,7 +287,7 @@
   border: none;
   border-radius: 6px;
   background: transparent;
-  color: var(--color-ink-muted, #8e8ea0);
+  color: var(--color-ink-muted);
   font-size: 12px;
   font-weight: 500;
   cursor: pointer;
@@ -298,14 +296,14 @@
 }
 
 .protection-mode button:hover {
-  color: #ffffff;
+  color: var(--color-ink);
 }
 
 .protection-mode button[aria-pressed="true"] {
-  background: rgba(0, 198, 255, 0.15);
-  color: #00c6ff;
+  background: color-mix(in oklab, var(--color-primary) 15%, transparent);
+  color: var(--color-primary);
   font-weight: 600;
-  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.2);
+  box-shadow: var(--shadow-elevation-1);
 }
 
 .label-with-help {
@@ -351,12 +349,12 @@
   width: min(290px, calc(100vw - 32px));
   padding: 10px 14px;
   border-radius: 8px;
-  background: rgba(20, 20, 32, 0.95);
+  background: var(--color-surface);
   backdrop-filter: blur(16px);
   -webkit-backdrop-filter: blur(16px);
-  border: 1px solid rgba(255, 255, 255, 0.12);
-  box-shadow: 0 12px 30px rgba(0, 0, 0, 0.7);
-  color: #d0d0e0;
+  border: 1px solid var(--color-border);
+  box-shadow: var(--shadow-elevation-2);
+  color: var(--color-ink);
   font-size: 11.5px;
   line-height: 1.5;
   font-weight: 400;
@@ -410,8 +408,8 @@
 .oco-leg-container {
   margin-bottom: 12px;
   border-radius: 8px;
-  background: rgba(14, 16, 26, 0.72);
-  border: 1px solid rgba(255, 255, 255, 0.1);
+  background: var(--color-surface-muted);
+  border: 1px solid var(--color-border);
   overflow: hidden;
 }
 
@@ -420,8 +418,8 @@
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 6px;
   padding: 4px;
-  background: rgba(255, 255, 255, 0.03);
-  border-bottom: 1px solid rgba(255, 255, 255, 0.07);
+  background: var(--color-surface);
+  border-bottom: 1px solid var(--color-border);
 }
 
 .oco-leg-tab {
@@ -443,7 +441,7 @@
 
 .oco-leg-tab:hover {
   color: var(--text-primary);
-  background: rgba(255, 255, 255, 0.04);
+  background: var(--color-surface-active);
 }
 
 .oco-leg-tab--sl.active {

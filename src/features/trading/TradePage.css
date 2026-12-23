@@ -26,10 +26,10 @@
   transition: all 180ms ease-out;
 }
 .trade-account-tabs button:hover {
-  color: #ffffff;
+  color: var(--color-ink);
 }
 .trade-account-tabs button.active {
-  color: #ffffff;
+  color: var(--color-ink);
   font-weight: 600;
 }
 .trade-account-tabs button.active::after {
@@ -399,7 +399,7 @@
 }
 .ticket-tabs button:hover {
   color: var(--color-ink);
-  background: rgba(255, 255, 255, 0.04);
+  background: var(--color-surface-active);
 }
 /* 现货与合约模式下统一使用全局暗黑科技风渐变配色 */
 .ticket-tabs.spot-tabs button.buy.active,
@@ -465,7 +465,7 @@
   transition: color 180ms ease-out;
 }
 .ticket-login:hover {
-  color: #00c6ff;
+  color: var(--color-primary);
 }
 .ticket-contract-settings {
   display: grid;
@@ -502,10 +502,10 @@
 }
 .ticket-contract-settings > button:hover:not(:disabled),
 .ticket-contract-settings > .dropdown-select:hover:not(:disabled) {
-  border-color: rgba(0, 198, 255, 0.6);
-  background: rgba(0, 198, 255, 0.08);
-  color: #00c6ff;
-  box-shadow: 0 0 10px rgba(0, 198, 255, 0.15);
+  border-color: var(--color-primary);
+  background: color-mix(in oklab, var(--color-primary) 10%, transparent);
+  color: var(--color-primary);
+  box-shadow: var(--glow-1);
 }
 .order-type-tabs {
   display: grid;
@@ -536,11 +536,11 @@
   color: var(--color-ink);
 }
 .order-type-tabs button.active {
-  background: linear-gradient(135deg, rgba(0, 198, 255, 0.2), rgba(123, 67, 151, 0.18));
-  color: #00c6ff;
+  background: var(--gradient-brand-subtle);
+  color: var(--color-primary);
   font-weight: 600;
-  border-color: rgba(0, 198, 255, 0.45);
-  box-shadow: 0 0 12px rgba(0, 198, 255, 0.18);
+  border-color: color-mix(in oklab, var(--color-primary) 45%, transparent);
+  box-shadow: var(--glow-1);
 }
 .trigger-explainer {
   display: grid;
@@ -1040,10 +1040,10 @@
   font-weight: 500;
 }
 .trade-pair-popover .trade-tabs button.active {
-  color: #00c6ff;
+  color: var(--color-primary);
   font-weight: 600;
-  border-bottom: 2px solid #00c6ff;
-  background: rgba(0, 198, 255, 0.06);
+  border-bottom: 2px solid var(--color-primary);
+  background: color-mix(in oklab, var(--color-primary) 8%, transparent);
 }
 .trade-pair-list {
   flex: 1 1 auto;
