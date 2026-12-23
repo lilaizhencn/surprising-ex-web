@@ -205,6 +205,55 @@ export function decodeSmdbWsEvent(buffer: ArrayBuffer): WsEnvelope {
   const eventMs = r.readInt64AsNumber()
   const eventTime = new Date(eventMs).toISOString()
 
+  if (chCode === 1) {
+    // Pure binary candle event (73 bytes candle fields)
+    const version = r.readString()
+    const entityId = r.readString()
+    const candle = readCandleFields(r, instrumentId ?? "", period ?? entityId)
+    return {
+      op: "event",
+      ...(channel ? { channel } : {}),
+      ...(productLine ? { productLine } : {}),
+      ...(instrumentId ? { instrumentId } : {}),
+      ...(period ? { period } : {}),
+      eventTime,
+      data: { version, entityId, value: candle },
+    }
+  }
+
+  if (chCode === 2) {
+    // Pure binary trade event
+    const version = r.readString()
+    const entityId = r.readString()
+    const tradeId = r.readString()
+    const tradeInstrumentId = r.readString()
+    const priceTicks = r.readInt64AsNumber()
+    const quantitySteps = r.readInt64AsNumber()
+    const coreSequence = r.readString()
+    const side = r.readUint8() === 1 ? "SELL" : "BUY"
+    const tradeMs = r.readInt64AsNumber()
+    return {
+      op: "event",
+      ...(channel ? { channel } : {}),
+      ...(productLine ? { productLine } : {}),
+      ...(instrumentId ? { instrumentId } : {}),
+      eventTime,
+      data: {
+        version,
+        entityId,
+        value: {
+          tradeId,
+          instrumentId: tradeInstrumentId,
+          priceTicks,
+          quantitySteps,
+          coreSequence,
+          side,
+          eventTime: new Date(tradeMs).toISOString(),
+        },
+      },
+    }
+  }
+
   if (chCode === 3) {
     // Pure binary depth update (24 bytes per level)
     const version = r.readString()
@@ -251,6 +300,64 @@ export function decodeSmdbWsEvent(buffer: ArrayBuffer): WsEnvelope {
           asks,
         },
       },
+    }
+  }
+
+  if (chCode === 4) {
+    // Pure binary bookTicker event
+    const version = r.readString()
+    const entityId = r.readString()
+    const readLevel = () =>
+      r.readUint8() === 1
+        ? {
+            priceTicks: r.readInt64AsNumber(),
+            quantitySteps: r.readInt64AsNumber(),
+            orderCount: r.readInt64AsNumber(),
+          }
+        : null
+    const bid = readLevel()
+    const ask = readLevel()
+    return {
+      op: "event",
+      ...(channel ? { channel } : {}),
+      ...(productLine ? { productLine } : {}),
+      ...(instrumentId ? { instrumentId } : {}),
+      eventTime,
+      data: { version, entityId, value: { bid, ask } },
+    }
+  }
+
+  if (chCode === 8) {
+    // Pure binary openInterest event
+    const oiInstrument = r.readString()
+    const ready = r.readUint8() === 1
+    const openInterestSteps = r.readInt64AsString()
+    const sequence = r.readInt64AsString()
+    return {
+      op: "event",
+      ...(channel ? { channel } : {}),
+      ...(productLine ? { productLine } : {}),
+      ...(instrumentId ? { instrumentId } : {}),
+      eventTime,
+      data: ready
+        ? { instrumentId: oiInstrument, status: "READY", openInterestSteps, sequence }
+        : { instrumentId: oiInstrument, status: "UNAVAILABLE" },
+    }
+  }
+
+  if (chCode === 9) {
+    // Pure binary marketList event
+    const count = r.readInt32()
+    const quotes = new Array(count)
+    for (let i = 0; i < count; i++) {
+      quotes[i] = { instrumentId: r.readString(), price: r.readString() }
+    }
+    return {
+      op: "event",
+      ...(channel ? { channel } : {}),
+      ...(productLine ? { productLine } : {}),
+      eventTime,
+      data: { quotes },
     }
   }
 
