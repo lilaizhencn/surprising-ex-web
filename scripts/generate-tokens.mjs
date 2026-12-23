@@ -231,17 +231,17 @@ ${Object.entries(spacing)
 
 :root[data-theme="dark"],
 [data-preview-theme="dark"] {
-  --bg-void: #050505;
-  --bg-elevated-1: #0c0c0c;
-  --bg-elevated-2: #151515;
-  --bg-elevated-3: #202020;
-  --bg-elevated-4: #2b2b2b;
-  --border-subtle: #202020;
+  --bg-void: #000000;
+  --bg-elevated-1: #060606;
+  --bg-elevated-2: #0c0c0c;
+  --bg-elevated-3: #171717;
+  --bg-elevated-4: #222222;
+  --border-subtle: #171717;
   --border-default: #303030;
   --border-strong: #505050;
-  --glass-1-bg: rgb(12 12 12 / ${glass.level1.bgAlpha});
-  --glass-2-bg: rgb(18 18 18 / ${glass.level2.bgAlpha});
-  --glass-3-bg: rgb(24 24 24 / ${glass.level3.bgAlpha});
+  --glass-1-bg: rgb(0 0 0 / ${glass.level1.bgAlpha});
+  --glass-2-bg: rgb(6 6 6 / ${glass.level2.bgAlpha});
+  --glass-3-bg: rgb(12 12 12 / ${glass.level3.bgAlpha});
 }
 
 :root[data-theme="light"],

@@ -57,12 +57,12 @@
   z-index: 0;
 }
 
-:root[data-theme="dark"] :is(.okx-hero-glow-left, .okx-hero-glow-right) {
+:root[data-theme="dark"] :is(.okx-hero-glow-left, .okx-hero-glow-right, .okx-phone-glow) {
   display: none;
 }
 
-:root[data-theme="dark"] .okx-phone-glow {
-  opacity: 0.25;
+:root[data-theme="dark"] .okx-phone-frame {
+  box-shadow: none;
 }
 
 :root[data-theme="dark"] :is(.okx-input-group, .okx-floating-badge) {
