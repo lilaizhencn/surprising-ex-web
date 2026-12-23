@@ -3171,6 +3171,9 @@ progress.loading-spinner:indeterminate {
   opacity: 0.28;
   pointer-events: none;
 }
+:root[data-theme="dark"] .art-band {
+  display: none;
+}
 .art-blue {
   top: -18vh;
   right: -10vw;

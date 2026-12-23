@@ -57,6 +57,18 @@
   z-index: 0;
 }
 
+:root[data-theme="dark"] :is(.okx-hero-glow-left, .okx-hero-glow-right) {
+  display: none;
+}
+
+:root[data-theme="dark"] .okx-phone-glow {
+  opacity: 0.25;
+}
+
+:root[data-theme="dark"] :is(.okx-input-group, .okx-floating-badge) {
+  background: var(--bg-elevated-2);
+}
+
 .okx-hero-content {
   position: relative;
   z-index: 1;
