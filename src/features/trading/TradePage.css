@@ -1463,9 +1463,10 @@
   }
   .trade-side-panel,
   .trade-market-side > .order-book-panel {
-    flex: 1 1 0;
-    height: auto;
-    min-height: 0;
+    flex: 0 0 auto;
+    height: calc(100dvh - var(--top-nav-height) - 52px);
+    min-height: 440px;
+    overflow: hidden;
   }
   .trade-market-side .order-book-sides {
     flex: 1 1 auto;
