@@ -1,5 +1,8 @@
 import { describe, expect, it, vi } from "vitest"
-import { markNotificationReadBeforeNavigation } from "./NotificationsPage"
+import {
+  markNotificationReadBeforeNavigation,
+  resolveNotificationRouteLabel,
+} from "./NotificationsPage"
 
 describe("markNotificationReadBeforeNavigation", () => {
   it("completes mark-read and notifies listeners even after the page unmounts", async () => {
@@ -49,5 +52,16 @@ describe("markNotificationReadBeforeNavigation", () => {
     expect(markRead).toHaveBeenCalledWith("99")
     expect(onUpdated).not.toHaveBeenCalled()
     expect(onCompletedWhileMounted).not.toHaveBeenCalled()
+  })
+})
+
+describe("resolveNotificationRouteLabel", () => {
+  it("maps known routes to explicit destination labels instead of a generic View details label", () => {
+    expect(resolveNotificationRouteLabel("/security")).toBe("Security Center")
+    expect(resolveNotificationRouteLabel("/account/security")).toBe("Security Center")
+    expect(resolveNotificationRouteLabel("/assets/withdraw")).toBe("Assets")
+    expect(resolveNotificationRouteLabel("/orders")).toBe("Orders")
+    expect(resolveNotificationRouteLabel("/c2c")).toBe("C2C")
+    expect(resolveNotificationRouteLabel("/notifications")).toBeNull()
   })
 })

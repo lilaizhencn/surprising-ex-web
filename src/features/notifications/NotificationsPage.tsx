@@ -1,5 +1,14 @@
-import { Check, CheckCheck } from "lucide-react"
-import { useEffect, useRef, useState } from "react"
+import {
+  AlertTriangle,
+  ArrowUpRight,
+  Bell,
+  Check,
+  CheckCheck,
+  Shield,
+  TrendingUp,
+  Wallet,
+} from "lucide-react"
+import { useEffect, useMemo, useRef, useState } from "react"
 import {
   loadNotifications,
   markAllNotificationsRead,
@@ -25,22 +34,26 @@ export function NotificationsPage() {
     </div>
   )
 }
+
 function AccountNotifications() {
   const [rows, setRows] = useState<ApiNotification[] | null>(null)
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState("")
   const [actionError, setActionError] = useState("")
-  const [notice, setNotice] = useState("")
   const [busy, setBusy] = useState("")
   const [reload, setReload] = useState(0)
+  const [categoryFilter, setCategoryFilter] = useState("ALL")
+  const [unreadOnly, setUnreadOnly] = useState(false)
   const writing = useRef(false)
   const pendingNavigationReads = useRef(new Set<string>())
   const lifetime = useRef<AbortController | null>(null)
+
   useEffect(() => {
     const abort = new AbortController()
     lifetime.current = abort
     return () => abort.abort()
   }, [])
+
   useEffect(() => {
     const abort = new AbortController()
     setRows(null)
@@ -61,21 +74,48 @@ function AccountNotifications() {
       })
     return () => abort.abort()
   }, [reload])
-  const unreadCount = rows?.filter((row) => !row.readAt).length
+
+  const unreadCount = useMemo(() => rows?.filter((row) => !row.readAt).length ?? 0, [rows])
+
+  const availableCategories = useMemo(() => {
+    if (!rows?.length) return []
+    return Array.from(new Set(rows.map((row) => row.category)))
+  }, [rows])
+
+  const visibleRows = useMemo(() => {
+    if (!rows) return []
+    return rows.filter((row) => {
+      if (unreadOnly && row.readAt) return false
+      if (categoryFilter !== "ALL" && row.category !== categoryFilter) return false
+      return true
+    })
+  }, [rows, unreadOnly, categoryFilter])
+
   const mark = async (id?: string) => {
     const signal = lifetime.current?.signal
     if (!signal || signal.aborted || writing.current || loading) return
     writing.current = true
     setBusy(id ?? "all")
     setActionError("")
-    setNotice("")
     try {
-      if (id) await markNotificationRead(id, signal)
-      else await markAllNotificationsRead(signal)
-      if (!signal.aborted) {
-        setNotice(t(id ? "Notification marked as read." : "All notifications marked as read."))
-        setReload((value) => value + 1)
-        window.dispatchEvent(new Event("surprising-notifications-updated"))
+      if (id) {
+        const updated = await markNotificationRead(id, signal)
+        if (!signal.aborted) {
+          setRows(
+            (current) =>
+              current?.map((item) => (item.notificationId === id ? updated : item)) ?? null,
+          )
+          window.dispatchEvent(new Event("surprising-notifications-updated"))
+        }
+      } else {
+        await markAllNotificationsRead(signal)
+        if (!signal.aborted) {
+          const readAt = new Date().toISOString()
+          setRows(
+            (current) => current?.map((item) => (item.readAt ? item : { ...item, readAt })) ?? null,
+          )
+          window.dispatchEvent(new Event("surprising-notifications-updated"))
+        }
       }
     } catch (reason) {
       if (!signal.aborted) setActionError(readError(reason))
@@ -84,20 +124,49 @@ function AccountNotifications() {
       if (!signal.aborted) setBusy("")
     }
   }
+
   const markOnNavigate = (id: string) => {
     if (pendingNavigationReads.current.has(id)) return
     pendingNavigationReads.current.add(id)
+    const optimisticReadAt = new Date().toISOString()
+    setRows(
+      (current) =>
+        current?.map((item) =>
+          item.notificationId === id && !item.readAt ? { ...item, readAt: optimisticReadAt } : item,
+        ) ?? null,
+    )
     void markNotificationReadBeforeNavigation(id, {
       onCompletedWhileMounted: () => {
-        if (!lifetime.current?.signal.aborted) setReload((value) => value + 1)
+        if (!lifetime.current?.signal.aborted) {
+          setRows(
+            (current) =>
+              current?.map((item) =>
+                item.notificationId === id && !item.readAt
+                  ? { ...item, readAt: optimisticReadAt }
+                  : item,
+              ) ?? null,
+          )
+        }
       },
     }).finally(() => {
       pendingNavigationReads.current.delete(id)
     })
   }
+
   return (
     <div className="container section notifications-page">
-      <div className="history-toolbar content-toolbar">
+      <div className="page-heading notifications-header">
+        <div>
+          <span className="eyebrow">AETERN · {t("Notifications")}</span>
+          <div className="notifications-title-row">
+            <h1>{t("Notifications")}</h1>
+            {unreadCount > 0 ? (
+              <span className="notifications-unread-badge" role="status">
+                {unreadCount} {t("Unread")}
+              </span>
+            ) : null}
+          </div>
+        </div>
         <Button
           tone="outline"
           disabled={loading || !unreadCount || Boolean(busy)}
@@ -108,17 +177,48 @@ function AccountNotifications() {
           {t("Mark all read")}
         </Button>
       </div>
-      {notice ? (
-        <p className="content-notice" role="status">
-          {notice}
-        </p>
-      ) : null}
+
       {actionError ? (
         <p className="inline-error content-notice" role="alert">
           {actionError}
         </p>
       ) : null}
+
       <Panel>
+        {!loading && !error && rows && rows.length > 0 ? (
+          <div className="notifications-controls">
+            <fieldset className="announcement-filter-pills" aria-label={t("Notifications")}>
+              <button
+                type="button"
+                className={`announcement-pill ${categoryFilter === "ALL" ? "active" : ""}`}
+                aria-pressed={categoryFilter === "ALL"}
+                onClick={() => setCategoryFilter("ALL")}
+              >
+                {t("All")}
+              </button>
+              {availableCategories.map((cat) => (
+                <button
+                  key={cat}
+                  type="button"
+                  className={`announcement-pill ${categoryFilter === cat ? "active" : ""}`}
+                  aria-pressed={categoryFilter === cat}
+                  onClick={() => setCategoryFilter(cat)}
+                >
+                  {t(categoryLabel(cat))}
+                </button>
+              ))}
+            </fieldset>
+            <button
+              type="button"
+              className={`announcement-pill ${unreadOnly ? "active" : ""}`}
+              aria-pressed={unreadOnly}
+              onClick={() => setUnreadOnly((value) => !value)}
+            >
+              {unreadOnly ? t("Show all") : t("Unread only")}
+            </button>
+          </div>
+        ) : null}
+
         {loading ? (
           <div role="status" aria-busy="true">
             <StateView kind="loading" message="Loading notifications" />
@@ -128,54 +228,80 @@ function AccountNotifications() {
           <StateView kind="error" message={error} retry={() => setReload((value) => value + 1)} />
         ) : !rows?.length ? (
           <StateView kind="empty" message="No notifications yet." />
+        ) : visibleRows.length === 0 ? (
+          <StateView kind="empty" message="No notifications yet." />
         ) : (
           <>
             <div className="notification-list">
-              {rows.map((row) => (
-                <article
-                  key={row.notificationId}
-                  className={`notification-item ${row.readAt ? "notification-read" : "notification-unread"}`}
-                >
-                  <div className="notification-content">
-                    <span className="eyebrow">{t(categoryLabel(row.category))}</span>
-                    <h2>{row.title}</h2>
-                    <p>{row.body}</p>
-                    <small className="muted">
-                      <time dateTime={row.createdAt}>
-                        {new Date(row.createdAt).toLocaleString()}
-                      </time>
-                    </small>
-                    {row.route ? (
-                      <div className="notification-action">
-                        <a
-                          href={resolveNotificationUrl(row.route, row.routeParams)}
-                          className="button button-outline button-sm"
-                          onClick={() => {
-                            if (!row.readAt) markOnNavigate(row.notificationId)
-                          }}
-                        >
-                          {t("View details")} &rarr;
-                        </a>
-                      </div>
-                    ) : null}
-                  </div>
-                  {row.readAt ? (
-                    <span className="notification-read-label">
-                      <Check size={15} aria-hidden="true" />
-                      {t("Read")}
-                    </span>
-                  ) : (
-                    <Button
-                      tone="outline"
-                      loading={busy === row.notificationId}
-                      disabled={Boolean(busy)}
-                      onClick={() => void mark(row.notificationId)}
+              {visibleRows.map((row) => {
+                const routeLabel = row.route ? resolveNotificationRouteLabel(row.route) : null
+                const routeUrl = row.route ? resolveNotificationUrl(row.route, row.routeParams) : ""
+                const isUnread = !row.readAt
+                const isMarking = busy === row.notificationId
+                return (
+                  <article
+                    key={row.notificationId}
+                    className={`notification-card ${isUnread ? "is-unread" : "is-read"}`}
+                  >
+                    <div
+                      className="notification-icon"
+                      data-category={row.category}
+                      aria-hidden="true"
                     >
-                      {t("Mark read")}
-                    </Button>
-                  )}
-                </article>
-              ))}
+                      <CategoryIcon category={row.category} />
+                    </div>
+                    <div className="notification-main">
+                      <div className="notification-header-row">
+                        <div className="notification-title-group">
+                          {isUnread ? (
+                            <span className="notification-dot" aria-hidden="true" />
+                          ) : null}
+                          <span className="notification-category-tag" data-category={row.category}>
+                            {t(categoryLabel(row.category))}
+                          </span>
+                          <h2>{row.title}</h2>
+                        </div>
+                        <time className="notification-time" dateTime={row.createdAt}>
+                          {new Date(row.createdAt).toLocaleString()}
+                        </time>
+                      </div>
+                      <p className="notification-body">{row.body}</p>
+                      <div className="notification-footer">
+                        <div className="notification-status">
+                          {isUnread ? (
+                            <button
+                              type="button"
+                              className="notification-mark-btn"
+                              disabled={Boolean(busy)}
+                              onClick={() => void mark(row.notificationId)}
+                            >
+                              <Check size={14} aria-hidden="true" />
+                              {isMarking ? t("Updating read status…") : t("Mark read")}
+                            </button>
+                          ) : (
+                            <span className="notification-read-label">
+                              <Check size={14} aria-hidden="true" />
+                              {t("Read")}
+                            </span>
+                          )}
+                        </div>
+                        {routeLabel && routeUrl ? (
+                          <a
+                            href={routeUrl}
+                            className="notification-route-link"
+                            onClick={() => {
+                              if (isUnread) markOnNavigate(row.notificationId)
+                            }}
+                          >
+                            {t(routeLabel)}
+                            <ArrowUpRight size={14} aria-hidden="true" />
+                          </a>
+                        ) : null}
+                      </div>
+                    </div>
+                  </article>
+                )
+              })}
             </div>
             {rows.length === 100 ? (
               <p className="muted content-limit-note">
@@ -188,6 +314,25 @@ function AccountNotifications() {
     </div>
   )
 }
+
+function CategoryIcon({ category }: { readonly category: string }) {
+  switch (category) {
+    case "SECURITY":
+      return <Shield size={18} />
+    case "RISK":
+      return <AlertTriangle size={18} />
+    case "TRADING":
+    case "TRADE":
+    case "MARKET":
+      return <TrendingUp size={18} />
+    case "FUNDING":
+    case "WALLET":
+      return <Wallet size={18} />
+    default:
+      return <Bell size={18} />
+  }
+}
+
 function categoryLabel(value: string) {
   return (
     (
@@ -206,6 +351,26 @@ function categoryLabel(value: string) {
     )[value] ?? value
   )
 }
+
+export function resolveNotificationRouteLabel(route: string): string | null {
+  const normalized = route.split("?")[0]?.replace(/\/+$/, "") || "/"
+  if (normalized === "/notifications") return null
+  if (
+    normalized === "/security" ||
+    normalized.startsWith("/security/") ||
+    normalized === "/account/security"
+  ) {
+    return "Security Center"
+  }
+  if (normalized === "/assets" || normalized.startsWith("/assets/")) return "Assets"
+  if (normalized === "/orders" || normalized.startsWith("/orders/")) return "Orders"
+  if (normalized === "/c2c" || normalized.startsWith("/c2c/")) return "C2C"
+  if (normalized === "/trade" || normalized.startsWith("/trade/")) return "Trade"
+  if (normalized === "/announcements") return "Announcements"
+  if (normalized === "/api") return "API"
+  return "Account"
+}
+
 function resolveNotificationUrl(route: string, rawParams?: unknown): string {
   if (!rawParams) return route
   let params: Record<string, string> = {}
@@ -226,11 +391,13 @@ function resolveNotificationUrl(route: string, rawParams?: unknown): string {
   const queryString = new URLSearchParams(params).toString()
   return queryString ? `${route}?${queryString}` : route
 }
+
 function readError(reason: unknown): string {
   return reason instanceof Error
     ? reason.message
     : t("Notification service unavailable. Please retry later.")
 }
+
 export function markNotificationReadBeforeNavigation(
   id: string,
   options?: {

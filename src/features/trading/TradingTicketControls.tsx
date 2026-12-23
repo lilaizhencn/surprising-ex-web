@@ -1,10 +1,13 @@
 import { ChevronDown, X } from "lucide-react"
 import { useEffect, useRef, useState } from "react"
+import { ApiError } from "../../api/client"
 import { loadLeverageSetting, updateLeverageSetting } from "../../api/endpoints"
 import { DropdownSelect } from "../../components/ui/DropdownSelect"
 import { t, tf } from "../../i18n"
 import type { ProductLine } from "../../types/domain"
 import "./TradingTicketControls.css"
+
+const WARMUP_RETRY_DELAYS_MS = [350, 900, 1800] as const
 
 export type LeverageSettings = Readonly<{
   leveragePpm: number
@@ -53,10 +56,12 @@ export function TradingTicketControls({
   }, [])
   useEffect(() => {
     let cancelled = false
+    let retryTimer: number | undefined
     setSetting(null)
     onChange(null)
     setMessage("")
-    if (userId)
+    const fetchSetting = (attempt: number) => {
+      if (!userId || cancelled) return
       void loadLeverageSetting(userId, instrumentId, productLine, mode)
         .then((row) => {
           if (cancelled) return
@@ -66,12 +71,22 @@ export function TradingTicketControls({
         })
         .catch((error: unknown) => {
           if (cancelled) return
+          const retryDelay = WARMUP_RETRY_DELAYS_MS[attempt]
+          if (error instanceof ApiError && error.status === 503 && retryDelay !== undefined) {
+            retryTimer = window.setTimeout(() => fetchSetting(attempt + 1), retryDelay)
+            return
+          }
+          // Avoid popping an alarming toast on passive page load; surface errors when user retries.
+          if (reload === 0) return
           const detail = error instanceof Error ? error.message : t("Settings unavailable")
           if (onNotice) onNotice(tf("{p0}: {p1}", { p0: t("Adjust leverage"), p1: detail }), true)
           else setMessage(detail)
         })
+    }
+    fetchSetting(0)
     return () => {
       cancelled = true
+      if (retryTimer !== undefined) window.clearTimeout(retryTimer)
     }
   }, [userId, instrumentId, productLine, mode, onChange, onNotice, reload])
   const save = async () => {
@@ -136,6 +151,7 @@ export function TradingTicketControls({
           onClick={() => {
             setDraft(setting ? String(setting.leveragePpm / 1_000_000) : "20")
             setMessage("")
+            if (userId && !setting) setReload((value) => value + 1)
             dialog.current?.showModal()
           }}
         >
