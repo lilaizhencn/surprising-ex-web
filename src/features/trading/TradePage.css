@@ -1439,16 +1439,16 @@
     flex: 0 0 auto;
   }
   .trade-main .price-chart {
-    flex: 1 1 460px;
-    height: auto;
+    flex: 0 0 auto;
+    height: clamp(440px, 52dvh, 600px);
     min-height: 440px;
   }
   .trade-account-shell {
     display: flex;
-    flex: 0 0 auto;
-    height: clamp(280px, 38dvh, 420px);
+    flex: 1 1 auto;
+    min-height: clamp(280px, 38dvh, 420px);
+    height: auto;
     flex-direction: column;
-    min-height: 0;
     overflow: hidden;
   }
   .trade-account-tabs {
