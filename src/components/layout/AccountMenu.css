@@ -1,5 +1,6 @@
 .nav-account-wrap {
   position: relative;
+  flex-shrink: 0;
 }
 .nav-account {
   display: inline-grid;
@@ -12,11 +13,25 @@
   color: var(--color-ink-muted);
   cursor: pointer;
 }
-.nav-account-named {
+.nav-account.nav-account-named {
+  display: inline-flex;
+  align-items: center;
   width: auto;
-  grid-auto-flow: column;
+  min-width: 36px;
+  max-width: 180px;
   gap: var(--space-2);
   padding: 0 var(--space-2);
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+.nav-display-name {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: var(--font-body-small, 13px);
+  font-weight: 500;
+  line-height: 1;
 }
 .nav-account:hover,
 .nav-account[aria-expanded="true"] {
