@@ -34,6 +34,7 @@ function AccountNotifications() {
   const [busy, setBusy] = useState("")
   const [reload, setReload] = useState(0)
   const writing = useRef(false)
+  const pendingNavigationReads = useRef(new Set<string>())
   const lifetime = useRef<AbortController | null>(null)
   useEffect(() => {
     const abort = new AbortController()
@@ -82,6 +83,17 @@ function AccountNotifications() {
       writing.current = false
       if (!signal.aborted) setBusy("")
     }
+  }
+  const markOnNavigate = (id: string) => {
+    if (pendingNavigationReads.current.has(id)) return
+    pendingNavigationReads.current.add(id)
+    void markNotificationReadBeforeNavigation(id, {
+      onCompletedWhileMounted: () => {
+        if (!lifetime.current?.signal.aborted) setReload((value) => value + 1)
+      },
+    }).finally(() => {
+      pendingNavigationReads.current.delete(id)
+    })
   }
   return (
     <div className="container section notifications-page">
@@ -139,7 +151,7 @@ function AccountNotifications() {
                           href={resolveNotificationUrl(row.route, row.routeParams)}
                           className="button button-outline button-sm"
                           onClick={() => {
-                            if (!row.readAt) void mark(row.notificationId)
+                            if (!row.readAt) markOnNavigate(row.notificationId)
                           }}
                         >
                           {t("View details")} &rarr;
@@ -218,4 +230,27 @@ function readError(reason: unknown): string {
   return reason instanceof Error
     ? reason.message
     : t("Notification service unavailable. Please retry later.")
+}
+export function markNotificationReadBeforeNavigation(
+  id: string,
+  options?: {
+    markRead?: (notificationId: string) => Promise<unknown>
+    onUpdated?: () => void
+    onCompletedWhileMounted?: () => void
+  },
+): Promise<void> {
+  const markRead =
+    options?.markRead ?? ((notificationId: string) => markNotificationRead(notificationId))
+  const onUpdated =
+    options?.onUpdated ??
+    (() => {
+      window.dispatchEvent(new Event("surprising-notifications-updated"))
+    })
+  return markRead(id).then(
+    () => {
+      onUpdated()
+      options?.onCompletedWhileMounted?.()
+    },
+    () => {},
+  )
 }
