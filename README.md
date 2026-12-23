@@ -42,7 +42,7 @@ bun run build
 
 ## Deploy
 
-[`wrangler.jsonc`](wrangler.jsonc) publishes `dist` as a Cloudflare Worker static site. Unknown paths fall back to the single-page app. Production API and WebSocket origins are the public values in [`.env.production`](.env.production): `https://ex-api.tokdou.com` and `wss://ex-api.tokdou.com/ws/v1`. The browser calls those origins directly. Response headers are in [`public/_headers`](public/_headers). Keep tokens and other secrets out of the repository.
+[`wrangler.jsonc`](wrangler.jsonc) publishes `dist` as a Cloudflare Worker static site. Browser navigations fall back to the single-page app. Missing module requests return an uncached 404. If the entry module fails before React starts, the page retries once per minute at most. Production API and WebSocket origins are the public values in [`.env.production`](.env.production): `https://ex-api.tokdou.com` and `wss://ex-api.tokdou.com/ws/v1`. The browser calls those origins directly. Response headers are in [`public/_headers`](public/_headers). Keep tokens and other secrets out of the repository.
 
 ## Documentation
 
