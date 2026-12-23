@@ -193,15 +193,13 @@ class Connection {
   }
   updateToken(token: string | null) {
     if (this.token === token) return
-    const previous = this.token
     this.token = token
-    this.authenticated = false
-    this.awaitingAuthentication = false
-    if (previous) {
-      // Retire the authenticated identity before logout, account change or token replacement.
-      if (this.socket) this.disconnect(this.socket)
-    } else if (this.socket?.readyState === WebSocket.OPEN && token) {
-      this.authenticate(this.socket)
+    // The gateway captures the HttpOnly cookie at handshake, even for a guest socket
+    // still connecting. A later authenticate frame cannot supply the new cookie.
+    // Leave suspended pages and an existing retry deadline alone.
+    if (this.socket) {
+      this.suspend()
+      this.resume()
     }
   }
   private authenticate(socket: WebSocket) {

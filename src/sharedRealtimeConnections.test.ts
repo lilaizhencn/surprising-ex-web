@@ -197,29 +197,52 @@ describe("shared page realtime transports", () => {
     expect(second).toHaveBeenCalledWith(privateEvent)
     expect(Socket.instances.filter((s) => s.readyState === 1)).toHaveLength(1)
   })
-  it("upgrades an anonymous socket once on login and removes private subscriptions on logout", () => {
-    const page = acquire(null)
-    page.update([trade])
-    const ws = socket()
-    ws.open()
-    const root = owners.get(endpoint)
-    if (!root) throw new Error("Expected application owner")
-    root.updateToken("login-token")
-    root.update([account])
-    expect(Socket.instances).toHaveLength(1)
-    expect(ws.sent.filter((c) => c["op"] === "authenticate")).toHaveLength(1)
-    expect(ws.sent.filter((c) => c["channel"] === "accountState")).toHaveLength(0)
-    ws.receive({ op: "authenticated", userId: "1" })
-    expect(ws.sent.at(-1)).toMatchObject({ op: "subscribe", channel: "accountState" })
-    root.updateToken(null)
-    expect(ws.readyState).toBe(3)
-    vi.advanceTimersByTime(1000)
-    socket(1).open()
-    expect(socket(1).sent).toEqual([
-      expect.objectContaining({ op: "subscribe", channel: "trades" }),
-    ])
-    expect(Socket.instances.filter((s) => s.readyState === 1)).toHaveLength(1)
-  })
+  it.each(["connecting", "open"])(
+    "replaces a %s anonymous socket on login before subscribing to balances",
+    (state) => {
+      const page = acquire(null)
+      page.update([trade])
+      const guest = socket()
+      if (state === "open") guest.open()
+      const root = owners.get(endpoint)
+      if (!root) throw new Error("Expected application owner")
+      root.updateToken("login-token")
+      root.updateToken("login-token")
+      const messages = vi.fn()
+      const ticket = acquire("login-token", messages)
+      ticket.update([account])
+      expect(guest.readyState).toBe(3)
+      expect(guest.sent.some((c) => c["op"] === "authenticate")).toBe(false)
+      expect(Socket.instances).toHaveLength(2)
+      const ws = socket(1)
+      ws.open()
+      expect(ws.sent.filter((c) => c["op"] === "authenticate")).toEqual([
+        { op: "authenticate", id: "auth" },
+      ])
+      expect(ws.sent.some((c) => c["channel"] === "accountState")).toBe(false)
+      ws.receive({ op: "authenticated", userId: "1" })
+      expect(ws.sent.at(-1)).toMatchObject({ op: "subscribe", channel: "accountState" })
+      const snapshot = {
+        op: "snapshot",
+        userId: "1",
+        productLine: account.productLine,
+        data: { account: { balances: [{ asset: "USDT", availableUnits: "12345600000" }] } },
+      }
+      messages.mockClear()
+      guest.receive(snapshot)
+      expect(messages).not.toHaveBeenCalled()
+      ws.receive(snapshot)
+      expect(messages).toHaveBeenCalledWith(snapshot)
+      root.updateToken(null)
+      expect(ws.readyState).toBe(3)
+      vi.advanceTimersByTime(1000)
+      socket(2).open()
+      expect(socket(2).sent).toEqual([
+        expect.objectContaining({ op: "subscribe", channel: "trades" }),
+      ])
+      expect(Socket.instances.filter((s) => s.readyState === 1)).toHaveLength(1)
+    },
+  )
   it("retains the shared baseline and auth flow through reconnect", () => {
     const aState = vi.fn(),
       bState = vi.fn()
