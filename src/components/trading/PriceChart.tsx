@@ -248,7 +248,7 @@ export function PriceChart({
         borderColor: initial.border,
         timeVisible: true,
         secondsVisible: false,
-        barSpacing: 10,
+        barSpacing: 16,
         shiftVisibleRangeOnNewBar: true,
       },
     })
@@ -417,7 +417,7 @@ export function PriceChart({
     }
     if (bars.length > 0 && (lastPeriod.current !== period || !previous)) {
       price.priceScale().applyOptions({ autoScale: true })
-      chart.timeScale().applyOptions({ barSpacing: 10, rightOffset: 2 })
+      chart.timeScale().applyOptions({ barSpacing: 16, rightOffset: 2 })
       chart.timeScale().scrollToPosition(2, false)
       lastPeriod.current = period
     }
