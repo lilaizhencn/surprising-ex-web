@@ -23,6 +23,18 @@ describe("application navigation ownership", () => {
     ])
       expect(isApplicationLink(new URL(path, current), current)).toBe(false)
   })
+  it("passes the signup email in the registration history entry without putting it in the URL", () => {
+    const pushState = vi.fn()
+    vi.stubGlobal("window", {
+      location: current,
+      history: { pushState },
+      dispatchEvent: vi.fn(),
+      scrollTo: vi.fn(),
+    })
+    const state = { registrationEmail: "demo+tag@example.com" }
+    navigateInApplication("/auth/register", false, state)
+    expect(pushState).toHaveBeenCalledWith(state, "", "https://exchange.example/auth/register")
+  })
   it("preserves the memory session across login redirects and account actions when storage is denied", () => {
     const events = new EventTarget()
     let location = new URL("https://exchange.example/auth/login")

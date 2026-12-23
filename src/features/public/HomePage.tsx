@@ -102,12 +102,8 @@ export function HomePage() {
   const displayed = featured.map((market) => marketWithListPrice(market, listPrices))
 
   const handleRegisterWithEmail = () => {
-    const trimmed = emailInput.trim()
-    if (trimmed) {
-      navigateInApplication(`/auth/register?email=${encodeURIComponent(trimmed)}`)
-    } else {
-      navigateInApplication("/auth/register")
-    }
+    const email = emailInput.trim()
+    navigateInApplication("/auth/register", false, email ? { registrationEmail: email } : null)
   }
 
   return (

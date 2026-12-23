@@ -10,12 +10,12 @@ export function isApplicationLink(url: URL, current: URL): boolean {
   )
 }
 const navigationEvent = "surprising-ex.navigation"
-export function navigateInApplication(path: string, replace = false): void {
+export function navigateInApplication(path: string, replace = false, state: unknown = null): void {
   const url = new URL(path, window.location.href)
   if (!isApplicationLink(url, new URL(window.location.href)))
     throw new Error("Expected an application route")
-  if (replace) window.history.replaceState(null, "", url.href)
-  else window.history.pushState(null, "", url.href)
+  if (replace) window.history.replaceState(state, "", url.href)
+  else window.history.pushState(state, "", url.href)
   window.dispatchEvent(new Event(navigationEvent))
   window.scrollTo(0, 0)
 }

@@ -171,14 +171,18 @@
   flex: 1;
   background: transparent;
   border: 0;
-  outline: 0;
-  color: var(--text-primary);
+  min-width: 0;
+  color: #f5f5fa;
   font-size: 15px;
   padding: 10px 0;
 }
 
+.okx-input-group input:focus-visible {
+  outline: none;
+}
+
 .okx-input-group input::placeholder {
-  color: #6c6c80;
+  color: #b8b8ca;
 }
 
 .okx-btn-primary {

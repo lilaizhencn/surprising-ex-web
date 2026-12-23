@@ -31,13 +31,21 @@ export function AuthPage({ mode }: { readonly mode: AuthMode }) {
   const [inviteCode, setInviteCode] = useState(invitationCode)
   const [invitePreview, setInvitePreview] = useState<AffiliateInvitation | null>(null)
   const [inviteError, setInviteError] = useState("")
-  const [identifier, setIdentifier] = useState(() =>
-    mode === "login" ? "testuser@aetern.exchange" : "",
-  )
+  const [email, setEmail] = useState(() => {
+    if (mode === "login") return "testuser@aetern.exchange"
+    if (mode !== "register") return ""
+    const initial: unknown =
+      window.history.state?.registrationEmail ??
+      new URLSearchParams(window.location.search).get("email")
+    return typeof initial === "string" ? initial.trim() : ""
+  })
+  const [phone, setPhone] = useState("")
   const [password, setPassword] = useState(() => (mode === "login" ? "Test@123456" : ""))
   const [code, setCode] = useState("")
   const [challenge, setChallenge] = useState<LoginChallenge | null>(null)
   const [contactMode, setContactMode] = useState<"email" | "phone">("email")
+  const identifier = contactMode === "phone" ? phone : email
+  const setIdentifier = contactMode === "phone" ? setPhone : setEmail
   const [showPassword, setShowPassword] = useState(false)
   const [message, setMessage] = useState("")
   const [loading, setLoading] = useState(false)

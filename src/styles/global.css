@@ -3286,12 +3286,23 @@ progress.loading-spinner:indeterminate {
   align-items: center;
   border: 1px solid var(--color-border);
   border-radius: var(--radius-sm);
-  padding-left: var(--space-3);
+  background: var(--color-surface);
 }
-.password-input input {
+.field .password-input input {
+  min-width: 0;
+  min-height: 42px;
   border: 0;
+  background: transparent;
+}
+.field .password-input input:focus-visible {
+  outline: none;
+}
+.password-input:has(input:focus-visible) {
+  outline: 2px solid var(--color-primary);
+  outline-offset: 2px;
 }
 .password-input button {
+  flex-shrink: 0;
   display: inline-grid;
   width: 44px;
   height: 42px;
