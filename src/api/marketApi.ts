@@ -1,6 +1,7 @@
 import { z } from "zod"
 import type { ProductLine } from "../types/domain"
-import { request } from "./client"
+import { request, requestBlob } from "./client"
+import { decodeSmdbCandles, decodeSmdbRecentTrades, isSmdbBuffer } from "./smdbCodec"
 import type { ApiCandle, ApiFundingPayment, ApiFundingRate, ApiMarket } from "./types"
 import {
   AssetScalesSchema,
@@ -161,12 +162,15 @@ export async function loadCandles(
   const range = candleRange(period, endTime, 120)
   query.set("startTime", range.startTime)
   query.set("endTime", range.endTime)
-  const response = await request(
-    `/api/v1/candlestick/candles?${query.toString()}`,
-    CandleListSchema,
-    { ...(productLine ? { productLine } : {}), ...(signal ? { signal } : {}), retry: 0 },
-  )
-  return response.candles ?? response.items ?? []
+  const blob = await requestBlob(`/api/v1/candlestick/candles?${query.toString()}`, {
+    ...(productLine ? { productLine } : {}),
+    ...(signal ? { signal } : {}),
+    retry: 0,
+  })
+  const buffer = await blob.arrayBuffer()
+  if (isSmdbBuffer(buffer)) return decodeSmdbCandles(buffer)
+  const parsed = CandleListSchema.parse(JSON.parse(new TextDecoder().decode(buffer)))
+  return parsed.candles ?? parsed.items ?? []
 }
 
 const DaySummarySchema = z.object({
@@ -212,12 +216,15 @@ export async function loadDayWindow(
     startTime: new Date(start).toISOString(),
     endTime: new Date(now).toISOString(),
   })
-  const response = await request(
-    `/api/v1/candlestick/candles?${query.toString()}`,
-    CandleListSchema,
-    { productLine, retry: 0, ...(signal ? { signal } : {}) },
-  )
-  return response.candles ?? response.items ?? []
+  const blob = await requestBlob(`/api/v1/candlestick/candles?${query.toString()}`, {
+    productLine,
+    retry: 0,
+    ...(signal ? { signal } : {}),
+  })
+  const buffer = await blob.arrayBuffer()
+  if (isSmdbBuffer(buffer)) return decodeSmdbCandles(buffer)
+  const parsed = CandleListSchema.parse(JSON.parse(new TextDecoder().decode(buffer)))
+  return parsed.candles ?? parsed.items ?? []
 }
 
 export async function loadRecentTrades(
@@ -227,12 +234,16 @@ export async function loadRecentTrades(
   signal?: AbortSignal,
 ) {
   const query = new URLSearchParams({ instrumentId, limit: String(limit) })
-  const response = await request(
-    `/api/v1/candlestick/trades/recent?${query.toString()}`,
-    z.object({ trades: z.array(GenericObjectSchema) }),
-    { productLine, ...(signal ? { signal } : {}) },
-  )
-  return response.trades
+  const blob = await requestBlob(`/api/v1/candlestick/trades/recent?${query.toString()}`, {
+    productLine,
+    ...(signal ? { signal } : {}),
+  })
+  const buffer = await blob.arrayBuffer()
+  if (isSmdbBuffer(buffer)) return decodeSmdbRecentTrades(buffer)
+  const parsed = z
+    .object({ trades: z.array(GenericObjectSchema) })
+    .parse(JSON.parse(new TextDecoder().decode(buffer)))
+  return parsed.trades
 }
 
 export function candleRange(

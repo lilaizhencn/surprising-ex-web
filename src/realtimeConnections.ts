@@ -1,4 +1,5 @@
 import { ApiError, verifyStoredSession } from "./api/client"
+import { decodeSmdbWsEvent, isSmdbBuffer } from "./api/smdbCodec"
 import { t } from "./i18n"
 import {
   isC2cSubscription,
@@ -212,6 +213,7 @@ class Connection {
   private connect() {
     if (this.closed || this.suspended) return
     const socket = new WebSocket(this.url)
+    socket.binaryType = "arraybuffer"
     this.socket = socket
     this.lastReceivedAt = Date.now()
     this.lastPingAt = Date.now()
@@ -231,9 +233,16 @@ class Connection {
     socket.onmessage = (message) => {
       if (this.closed || this.socket !== socket) return
       try {
-        if (typeof message.data !== "string" || message.data.length > 32 * 1024 * 1024)
+        let event: WsEnvelope
+        if (message.data instanceof ArrayBuffer) {
+          if (message.data.byteLength > 32 * 1024 * 1024 || !isSmdbBuffer(message.data))
+            throw new Error("Invalid binary realtime message")
+          event = decodeSmdbWsEvent(message.data)
+        } else if (typeof message.data === "string" && message.data.length <= 32 * 1024 * 1024) {
+          event = parseRealtimeJson(message.data)
+        } else {
           throw new Error("Invalid realtime message type or size")
-        const event = parseRealtimeJson(message.data)
+        }
         this.lastReceivedAt = Date.now()
         if (["event", "snapshot", "pong"].includes(event.op ?? "")) this.attempt = 0
         if (event.op === "event" && event.channel === "depth" && event.productLine) {
