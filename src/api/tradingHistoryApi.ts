@@ -1,3 +1,4 @@
+import { z } from "zod"
 import { t } from "../i18n"
 import { currentAccountUserId, loadSession } from "../state/session"
 import type { ProductLine } from "../types/domain"
@@ -141,8 +142,8 @@ export async function createGridStrategy(
 }
 
 export async function loadGridStrategies(): Promise<readonly GridStrategyRecord[]> {
-  const res = await request("/api/v1/trading/grid/list", GenericObjectSchema)
-  return Array.isArray(res) ? (res as unknown as readonly GridStrategyRecord[]) : []
+  const res = await request("/api/v1/trading/grid/list", z.array(GenericObjectSchema))
+  return res as unknown as readonly GridStrategyRecord[]
 }
 
 export async function stopGridStrategy(strategyId: number | string): Promise<GridStrategyRecord> {
