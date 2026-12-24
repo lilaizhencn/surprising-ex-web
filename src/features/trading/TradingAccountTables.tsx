@@ -420,6 +420,41 @@ function TradingAccountTablesView(props: Props) {
                     ? "Close all positions for the current pair?"
                     : "Close all positions for this product line?",
                 ),
+                content: (
+                  <div className="close-all-summary">
+                    {positionRows.slice(0, 6).map((pos) => {
+                      const posInstrumentId = field(pos, "instrumentId")
+                      const posSide = field(pos, "positionSide")
+                      const posMode = field(pos, "marginMode")
+                      const posMarket = marketFor(posInstrumentId)
+                      const posLong = Number(pos["signedQuantitySteps"]) > 0
+                      return (
+                        <div
+                          key={`${posInstrumentId}:${posSide}:${posMode}`}
+                          className="close-all-item"
+                        >
+                          <div className="close-all-item-left">
+                            <span
+                              className={`position-side-pill ${posLong ? "is-long" : "is-short"}`}
+                            >
+                              {t(posLong ? "Long" : "Short")}
+                            </span>
+                            <b>{posMarket?.symbol ?? "-"}</b>
+                            <span className="position-mode-pill">
+                              {t(posMode === "ISOLATED" ? "Isolated" : "Cross")}
+                            </span>
+                          </div>
+                          <span className="close-all-item-qty">
+                            {quantity(pos["signedQuantitySteps"], posMarket, assetScales)}
+                          </span>
+                        </div>
+                      )
+                    })}
+                    {positionRows.length > 6 ? (
+                      <div className="close-all-more">+{positionRows.length - 6}</div>
+                    ) : null}
+                  </div>
+                ),
                 confirmLabel: t("Confirm"),
                 danger: true,
               }).then((ok) => {
@@ -660,6 +695,20 @@ function TradingAccountTablesView(props: Props) {
                     assetScales,
                   )
                   const realizedText = units(position["realizedPnlUnits"], settle, assetScales)
+                  const qtyDisplay = quantity(position["signedQuantitySteps"], m, assetScales)
+                  const entryDisplay = price(position["entryPriceTicks"], m, assetScales)
+                  const markDisplay =
+                    mark?.["markPrice"] == null
+                      ? price(mark?.["markPriceTicks"], m, assetScales)
+                      : formatPrice(
+                          Number(mark["markPrice"]),
+                          priceDecimalsForStep(
+                            Number(m?.priceTickUnits) / Number(assetScales[m?.quoteAsset ?? ""]),
+                            m?.pricePrecision,
+                          ),
+                        )
+                  const pnlDisplay =
+                    hasPnl && pnlValue > 0 && !pnlText.startsWith("+") ? `+${pnlText}` : pnlText
                   return (
                     <tr
                       key={`${instrumentId}:${side}:${mode}`}
@@ -687,32 +736,13 @@ function TradingAccountTablesView(props: Props) {
                           </div>
                         </div>
                       </td>
-                      <td className="position-qty-cell">
-                        {quantity(position["signedQuantitySteps"], m, assetScales)}
-                      </td>
-                      <td className="position-num-cell">
-                        {price(position["entryPriceTicks"], m, assetScales)}
-                      </td>
-                      <td className="position-num-cell">
-                        {mark?.["markPrice"] == null
-                          ? price(mark?.["markPriceTicks"], m, assetScales)
-                          : formatPrice(
-                              Number(mark["markPrice"]),
-                              priceDecimalsForStep(
-                                Number(m?.priceTickUnits) /
-                                  Number(assetScales[m?.quoteAsset ?? ""]),
-                                m?.pricePrecision,
-                              ),
-                            )}
-                      </td>
+                      <td className="position-qty-cell">{qtyDisplay}</td>
+                      <td className="position-num-cell">{entryDisplay}</td>
+                      <td className="position-num-cell">{markDisplay}</td>
                       <td
                         className={`position-pnl-cell ${hasPnl ? (pnlValue >= 0 ? "positive" : "negative") : ""}`}
                       >
-                        <span className="position-pnl-main">
-                          {hasPnl && pnlValue > 0 && !pnlText.startsWith("+")
-                            ? `+${pnlText}`
-                            : pnlText}
-                        </span>
+                        <span className="position-pnl-main">{pnlDisplay}</span>
                         <small>{realizedText}</small>
                       </td>
                       <td>
@@ -773,7 +803,75 @@ function TradingAccountTablesView(props: Props) {
                                 const key = `${instrumentId}:${side}:${mode}`
                                 void confirm({
                                   title: t("Close this position at market?"),
-                                  confirmLabel: t("Confirm"),
+                                  content: (
+                                    <div className="close-position-card">
+                                      <div className="close-position-header">
+                                        <span
+                                          className={`close-position-bar ${isLong ? "is-long" : "is-short"}`}
+                                          aria-hidden="true"
+                                        />
+                                        <div className="close-position-title">
+                                          <b>{m?.symbol ?? "-"}</b>
+                                          <span
+                                            className={`position-side-pill ${isLong ? "is-long" : "is-short"}`}
+                                          >
+                                            {t(isLong ? "Long" : "Short")}
+                                          </span>
+                                        </div>
+                                        <div className="position-badges">
+                                          <span className="position-mode-pill">
+                                            {t(mode === "ISOLATED" ? "Isolated" : "Cross")}
+                                          </span>
+                                          <span className="position-lev-pill">{leverageText}</span>
+                                        </div>
+                                      </div>
+                                      <dl className="close-position-grid">
+                                        <div className="close-position-metric">
+                                          <dt>{t("Quantity")}</dt>
+                                          <dd>{qtyDisplay}</dd>
+                                        </div>
+                                        <div className="close-position-metric">
+                                          <dt>{t("Unrealized PnL")}</dt>
+                                          <dd
+                                            className={
+                                              hasPnl
+                                                ? pnlValue >= 0
+                                                  ? "positive"
+                                                  : "negative"
+                                                : undefined
+                                            }
+                                          >
+                                            {pnlDisplay}
+                                          </dd>
+                                        </div>
+                                        <div className="close-position-metric">
+                                          <dt>{t("Entry price")}</dt>
+                                          <dd>{entryDisplay}</dd>
+                                        </div>
+                                        <div className="close-position-metric">
+                                          <dt>{t("Mark price")}</dt>
+                                          <dd>{markDisplay}</dd>
+                                        </div>
+                                        <div className="close-position-metric">
+                                          <dt>{t("Liquidation price")}</dt>
+                                          <dd
+                                            className={
+                                              hasLiqPrice
+                                                ? "position-liq-cell"
+                                                : "position-muted-cell"
+                                            }
+                                          >
+                                            {hasLiqPrice ? liqDisplay : "-"}
+                                          </dd>
+                                        </div>
+                                        <div className="close-position-metric">
+                                          <dt>{t("Position margin")}</dt>
+                                          <dd>{positionMargin}</dd>
+                                        </div>
+                                      </dl>
+                                    </div>
+                                  ),
+                                  confirmLabel: t("Close position"),
                                   danger: true,
                                 }).then((ok) => {
                                   if (!ok) return

@@ -1,4 +1,4 @@
-import { useCallback, useRef, useState } from "react"
+import { type ReactNode, useCallback, useRef, useState } from "react"
 import { t } from "../../i18n"
 import { Button } from "./Primitives"
 import { StandardDialog } from "./StandardDialog"
@@ -6,6 +6,7 @@ import { StandardDialog } from "./StandardDialog"
 export type ConfirmOptions = Readonly<{
   title: string
   description?: string
+  content?: ReactNode
   confirmLabel?: string
   cancelLabel?: string
   danger?: boolean
@@ -19,6 +20,7 @@ export function ConfirmDialog({
   open,
   title,
   description,
+  content,
   confirmLabel,
   cancelLabel,
   danger = false,
@@ -33,6 +35,7 @@ export function ConfirmDialog({
   return (
     <StandardDialog title={title} onClose={onCancel} closeOnBackdrop>
       {description ? <p style={{ whiteSpace: "pre-line" }}>{description}</p> : null}
+      {content ?? null}
       <div className="security-dialog-actions">
         <Button tone="outline" onClick={onCancel}>
           {cancelLabel ?? t("Cancel")}
@@ -71,6 +74,7 @@ export function useConfirmDialog() {
       open={pending !== null}
       title={pending?.title ?? ""}
       {...(pending?.description ? { description: pending.description } : {})}
+      {...(pending?.content ? { content: pending.content } : {})}
       {...(pending?.confirmLabel ? { confirmLabel: pending.confirmLabel } : {})}
       {...(pending?.cancelLabel ? { cancelLabel: pending.cancelLabel } : {})}
       danger={Boolean(pending?.danger)}
