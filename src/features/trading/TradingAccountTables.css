@@ -211,8 +211,8 @@
 }
 
 .compact-trading-table th {
-  height: 34px;
-  padding: 0 12px;
+  height: 32px;
+  padding: 0 8px;
   font-size: 11px;
   font-weight: 500;
   letter-spacing: 0.02em;
@@ -224,8 +224,8 @@
 
 .compact-trading-table td {
   height: auto;
-  min-height: 46px;
-  padding: 10px 12px;
+  min-height: 44px;
+  padding: 8px 8px;
   vertical-align: middle;
   border-bottom: 1px solid
     color-mix(in oklab, var(--border-subtle, var(--color-border)) 65%, transparent);
@@ -251,12 +251,12 @@
 
 .position-symbol-cell {
   position: relative;
-  padding-inline-start: 14px;
+  padding-inline-start: 11px;
 }
 
 .position-side-bar {
   position: absolute;
-  inset-block: 8px;
+  inset-block: 7px;
   inset-inline-start: 0;
   inline-size: 3px;
   border-radius: 0 2px 2px 0;
@@ -276,21 +276,28 @@
   display: flex;
   flex-direction: column;
   align-items: flex-start;
-  gap: 3px;
+  gap: 4px;
+  white-space: nowrap;
+}
+
+.position-symbol-head {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
 }
 
 .position-symbol-content b {
-  font-size: 13px;
+  font-size: 12.5px;
   letter-spacing: 0.01em;
 }
 
 .position-side-pill {
   display: inline-flex;
   align-items: center;
-  height: 18px;
-  padding: 0 6px;
+  height: 17px;
+  padding: 0 5px;
   border-radius: 4px;
-  font-size: 10.5px;
+  font-size: 10px;
   font-weight: 600;
   letter-spacing: 0.02em;
 }
@@ -316,10 +323,10 @@
 .position-lev-pill {
   display: inline-flex;
   align-items: center;
-  height: 20px;
-  padding: 0 6px;
+  height: 17px;
+  padding: 0 5px;
   border-radius: 4px;
-  font-size: 11px;
+  font-size: 10px;
   font-weight: 500;
 }
 
@@ -386,9 +393,9 @@
   position: sticky;
   right: 0;
   z-index: 2;
-  min-width: 78px;
+  min-width: 68px;
   width: auto;
-  padding: 8px 12px;
+  padding: 6px 8px;
   text-align: right;
   background: var(--bg-elevated-1, var(--color-surface, #131622));
   box-shadow: -1px 0 0 var(--border-subtle, var(--color-border));
@@ -420,10 +427,10 @@
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  min-width: 58px;
-  height: 28px;
-  min-height: 28px;
-  padding: 0 12px;
+  min-width: 52px;
+  height: 26px;
+  min-height: 26px;
+  padding: 0 10px;
   font-size: 11.5px;
   font-weight: 600;
   letter-spacing: 0.01em;

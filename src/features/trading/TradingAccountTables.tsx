@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react"
+import { useEffect, useRef, useState, type WheelEvent } from "react"
 import "./TradingAccountTables.css"
 import { cancelOpenOrders, cancelOrder, closePosition, loadPositionRisk } from "../../api/endpoints"
 import type { ApiOrder, ApiTriggerOrder } from "../../api/types"
@@ -231,6 +231,17 @@ export function estimateLiquidationPriceTicks(
     ? (notionalAtEntry - margin) / (absQ * mult * (1 - mmr))
     : (notionalAtEntry + margin) / (absQ * mult * (1 + mmr))
   return Number.isFinite(liq) && liq > 0 ? String(Math.max(1, Math.round(liq))) : null
+}
+
+function handleHorizontalWheel(event: WheelEvent<HTMLElement>) {
+  const el = event.currentTarget
+  if (el.scrollWidth <= el.clientWidth) return
+  if (Math.abs(event.deltaY) <= Math.abs(event.deltaX)) return
+  const canScrollY = el.scrollHeight > el.clientHeight
+  const atTop = el.scrollTop <= 0 && event.deltaY < 0
+  const atBottom = el.scrollTop + el.clientHeight >= el.scrollHeight - 1 && event.deltaY > 0
+  if (canScrollY && !atTop && !atBottom) return
+  el.scrollLeft += event.deltaY
 }
 
 function mergeOrders(history: readonly Row[], updates: readonly Row[]) {
@@ -519,13 +530,16 @@ function TradingAccountTablesView(props: Props) {
         positionRows.length === 0 ? (
           <p className="account-table-empty">{t("No open positions.")}</p>
         ) : (
-          <section className="table-wrap account-table-scroll" aria-label={t("Positions")}>
+          <section
+            className="table-wrap account-table-scroll"
+            aria-label={t("Positions")}
+            onWheel={handleHorizontalWheel}
+          >
             <table className="data-table compact-trading-table positions-trading-table">
               <thead>
                 <tr>
                   {[
                     "Symbol / Side",
-                    "Margin / Leverage",
                     "Quantity",
                     "Entry price",
                     "Mark price",
@@ -657,18 +671,20 @@ function TradingAccountTablesView(props: Props) {
                           aria-hidden="true"
                         />
                         <div className="position-symbol-content">
-                          <b>{m?.symbol ?? "-"}</b>
-                          <span className={`position-side-pill ${isLong ? "is-long" : "is-short"}`}>
-                            {t(isLong ? "Long" : "Short")}
-                          </span>
-                        </div>
-                      </td>
-                      <td>
-                        <div className="position-badges">
-                          <span className="position-mode-pill">
-                            {t(mode === "ISOLATED" ? "Isolated" : "Cross")}
-                          </span>
-                          <span className="position-lev-pill">{leverageText}</span>
+                          <div className="position-symbol-head">
+                            <b>{m?.symbol ?? "-"}</b>
+                            <span
+                              className={`position-side-pill ${isLong ? "is-long" : "is-short"}`}
+                            >
+                              {t(isLong ? "Long" : "Short")}
+                            </span>
+                          </div>
+                          <div className="position-badges">
+                            <span className="position-mode-pill">
+                              {t(mode === "ISOLATED" ? "Isolated" : "Cross")}
+                            </span>
+                            <span className="position-lev-pill">{leverageText}</span>
+                          </div>
                         </div>
                       </td>
                       <td className="position-qty-cell">
@@ -814,7 +830,7 @@ function TradingAccountTablesView(props: Props) {
       ) : orderTableRows.length === 0 ? (
         <p className="account-table-empty">{t("No orders.")}</p>
       ) : (
-        <div className="table-wrap">
+        <div className="table-wrap account-table-scroll" onWheel={handleHorizontalWheel}>
           <table
             className={`data-table compact-trading-table${productLine === "SPOT" ? " spot-trading-table" : ""}`}
           >
