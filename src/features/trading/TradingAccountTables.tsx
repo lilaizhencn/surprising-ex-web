@@ -171,6 +171,68 @@ function valueAtLimit(row: Row, market: Market | undefined, scales: Props["asset
     return "—"
   }
 }
+export function estimateLiquidationPriceTicks(
+  position: Row,
+  market: Market | undefined,
+  account: PrivateView | undefined,
+  scales: Props["assetScales"],
+  leveragePpm?: number,
+): string | null {
+  if (!market || market.productLine === "SPOT" || market.productLine === "OPTION") return null
+  const q = Number(position["signedQuantitySteps"])
+  const entry = Number(position["entryPriceTicks"])
+  const mult = Number(market.notionalMultiplierUnits)
+  if (!Number.isFinite(q) || q === 0 || !Number.isFinite(entry) || entry <= 0) return null
+  if (!Number.isFinite(mult) || mult <= 0) return null
+
+  const absQ = Math.abs(q)
+  const isLong = q > 0
+  const mode = field(position, "marginMode") || "CROSS"
+  const settle = field(position, "marginAsset") || market.settleAsset || market.quoteAsset
+  const rawMmr = market.maintenanceMarginRatePpm
+  const mmr = rawMmr != null && rawMmr >= 0 && rawMmr < 500000 ? rawMmr / 1_000_000 : 0.005
+
+  let posMargin = Number(position["positionMarginUnits"])
+  const isInverse = market.productLine.includes("INVERSE")
+
+  if (isInverse) {
+    const scale = Number(scales[settle ?? ""])
+    const tick = Number(market.priceTickUnits)
+    if (!Number.isFinite(scale) || scale <= 0 || !Number.isFinite(tick) || tick <= 0) return null
+    const valueFactor = (absQ * mult * scale) / tick
+    if (!Number.isFinite(posMargin) || posMargin <= 0) {
+      if (!leveragePpm || leveragePpm <= 0) return null
+      posMargin = valueFactor / entry / (leveragePpm / 1_000_000)
+    }
+    let margin = posMargin
+    if (mode === "CROSS" && settle && account) {
+      const bal = account.rows("balance").find((row) => field(row, "asset") === settle)
+      const avail = Number(bal?.["availableUnits"])
+      if (Number.isFinite(avail) && avail > 0) margin += avail
+    }
+    const denom = isLong ? margin + valueFactor / entry : valueFactor / entry - margin
+    if (!Number.isFinite(denom) || denom <= 0) return null
+    const liq = (valueFactor * (isLong ? 1 + mmr : 1 - mmr)) / denom
+    return Number.isFinite(liq) && liq > 0 ? String(Math.max(1, Math.round(liq))) : null
+  }
+
+  const notionalAtEntry = absQ * entry * mult
+  if (!Number.isFinite(posMargin) || posMargin <= 0) {
+    if (!leveragePpm || leveragePpm <= 0) return null
+    posMargin = notionalAtEntry / (leveragePpm / 1_000_000)
+  }
+  let margin = posMargin
+  if (mode === "CROSS" && settle && account) {
+    const bal = account.rows("balance").find((row) => field(row, "asset") === settle)
+    const avail = Number(bal?.["availableUnits"])
+    if (Number.isFinite(avail) && avail > 0) margin += avail
+  }
+  const liq = isLong
+    ? (notionalAtEntry - margin) / (absQ * mult * (1 - mmr))
+    : (notionalAtEntry + margin) / (absQ * mult * (1 + mmr))
+  return Number.isFinite(liq) && liq > 0 ? String(Math.max(1, Math.round(liq))) : null
+}
+
 function mergeOrders(history: readonly Row[], updates: readonly Row[]) {
   const byId = new Map(history.map((row) => [field(row, "orderId"), row]))
   for (const row of updates) {
@@ -296,24 +358,28 @@ function TradingAccountTablesView(props: Props) {
   return (
     <section className="trade-account-tables">
       <div className="account-table-toolbar">
-        <div role="tablist" aria-label={t("Trading account")}>
+        <div role="tablist" aria-label={t("Trading account")} className="account-tablist">
           {(
             [
               ...(productLine === "SPOT"
                 ? []
-                : ([["positions", `${t("Positions")} (${positionRows.length})`]] as const)),
-              ["orders", `${t("Open orders")} (${orderRows.length})`],
-              ["history", t("Recent order updates")],
+                : ([["positions", t("Positions"), positionRows.length]] as const)),
+              ["orders", t("Open orders"), orderRows.length],
+              ["history", t("Recent order updates"), null],
             ] as const
-          ).map(([value, label]) => (
+          ).map(([value, label, count]) => (
             <button
               key={value}
               type="button"
               role="tab"
               aria-selected={tab === value}
+              className="account-tab"
               onClick={() => setTab(value)}
             >
-              {label}
+              <span className="account-tab-label">{label}</span>
+              {count !== null ? (
+                <span className={`account-tab-count${count > 0 ? " has-items" : ""}`}>{count}</span>
+              ) : null}
             </button>
           ))}
         </div>
@@ -453,8 +519,8 @@ function TradingAccountTablesView(props: Props) {
         positionRows.length === 0 ? (
           <p className="account-table-empty">{t("No open positions.")}</p>
         ) : (
-          <div className="table-wrap">
-            <table className="data-table compact-trading-table">
+          <section className="table-wrap account-table-scroll" aria-label={t("Positions")}>
+            <table className="data-table compact-trading-table positions-trading-table">
               <thead>
                 <tr>
                   {[
@@ -491,17 +557,31 @@ function TradingAccountTablesView(props: Props) {
                         .rows("risk")
                         .find(
                           (row) =>
-                            row["instrumentId"] === instrumentId && row["positionSide"] === side,
+                            field(row, "instrumentId") === instrumentId &&
+                            field(row, "positionSide") === side,
                         )
                     : undefined
                   const queriedRisk = riskSnapshots.find(
-                    (row) => row["instrumentId"] === instrumentId && row["positionSide"] === side,
+                    (row) =>
+                      field(row, "instrumentId") === instrumentId &&
+                      field(row, "positionSide") === side,
                   )
                   const leverage = account
                     ?.rows("leverage")
                     .find(
-                      (row) => row["instrumentId"] === instrumentId && row["marginMode"] === mode,
+                      (row) =>
+                        field(row, "instrumentId") === instrumentId &&
+                        field(row, "marginMode") === mode,
                     )
+                  const leveragePpm = leverage
+                    ? Number(leverage["leveragePpm"])
+                    : m?.instrumentId === props.market?.instrumentId && props.leverageSetting
+                      ? props.leverageSetting.leveragePpm
+                      : undefined
+                  const leverageText =
+                    leveragePpm && Number.isFinite(leveragePpm)
+                      ? `${leveragePpm / 1_000_000}×`
+                      : "-"
                   const mark = events.find(
                     (event) =>
                       event.channel === "mark" &&
@@ -538,31 +618,66 @@ function TradingAccountTablesView(props: Props) {
                     assetScales,
                   )
                   const isLong = Number(position["signedQuantitySteps"]) > 0
+                  const rawLiqTicks =
+                    queriedRisk?.["liquidationPriceTicks"] ??
+                    risk?.["liquidationPriceTicks"] ??
+                    position["liquidationPriceTicks"]
+                  const estimatedLiqTicks =
+                    rawLiqTicks == null
+                      ? estimateLiquidationPriceTicks(
+                          position,
+                          m,
+                          account,
+                          assetScales,
+                          leveragePpm,
+                        )
+                      : null
+                  const liqTicks = rawLiqTicks ?? estimatedLiqTicks
+                  const liqDisplay = liqTicks != null ? price(liqTicks, m, assetScales) : "-"
+                  const hasLiqPrice = liqDisplay !== "-" && liqDisplay !== "—"
                   const triggers = props.triggers.filter(
                     (row) => row.instrumentId === instrumentId && row.positionSide === side,
                   )
+                  const pnlValue = Number(livePnl ?? risk?.["unrealizedPnlUnits"])
+                  const hasPnl = Number.isFinite(pnlValue)
+                  const pnlText = units(
+                    livePnl?.toString() ?? risk?.["unrealizedPnlUnits"],
+                    settle,
+                    assetScales,
+                  )
+                  const realizedText = units(position["realizedPnlUnits"], settle, assetScales)
                   return (
-                    <tr key={`${instrumentId}:${side}:${mode}`}>
-                      <td>
-                        <b>{m?.symbol ?? "—"}</b>
-                        <small className={isLong ? "positive" : "negative"}>
-                          {t(isLong ? "Long" : "Short")}
-                        </small>
+                    <tr
+                      key={`${instrumentId}:${side}:${mode}`}
+                      className={isLong ? "position-row-long" : "position-row-short"}
+                    >
+                      <td className="position-symbol-cell">
+                        <span
+                          className={`position-side-bar ${isLong ? "is-long" : "is-short"}`}
+                          aria-hidden="true"
+                        />
+                        <div className="position-symbol-content">
+                          <b>{m?.symbol ?? "-"}</b>
+                          <span className={`position-side-pill ${isLong ? "is-long" : "is-short"}`}>
+                            {t(isLong ? "Long" : "Short")}
+                          </span>
+                        </div>
                       </td>
                       <td>
-                        {t(mode === "ISOLATED" ? "Isolated" : "Cross")}
-                        <small>
-                          {leverage
-                            ? `${Number(leverage["leveragePpm"]) / 1000000}×`
-                            : m?.instrumentId === props.market?.instrumentId &&
-                                props.leverageSetting
-                              ? `${props.leverageSetting.leveragePpm / 1000000}×`
-                              : "—"}
-                        </small>
+                        <div className="position-badges">
+                          <span className="position-mode-pill">
+                            {t(mode === "ISOLATED" ? "Isolated" : "Cross")}
+                          </span>
+                          <span className="position-lev-pill">{leverageText}</span>
+                        </div>
                       </td>
-                      <td>{quantity(position["signedQuantitySteps"], m, assetScales)}</td>
-                      <td>{price(position["entryPriceTicks"], m, assetScales)}</td>
-                      <td>
+                      <td className="position-qty-cell">
+                        {quantity(position["signedQuantitySteps"], m, assetScales)}
+                      </td>
+                      <td className="position-num-cell">
+                        {price(position["entryPriceTicks"], m, assetScales)}
+                      </td>
+                      <td className="position-num-cell">
                         {mark?.["markPrice"] == null
                           ? price(mark?.["markPriceTicks"], m, assetScales)
                           : formatPrice(
@@ -575,18 +690,14 @@ function TradingAccountTablesView(props: Props) {
                             )}
                       </td>
                       <td
-                        className={
-                          Number(livePnl ?? risk?.["unrealizedPnlUnits"]) >= 0
-                            ? "positive"
-                            : "negative"
-                        }
+                        className={`position-pnl-cell ${hasPnl ? (pnlValue >= 0 ? "positive" : "negative") : ""}`}
                       >
-                        {units(
-                          livePnl?.toString() ?? risk?.["unrealizedPnlUnits"],
-                          settle,
-                          assetScales,
-                        )}
-                        <small>{units(position["realizedPnlUnits"], settle, assetScales)}</small>
+                        <span className="position-pnl-main">
+                          {hasPnl && pnlValue > 0 && !pnlText.startsWith("+")
+                            ? `+${pnlText}`
+                            : pnlText}
+                        </span>
+                        <small>{realizedText}</small>
                       </td>
                       <td>
                         <span className="position-margin-amount" title={positionMargin}>
@@ -598,20 +709,38 @@ function TradingAccountTablesView(props: Props) {
                       </td>
                       <td>
                         {risk?.["marginRatioPpm"] == null
-                          ? "—"
+                          ? "-"
                           : `${Number(risk["marginRatioPpm"]) / 10000}%`}
                         <small>{field(risk, "status") || t("Risk data pending")}</small>
                       </td>
-                      <td>{price(queriedRisk?.["liquidationPriceTicks"], m, assetScales)}</td>
-                      <td>
-                        {triggers.length
-                          ? triggers
-                              .map(
-                                (row) =>
-                                  `${row.triggerType}: ${price(row.triggerPriceTicks, m, assetScales)}`,
-                              )
-                              .join(" / ")
-                          : t("Not set")}
+                      <td
+                        className={hasLiqPrice ? "position-liq-cell" : "position-muted-cell"}
+                        title={t("Liquidation price")}
+                      >
+                        {hasLiqPrice ? liqDisplay : "-"}
+                      </td>
+                      <td
+                        className={triggers.length ? "position-tpsl-cell" : "position-muted-cell"}
+                      >
+                        {triggers.length ? (
+                          <div className="position-tpsl-list">
+                            {triggers.map((row) => (
+                              <span
+                                key={`${row.triggerType}:${row.triggerPriceTicks}`}
+                                className={
+                                  row.triggerType === "TAKE_PROFIT"
+                                    ? "tpsl-tag is-tp"
+                                    : "tpsl-tag is-sl"
+                                }
+                              >
+                                {row.triggerType === "TAKE_PROFIT" ? "TP" : "SL"}{" "}
+                                {price(row.triggerPriceTicks, m, assetScales)}
+                              </span>
+                            ))}
+                          </div>
+                        ) : (
+                          "-"
+                        )}
                       </td>
                       <td className="trading-order-actions">
                         {loggedIn && userId != null ? (
@@ -669,7 +798,7 @@ function TradingAccountTablesView(props: Props) {
                               {t(
                                 closingKey === `${instrumentId}:${side}:${mode}`
                                   ? "Closing all…"
-                                  : "Close position",
+                                  : "Close",
                               )}
                             </button>
                           </div>
@@ -680,7 +809,7 @@ function TradingAccountTablesView(props: Props) {
                 })}
               </tbody>
             </table>
-          </div>
+          </section>
         )
       ) : orderTableRows.length === 0 ? (
         <p className="account-table-empty">{t("No orders.")}</p>
