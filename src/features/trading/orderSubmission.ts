@@ -339,7 +339,9 @@ export function prepareOrderSubmission(
         reduceOnly: productLine !== PRODUCT_LINES.spot && ticketAction === "CLOSE",
         postOnly: productLine === PRODUCT_LINES.spot && spotTimeInForce === "GTX",
         takeProfitPriceTicks:
-          ticket.bracketTakeProfitPrice && isPositiveDecimal(ticket.bracketTakeProfitPrice)
+          !(productLine !== PRODUCT_LINES.spot && ticketAction === "CLOSE") &&
+          ticket.bracketTakeProfitPrice &&
+          isPositiveDecimal(ticket.bracketTakeProfitPrice)
             ? decimalToStepUnits(
                 ticket.bracketTakeProfitPrice,
                 current.priceTickUnits ?? "",
@@ -347,7 +349,9 @@ export function prepareOrderSubmission(
               )
             : 0,
         stopLossPriceTicks:
-          ticket.bracketStopLossPrice && isPositiveDecimal(ticket.bracketStopLossPrice)
+          !(productLine !== PRODUCT_LINES.spot && ticketAction === "CLOSE") &&
+          ticket.bracketStopLossPrice &&
+          isPositiveDecimal(ticket.bracketStopLossPrice)
             ? decimalToStepUnits(
                 ticket.bracketStopLossPrice,
                 current.priceTickUnits ?? "",

@@ -1084,7 +1084,7 @@ export function TradingOrderTicket({
           <span>{closingTicket ? `${closePercentage}%` : "100%"}</span>
         </div>
       ) : null}
-      {orderType !== "STOP" ? (
+      {orderType !== "STOP" && !closingTicket ? (
         <div className="advanced-order-settings">
           <button
             type="button"
