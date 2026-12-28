@@ -107,6 +107,13 @@ export function loadPositionRisk(userId: string | number, productLine: ProductLi
   }).then((response) => response.positions)
 }
 
+export function loadPortfolioMargin(userId: string | number, productLine: ProductLine) {
+  const query = new URLSearchParams({ userId: String(userId) })
+  return request(`/api/v1/risk/portfolio-margin?${query.toString()}`, GenericObjectSchema, {
+    productLine,
+  })
+}
+
 export async function checkOrderSubmission(pending: PendingOrderCommand) {
   if (pending.clientTriggerOrderId || pending.cancelTriggerOrderId) {
     const query = new URLSearchParams({ userId: pending.userId })

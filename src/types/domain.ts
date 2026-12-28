@@ -84,4 +84,6 @@ export type ApiState<T> =
   | { readonly kind: "empty"; readonly retry: () => void }
 
 export type OrderSide = "BUY" | "SELL"
-export type OrderType = "LIMIT" | "MARKET" | "STOP"
+export type OrderType = "LIMIT" | "MARKET" | "STOP" | "MARKET_TO_LIMIT" | "PEGGED"
+export type TimeInForce = "GTC" | "IOC" | "FOK" | "GTX" | "GTD" | "DAY"
+export type PegPriceType = "PRIMARY" | "MIDPOINT" | "LAST_TRADE"

@@ -2,14 +2,14 @@ import type { AuthSession } from "../../api/types"
 import { Button } from "../../components/ui/Primitives"
 import { t } from "../../i18n"
 import type { PendingOrderCommand } from "../../state/pendingOrders"
-import { type Market, PRODUCT_LINES, type ProductLine } from "../../types/domain"
+import { type Market, type OrderType, PRODUCT_LINES, type ProductLine } from "../../types/domain"
 import { canSubmitTradingOrder, canSubmitTriggerOrder } from "./tradingAvailability"
 
 type Props = Readonly<{
   session: AuthSession | null
   productLine: ProductLine
   current: Market | null
-  orderType: "LIMIT" | "MARKET" | "STOP"
+  orderType: OrderType
   ticketAction: "OPEN" | "CLOSE"
   optionProduct: boolean
   closingTicket: boolean

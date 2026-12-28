@@ -28,6 +28,7 @@ import {
 } from "../../types/domain"
 import { marketQuantitySpec } from "./marketQuantity"
 import { OrderTicketSubmitSection } from "./OrderTicketSubmitSection"
+import { isInPreExpiryCloseOnlyWindow } from "./tradingAvailability"
 import {
   contractOpeningCapacity,
   deliveryFee,
@@ -1237,6 +1238,11 @@ export function TradingOrderTicket({
       {session && !accountReady && (
         <p role="status">
           {productDisabled ? t("This product account is not enabled.") : t("Account syncing")}
+        </p>
+      )}
+      {current && current.status === "TRADING" && isInPreExpiryCloseOnlyWindow(current) && (
+        <p role="status">
+          {t("This contract is within 10 minutes of expiry. Only reduce-only close orders are allowed.")}
         </p>
       )}
       {current && current.status !== "TRADING" && (

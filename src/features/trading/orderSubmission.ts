@@ -30,7 +30,9 @@ export interface OrderTicket {
   readonly price: string
   readonly useBbo: boolean
   readonly bboPriceMode: string
-  readonly spotTimeInForce: "GTC" | "IOC" | "FOK" | "GTX"
+  readonly spotTimeInForce: "GTC" | "IOC" | "FOK" | "GTX" | "GTD" | "DAY"
+  readonly expireTimeEpochMs?: number | undefined
+  readonly pegPriceType?: "PRIMARY" | "MIDPOINT" | "LAST_TRADE" | undefined
   readonly triggerPrice: string
   readonly triggerType: "STOP_LOSS" | "TAKE_PROFIT"
   readonly triggerPriceSource: "MARK" | "LAST" | "INDEX"
@@ -143,7 +145,9 @@ export function prepareOrderSubmission(
     )
   }
   const executionType = orderType === "STOP" ? triggerExecutionType : orderType
-  if (executionType !== "MARKET" && !useBbo && !isPositiveDecimal(price)) {
+  const marketLike =
+    executionType === "MARKET" || executionType === "MARKET_TO_LIMIT" || executionType === "PEGGED"
+  if (!marketLike && !useBbo && !isPositiveDecimal(price)) {
     throw new Error(t("Limit orders require a valid price."))
   }
   if (orderType === "STOP" && !isPositiveDecimal(triggerPrice)) {
@@ -207,7 +211,7 @@ export function prepareOrderSubmission(
       }
     }
     priceTicks =
-      executionType === "MARKET" || useBbo
+      marketLike || useBbo
         ? 0
         : decimalToStepUnits(price, current.priceTickUnits ?? "", quoteScale ?? "")
 
@@ -323,12 +327,18 @@ export function prepareOrderSubmission(
         side,
         orderType,
         ...(useBbo ? { bboPriceMode } : {}),
+        ...(orderType === "PEGGED" ? { pegPriceType: ticket.pegPriceType ?? "PRIMARY" } : {}),
+        ...(spotTimeInForce === "GTD" && ticket.expireTimeEpochMs
+          ? { expireTimeEpochMs: ticket.expireTimeEpochMs }
+          : {}),
         timeInForce:
           productLine === PRODUCT_LINES.spot
             ? spotTimeInForce
             : orderType === "MARKET"
               ? "IOC"
-              : "GTC",
+              : spotTimeInForce === "GTD" || spotTimeInForce === "DAY"
+                ? spotTimeInForce
+                : "GTC",
         priceTicks,
         quantitySteps,
         marginMode: orderSettings.marginMode,
