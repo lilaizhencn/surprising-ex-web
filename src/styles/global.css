@@ -2,6 +2,14 @@
 @import "./tokens.css";
 @import "./ui-primitives.css";
 
+:root {
+  --color-popover-bg: var(--bg-elevated-2);
+}
+:root[data-theme="light"],
+:root[data-theme="sand"] {
+  --color-popover-bg: var(--bg-elevated-1);
+}
+
 *,
 *::before,
 *::after {
@@ -616,7 +624,7 @@ button:disabled {
   padding: var(--space-2);
   border: 1px solid var(--color-border);
   border-radius: var(--radius-sm);
-  background: var(--color-surface);
+  background: var(--color-popover-bg);
   box-shadow: var(--shadow-popover);
 }
 .nav-item:hover .nav-menu,
@@ -666,7 +674,7 @@ button:disabled {
   padding: var(--space-2);
   border: 1px solid var(--color-border);
   border-radius: var(--radius-md);
-  background: var(--color-surface);
+  background: var(--color-popover-bg);
   box-shadow: var(--shadow-popover);
 }
 .nav-account-header {
@@ -1735,7 +1743,7 @@ button:disabled {
   padding: 24px;
   border: 1px solid var(--color-border);
   border-radius: var(--radius-md);
-  background: var(--color-surface);
+  background: var(--color-popover-bg);
   color: var(--color-ink);
   box-shadow: 0 24px 70px rgba(0, 0, 0, 0.2);
 }
@@ -2730,8 +2738,8 @@ progress.loading-spinner:indeterminate {
   padding: 4px;
   border: 1px solid var(--color-border);
   border-radius: 8px;
-  background: var(--color-surface);
-  box-shadow: 0 12px 32px rgb(0 0 0 / 18%);
+  background: var(--color-popover-bg);
+  box-shadow: 0 12px 32px rgb(0 0 0 / 28%);
   scrollbar-width: none;
 }
 .dropdown-select-menu::-webkit-scrollbar {
@@ -2751,7 +2759,7 @@ progress.loading-spinner:indeterminate {
 }
 .dropdown-select-menu [role="option"]:hover,
 .dropdown-select-menu [role="option"].active {
-  background: var(--color-surface-active);
+  background: var(--bg-elevated-3);
 }
 .dropdown-select-menu [role="option"][aria-selected="true"] {
   color: var(--color-primary);

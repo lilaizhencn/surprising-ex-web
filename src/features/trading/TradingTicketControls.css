@@ -1,9 +1,7 @@
 .leverage-dialog {
   width: min(92vw, 420px);
   padding: 24px;
-  background: var(--color-surface);
-  backdrop-filter: blur(20px);
-  -webkit-backdrop-filter: blur(20px);
+  background: var(--color-popover-bg);
   border: 1px solid var(--color-border);
   border-radius: var(--radius-md);
   box-shadow: var(--shadow-elevation-3);

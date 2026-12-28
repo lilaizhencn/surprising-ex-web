@@ -322,10 +322,9 @@
     transition-duration: var(--duration-base);
     transition-timing-function: var(--ease-standard);
     transition-behavior: allow-discrete;
-    background: var(--glass-3-bg);
-    backdrop-filter: blur(var(--glass-3-blur));
-    border: var(--hairline-width) solid var(--glass-3-border);
-    box-shadow: var(--shadow-elevation-3), var(--glass-3-highlight);
+    background: var(--color-popover-bg, var(--bg-elevated-2));
+    border: var(--hairline-width) solid var(--border-default);
+    box-shadow: var(--shadow-elevation-3);
     color: var(--text-primary);
     border-radius: var(--radius-md);
   }

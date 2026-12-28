@@ -22,15 +22,13 @@
   z-index: 9999;
   margin: 0;
   padding: 14px;
-  border: 1px solid rgba(255, 255, 255, 0.14);
+  border: 1px solid var(--border-default);
   border-radius: 14px;
-  background: rgba(15, 20, 32, 0.96);
-  backdrop-filter: blur(18px);
-  -webkit-backdrop-filter: blur(18px);
+  background: var(--color-popover-bg);
   width: fit-content;
   min-width: 0;
   max-width: calc(100vw - 16px);
-  box-shadow: 0 20px 50px rgba(0, 0, 0, 0.72);
+  box-shadow: var(--shadow-elevation-2);
 }
 .date-picker-navigation {
   display: grid;

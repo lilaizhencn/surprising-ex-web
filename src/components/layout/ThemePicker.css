@@ -4,7 +4,7 @@
   padding: 24px;
   overflow: auto;
   color: var(--color-ink);
-  background: var(--color-surface);
+  background: var(--color-popover-bg);
   border: 1px solid var(--color-border);
   border-radius: 20px;
   box-shadow: var(--shadow-popover);

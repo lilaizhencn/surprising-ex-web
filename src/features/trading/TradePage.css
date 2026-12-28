@@ -468,9 +468,9 @@
   color: var(--color-primary);
 }
 .ticket-contract-settings {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 8px;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
   align-items: center;
 }
 .ticket-contract-settings select,
@@ -478,32 +478,40 @@
 .ticket-contract-settings > select,
 .ticket-contract-settings > button,
 .ticket-contract-settings > .dropdown-select {
-  height: 36px;
-  min-height: 36px;
-  width: 100%;
-  padding: 0 10px;
-  font-size: 12px;
+  height: 30px;
+  min-height: 30px;
+  width: auto;
+  flex: 0 0 auto;
+  padding: 0 9px 0 11px;
+  font-size: 13px;
   font-weight: 600;
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
   color: var(--color-ink);
-  background: var(--color-surface-muted);
+  background: var(--bg-elevated-2);
   border: 1px solid var(--color-border);
-  border-radius: var(--radius-sm);
+  border-radius: var(--radius-xs);
   display: inline-flex;
   align-items: center;
   justify-content: center;
   text-align: center;
-  gap: 6px;
+  gap: 4px;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
   outline: none;
-  transition: all 180ms ease-out;
+  transition:
+    border-color var(--duration-fast) var(--ease-standard),
+    background-color var(--duration-fast) var(--ease-standard),
+    color var(--duration-fast) var(--ease-standard),
+    box-shadow var(--duration-fast) var(--ease-standard);
   cursor: pointer;
 }
 .ticket-contract-settings > button:hover:not(:disabled),
-.ticket-contract-settings > .dropdown-select:hover:not(:disabled) {
+.ticket-contract-settings > .dropdown-select:hover:not(:disabled),
+.ticket-contract-settings > .dropdown-select[aria-expanded="true"] {
   border-color: var(--color-primary);
-  background: color-mix(in oklab, var(--color-primary) 10%, transparent);
+  background: var(--bg-elevated-3);
   color: var(--color-primary);
   box-shadow: var(--glow-1);
 }
@@ -1023,8 +1031,8 @@
   overflow: hidden;
   border: 1px solid var(--color-border);
   border-radius: var(--radius-md);
-  background: var(--color-surface);
-  box-shadow: 0 16px 45px rgb(0 0 0 / 22%);
+  background: var(--color-popover-bg);
+  box-shadow: 0 16px 45px rgb(0 0 0 / 28%);
 }
 .trade-pair-popover .search-field {
   flex: 0 0 auto;
@@ -1355,8 +1363,8 @@
   padding: 14px;
   border: 1px solid var(--color-border);
   border-radius: var(--radius-md);
-  background: var(--color-surface);
-  box-shadow: 0 16px 45px rgb(0 0 0 / 22%);
+  background: var(--color-popover-bg);
+  box-shadow: 0 16px 45px rgb(0 0 0 / 28%);
   white-space: normal;
 }
 .trade-contract-popover dl {
