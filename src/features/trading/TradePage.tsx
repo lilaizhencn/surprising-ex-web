@@ -45,16 +45,11 @@ import { GridTradingPanel } from "./GridTradingPanel"
 import { IndexPriceDetails } from "./IndexPriceDetails"
 import { marketPriceFromRecord } from "./marketData"
 import { marketQuantitySpec } from "./marketQuantity"
-import { OptionMarketPanel } from "./OptionMarketPanel"
+import { OptionTradeWorkspace } from "./option/OptionTradeWorkspace"
 import { ReferencePrice } from "./ReferencePrice"
 import { TradeMarketPanel } from "./TradeMarketPanel"
 import "./TradePage.css"
-import {
-  DeliveryDetails,
-  OptionDetails,
-  TradePageErrorToast,
-  TradeToast,
-} from "./TradePageOverlays"
+import { DeliveryDetails, TradePageErrorToast, TradeToast } from "./TradePageOverlays"
 import { TradingAccountControls, type TradingOrderSettings } from "./TradingAccountControls"
 import { TradingAccountTables } from "./TradingAccountTables"
 import { TradingOrderTicket } from "./TradingOrderTicket"
@@ -599,522 +594,542 @@ export function TradePage({ productKey }: { readonly productKey: string }) {
         marketDataError={marketDataError}
         notify={notify}
       />
-      <div className="trade-shell">
-        <header className="trade-market-header">
-          <div>
-            <div className="trade-pair-picker" ref={pairPickerRef}>
-              <h1>
-                <button
-                  type="button"
-                  className="trade-pair-trigger"
-                  aria-expanded={pairOpen}
-                  aria-label={t("Select trading pair")}
-                  onClick={() => setPairOpen((open) => !open)}
-                >
-                  {current ? <AssetIcon asset={current.baseAsset} /> : null}
-                  <span>{current?.symbol ?? "—"}</span>
-                  <ChevronDown size={17} />
-                </button>
-                <button
-                  type="button"
-                  className="trade-contract-info-trigger"
-                  aria-label={t("Contract information")}
-                  aria-expanded={contractInfoOpen}
-                  onClick={() => setContractInfoOpen((open) => !open)}
-                >
-                  <Info size={17} />
-                </button>
-              </h1>
-              {contractInfoOpen && current ? (
-                <div
-                  ref={positionPairPopover}
-                  className="trade-contract-popover"
-                  role="dialog"
-                  aria-label={t("Contract information")}
-                >
-                  <strong>{current.symbol}</strong>
-                  <dl>
-                    <div>
-                      <dt>{t("Product")}</dt>
-                      <dd>{t(view.title)}</dd>
-                    </div>
-                    <div>
-                      <dt>{t("Base / Quote")}</dt>
-                      <dd>
-                        {current.baseAsset} / {current.quoteAsset}
-                      </dd>
-                    </div>
-                    <div>
-                      <dt>{t("Settlement")}</dt>
-                      <dd>{current.settleAsset ?? current.quoteAsset}</dd>
-                    </div>
-                    <div>
-                      <dt>{t("Price tick")}</dt>
-                      <dd>
-                        {current.priceTickUnits && assetScales[current.quoteAsset]
-                          ? Number(current.priceTickUnits) / Number(assetScales[current.quoteAsset])
-                          : "—"}
-                      </dd>
-                    </div>
-                    <div>
-                      <dt>{t("Contract size")}</dt>
-                      <dd>
-                        {current.contractMultiplierPpm
-                          ? current.contractMultiplierPpm / 1_000_000
-                          : "—"}{" "}
-                        {current.contractValueAsset ?? current.baseAsset}
-                      </dd>
-                    </div>
-                    <div>
-                      <dt>{t("Max leverage")}</dt>
-                      <dd>{current.maxLeverage ? `${current.maxLeverage}×` : "—"}</dd>
-                    </div>
-                  </dl>
-                </div>
-              ) : null}
-              {pairOpen ? (
-                <div className="trade-pair-popover" ref={positionPairPopover}>
-                  <SearchField
-                    value={pairSearch}
-                    onChange={setPairSearch}
-                    placeholder={t("Search pairs...")}
-                  />
-                  <div className="trade-tabs">
-                    <button
-                      type="button"
-                      className={pairTab === "all" ? "active" : ""}
-                      onClick={() => setPairTab("all")}
-                    >
-                      {" "}
-                      {t("All")}{" "}
-                    </button>
-                    <button
-                      type="button"
-                      className={pairTab === "favorites" ? "active" : ""}
-                      onClick={() => setPairTab("favorites")}
-                    >
-                      {" "}
-                      {t("Favorites")}{" "}
-                    </button>
-                  </div>
-                  <PairMarketList
-                    markets={markets}
-                    productLine={view.line}
-                    listPrices={listPrices}
-                    selectedSymbol={current?.instrumentId}
-                    search={pairSearch}
-                    favoritesOnly={pairTab === "favorites"}
-                    favorites={favorites}
-                    assetScales={assetScales}
-                    onSelect={selectPair}
-                    onFavorite={toggleFavorite}
-                  />
-                </div>
-              ) : null}
-            </div>
-          </div>
-          <div>
-            <small>{t("Last Price")}</small>
-            <strong className="positive mono">
-              <Price
-                value={
-                  lastTradePrice ??
-                  candles.at(-1)?.close ??
-                  (current ? marketQuotes[current.instrumentId] : null) ??
-                  current?.price ??
-                  null
-                }
-                dollar={isDollarQuote(current?.quoteAsset)}
-                pricePrecision={priceDisplayPrecision(current, assetScales)}
-              />
-            </strong>
-          </div>
-          <div>
-            <small>{t("24h Change")}</small>
-            <strong
-              className={(displayedDayStats?.change ?? 0) >= 0 ? "positive mono" : "negative mono"}
-            >
-              {formatPercent(displayedDayStats?.change ?? null)}
-            </strong>
-          </div>
-          <div className="trade-stat-extra">
-            <small>{t("24h Open")}</small>
-            <strong className="mono">
-              <Price
-                value={displayedDayStats?.open ?? null}
-                dollar={isDollarQuote(current?.quoteAsset)}
-                pricePrecision={priceDisplayPrecision(current, assetScales)}
-              />
-            </strong>
-          </div>
-          <div className="trade-stat-extra">
-            <small>{t("24h High")}</small>
-            <strong className="mono">
-              <Price
-                value={displayedDayStats?.high ?? null}
-                dollar={isDollarQuote(current?.quoteAsset)}
-                pricePrecision={priceDisplayPrecision(current, assetScales)}
-              />
-            </strong>
-          </div>
-          <div className="trade-stat-extra">
-            <small>{t("24h Low")}</small>
-            <strong className="mono">
-              <Price
-                value={displayedDayStats?.low ?? null}
-                dollar={isDollarQuote(current?.quoteAsset)}
-                pricePrecision={priceDisplayPrecision(current, assetScales)}
-              />
-            </strong>
-          </div>
-          <div className="trade-stat-extra">
-            <small>{t("24h Close")}</small>
-            <strong className="mono">
-              <Price
-                value={displayedDayStats?.close ?? null}
-                dollar={isDollarQuote(current?.quoteAsset)}
-                pricePrecision={priceDisplayPrecision(current, assetScales)}
-              />
-            </strong>
-          </div>
-          <div className="trade-stat-volume">
-            <small>
-              {t("24h Volume")} ({current?.baseAsset}
-              {t(")")}
-            </small>
-            <strong className="mono" title={String(displayedDayStats?.volume ?? "")}>
-              {formatTradeQuantity(displayedDayStats ? String(displayedDayStats.volume) : "")}
-            </strong>
-          </div>
-          <div className="trade-stat-volume">
-            <small>
-              {t("24h Turnover")} ({current?.quoteAsset}
-              {t(")")}
-            </small>
-            <strong
-              className="mono"
-              title={
-                displayedDayStats?.quoteVolume == null
-                  ? ""
-                  : formatNumber(displayedDayStats.quoteVolume, 2)
-              }
-            >
-              {formatCompactNumber(displayedDayStats?.quoteVolume)}
-            </strong>
-          </div>
-          {view.line !== PRODUCT_LINES.spot && view.line !== PRODUCT_LINES.option ? (
-            <>
-              <div>
-                <small>{t("Mark price")}</small>
-                <strong className="mono">
-                  <ReferencePrice
-                    eventTime={markPrice?.["eventTime"]}
-                    connected={realtime.state === "live"}
-                  >
-                    <Price
-                      value={numberValue(markPrice, "markPrice")}
-                      dollar={isDollarQuote(current?.quoteAsset)}
-                      pricePrecision={priceDisplayPrecision(current, assetScales)}
-                    />
-                  </ReferencePrice>
-                </strong>
-              </div>
-              <div>
-                <div className="index-price-label">
-                  <small>{t("Index price")}</small>
-                  <IndexPriceDetails
-                    index={indexPrice}
-                    precision={priceDisplayPrecision(current, assetScales)}
-                  />
-                </div>
-                <strong className="mono">
-                  <ReferencePrice
-                    eventTime={indexPrice?.["eventTime"]}
-                    connected={realtime.state === "live"}
-                  >
-                    <Price
-                      value={numberValue(indexPrice, "indexPrice")}
-                      dollar={isDollarQuote(current?.quoteAsset)}
-                      pricePrecision={priceDisplayPrecision(current, assetScales)}
-                    />
-                  </ReferencePrice>
-                </strong>
-              </div>
-              <div>
-                <small>{t("Open interest")}</small>
-                <strong className="mono" title={openInterestQuantity}>
-                  {formatTradeQuantity(openInterestQuantity)}
-                </strong>
-              </div>
-              {fundingProduct && (
-                <div className="funding-summary">
-                  <small>{t("Funding / Next funding")}</small>
-                  <strong className="mono">
-                    <span className="positive">{formatFundingRate(funding)}</span> ·{" "}
-                    <FundingCountdown value={funding} />
-                  </strong>
-                </div>
-              )}
-            </>
-          ) : null}
-        </header>
-        <main className="trade-main">
-          {view.line === PRODUCT_LINES.option ? (
-            <>
-              <OptionDetails market={current} scales={assetScales} />
-              {current ? (
-                <OptionMarketPanel
-                  key={current.instrumentId}
-                  market={current}
-                  markets={markets}
-                  scales={assetScales}
-                  onSelect={selectPair}
-                />
-              ) : null}
-            </>
-          ) : null}
-          {view.key === "delivery-futures" || view.key === "coin-m-delivery" ? (
-            <DeliveryDetails market={current} scales={assetScales} />
-          ) : null}
-          <div className="trade-chart-toolbar">
-            {["1m", "5m", "15m", "1h", "4h", "1d"].map((value) => (
-              <button
-                type="button"
-                className={period === value ? "active" : ""}
-                key={value}
-                onClick={() => setPeriod(value)}
-              >
-                {value}
-              </button>
-            ))}
-          </div>
-          <TradePriceChart
-            key={`${view.line}:${current?.instrumentId ?? ""}`}
-            candles={candles}
-            period={period}
-            priceStep={
-              Number(current?.priceTickUnits ?? 0) /
-              Number(assetScales[current?.quoteAsset ?? ""] ?? 1)
-            }
-            pricePrecision={priceDisplayPrecision(current, assetScales)}
-            volumeUnit={current?.baseAsset ?? ""}
-            demo={demo}
-            unavailable={!demo && candles.length === 0}
-            onLoadMoreHistory={loadMoreCandles}
-          />
-          <div className="trade-account-shell">
-            <div className="trade-account-tabs" role="tablist" aria-label={t("Account data")}>
-              <button
-                type="button"
-                role="tab"
-                aria-selected={accountTab === "positions"}
-                className={accountTab === "positions" ? "active" : ""}
-                onClick={() => setAccountTab("positions")}
-              >
-                {" "}
-                {t("Positions & order state")}{" "}
-              </button>
-              {view.line !== PRODUCT_LINES.spot ? (
-                <button
-                  type="button"
-                  role="tab"
-                  aria-selected={accountTab === "triggers"}
-                  className={accountTab === "triggers" ? "active" : ""}
-                  onClick={() => setAccountTab("triggers")}
-                >
-                  {" "}
-                  {t("TP & SL")}{" "}
-                </button>
-              ) : null}
-              {fundingProduct ? (
-                <>
-                  <button
-                    type="button"
-                    role="tab"
-                    aria-selected={accountTab === "fundingMarket"}
-                    className={accountTab === "fundingMarket" ? "active" : ""}
-                    onClick={() => setAccountTab("fundingMarket")}
-                  >
-                    {" "}
-                    {t("Funding market history")}{" "}
-                  </button>
-                  <button
-                    type="button"
-                    role="tab"
-                    aria-selected={accountTab === "fundingPayments"}
-                    className={accountTab === "fundingPayments" ? "active" : ""}
-                    onClick={() => setAccountTab("fundingPayments")}
-                  >
-                    {" "}
-                    {t("Funding payment history")}{" "}
-                  </button>
-                </>
-              ) : null}
-              {view.line !== PRODUCT_LINES.spot ? (
-                <button
-                  type="button"
-                  role="tab"
-                  aria-selected={accountTab === "settings"}
-                  className={accountTab === "settings" ? "active" : ""}
-                  onClick={() => setAccountTab("settings")}
-                >
-                  {" "}
-                  {t("Account settings & risk")}{" "}
-                </button>
-              ) : null}
-            </div>
-            <div className="trade-account-body" role="tabpanel">
-              {accountTab === "settings" ? (
-                <TradingAccountControls
-                  marginMode={orderSettings.marginMode}
-                  userId={currentAccountUserId(session)}
-                  instrumentId={current?.instrumentId ?? ""}
-                  symbol={current?.symbol ?? ""}
-                  productLine={view.line}
-                  positions={positions}
-                  settleAsset={current?.settleAsset ?? current?.quoteAsset ?? "USDT"}
-                  assetScale={
-                    current ? assetScales[current.settleAsset ?? current.quoteAsset] : undefined
-                  }
-                  priceTickUnits={current?.priceTickUnits}
-                  priceScale={current ? assetScales[current.quoteAsset] : undefined}
-                  quantityStepUnits={
-                    current?.productLine === PRODUCT_LINES.spot ? current.quantityStepUnits : "1"
-                  }
-                  quantityScale={
-                    current?.productLine === PRODUCT_LINES.spot && current
-                      ? assetScales[current.baseAsset]
-                      : "1"
-                  }
-                  accountView={realtime.views[view.line]}
-                  onRefresh={realtime.refresh}
-                  onSettingsChange={handleSettingsChange}
-                />
-              ) : null}
-              {accountTab === "positions" ? (
-                <Panel dense className="trade-orders-panel">
-                  <TradingAccountTables
-                    market={current}
-                    markets={markets}
-                    productLine={view.line}
-                    assetScales={assetScales}
-                    positions={positions}
-                    orders={openOrders}
-                    triggers={triggerOrders}
-                    account={realtime.views[view.line]}
-                    leverageSetting={leverageSetting}
-                    events={realtime.events}
-                    loggedIn={!!session}
-                    commandPending={pendingForUser}
-                    userId={currentAccountUserId(session)}
-                    onNotice={(message, failed) => {
-                      notify(message, failed)
-                    }}
-                  />
-                </Panel>
-              ) : null}
-              {accountTab === "triggers" && view.line !== PRODUCT_LINES.spot ? (
-                <Panel dense className="trade-orders-panel">
-                  <TriggerOrders
-                    rows={triggerOrders}
-                    pending={pendingForUser}
-                    productLine={view.line}
-                    userId={currentAccountUserId(session)}
-                    market={current}
-                    assetScales={assetScales}
-                    onDone={(value) => {
-                      notify(value)
-                      realtime.refresh()
-                    }}
-                  />
-                </Panel>
-              ) : null}
-              {fundingProduct ? (
-                <>
-                  {accountTab === "fundingMarket" ? (
-                    <FundingMarketHistory
-                      rows={fundingHistory}
-                      settlement={fundingSettlement}
-                      error={fundingMarketError}
-                    />
-                  ) : null}
-                  {accountTab === "fundingPayments" ? (
-                    <FundingPayments
-                      symbol={current?.symbol ?? "—"}
-                      rows={fundingPayments}
-                      error={fundingPaymentsError}
-                      assetScales={assetScales}
-                    />
-                  ) : null}
-                </>
-              ) : null}
-            </div>
-          </div>
-        </main>
-        <TradeMarketPanel
+      {view.line === PRODUCT_LINES.option ? (
+        <OptionTradeWorkspace
+          markets={markets}
           current={current}
-          productLine={view.line}
+          onSelectPair={selectPair}
           assetScales={assetScales}
+          marketQuotes={marketQuotes}
           book={book}
           recentTrades={recentTrades}
-          bookDepth={bookDepth}
-          onBookDepthChange={setBookDepth}
-          onPriceSelect={selectBookPrice}
+          candles={candles}
+          period={period}
+          onPeriodChange={setPeriod}
+          onLoadMoreCandles={loadMoreCandles}
+          balances={balances}
+          positions={positions}
+          openOrders={openOrders}
+          triggerOrders={triggerOrders}
+          session={session}
+          accountReady={accountReady}
+          productDisabled={realtime.products.length > 0 && !realtime.products.includes(view.line)}
+          accountView={realtime.views[view.line]}
+          realtimeEvents={realtime.events}
+          orderSettings={orderSettings}
+          onSettingsChange={handleSettingsChange}
+          leverageSetting={leverageSetting}
+          pendingForUser={pendingForUser}
+          onRefresh={realtime.refresh}
+          onNotice={notify}
         />
-        <div className="trade-order-pane-container">
-          <div className="trade-pane-mode-tabs">
-            <button
-              type="button"
-              className={ticketMode === "standard" ? "active" : ""}
-              onClick={() => setTicketMode("standard")}
-            >
-              {t("Manual Trade")}
-            </button>
-            <button
-              type="button"
-              className={ticketMode === "grid" ? "active" : ""}
-              onClick={() => setTicketMode("grid")}
-            >
-              {t("Grid Bot")}
-            </button>
-          </div>
-          {ticketMode === "standard" ? (
-            <TradingOrderTicket
-              key={`${view.line}:${current?.instrumentId ?? ""}:${currentAccountUserId(session) ?? "guest"}`}
-              current={current}
-              productLine={view.line}
-              session={session}
-              accountReady={accountReady}
-              productDisabled={
-                realtime.products.length > 0 && !realtime.products.includes(view.line)
+      ) : (
+        <div className="trade-shell">
+          <header className="trade-market-header">
+            <div>
+              <div className="trade-pair-picker" ref={pairPickerRef}>
+                <h1>
+                  <button
+                    type="button"
+                    className="trade-pair-trigger"
+                    aria-expanded={pairOpen}
+                    aria-label={t("Select trading pair")}
+                    onClick={() => setPairOpen((open) => !open)}
+                  >
+                    {current ? <AssetIcon asset={current.baseAsset} /> : null}
+                    <span>{current?.symbol ?? "—"}</span>
+                    <ChevronDown size={17} />
+                  </button>
+                  <button
+                    type="button"
+                    className="trade-contract-info-trigger"
+                    aria-label={t("Contract information")}
+                    aria-expanded={contractInfoOpen}
+                    onClick={() => setContractInfoOpen((open) => !open)}
+                  >
+                    <Info size={17} />
+                  </button>
+                </h1>
+                {contractInfoOpen && current ? (
+                  <div
+                    ref={positionPairPopover}
+                    className="trade-contract-popover"
+                    role="dialog"
+                    aria-label={t("Contract information")}
+                  >
+                    <strong>{current.symbol}</strong>
+                    <dl>
+                      <div>
+                        <dt>{t("Product")}</dt>
+                        <dd>{t(view.title)}</dd>
+                      </div>
+                      <div>
+                        <dt>{t("Base / Quote")}</dt>
+                        <dd>
+                          {current.baseAsset} / {current.quoteAsset}
+                        </dd>
+                      </div>
+                      <div>
+                        <dt>{t("Settlement")}</dt>
+                        <dd>{current.settleAsset ?? current.quoteAsset}</dd>
+                      </div>
+                      <div>
+                        <dt>{t("Price tick")}</dt>
+                        <dd>
+                          {current.priceTickUnits && assetScales[current.quoteAsset]
+                            ? Number(current.priceTickUnits) /
+                              Number(assetScales[current.quoteAsset])
+                            : "—"}
+                        </dd>
+                      </div>
+                      <div>
+                        <dt>{t("Contract size")}</dt>
+                        <dd>
+                          {current.contractMultiplierPpm
+                            ? current.contractMultiplierPpm / 1_000_000
+                            : "—"}{" "}
+                          {current.contractValueAsset ?? current.baseAsset}
+                        </dd>
+                      </div>
+                      <div>
+                        <dt>{t("Max leverage")}</dt>
+                        <dd>{current.maxLeverage ? `${current.maxLeverage}×` : "—"}</dd>
+                      </div>
+                    </dl>
+                  </div>
+                ) : null}
+                {pairOpen ? (
+                  <div className="trade-pair-popover" ref={positionPairPopover}>
+                    <SearchField
+                      value={pairSearch}
+                      onChange={setPairSearch}
+                      placeholder={t("Search pairs...")}
+                    />
+                    <div className="trade-tabs">
+                      <button
+                        type="button"
+                        className={pairTab === "all" ? "active" : ""}
+                        onClick={() => setPairTab("all")}
+                      >
+                        {" "}
+                        {t("All")}{" "}
+                      </button>
+                      <button
+                        type="button"
+                        className={pairTab === "favorites" ? "active" : ""}
+                        onClick={() => setPairTab("favorites")}
+                      >
+                        {" "}
+                        {t("Favorites")}{" "}
+                      </button>
+                    </div>
+                    <PairMarketList
+                      markets={markets}
+                      productLine={view.line}
+                      listPrices={listPrices}
+                      selectedSymbol={current?.instrumentId}
+                      search={pairSearch}
+                      favoritesOnly={pairTab === "favorites"}
+                      favorites={favorites}
+                      assetScales={assetScales}
+                      onSelect={selectPair}
+                      onFavorite={toggleFavorite}
+                    />
+                  </div>
+                ) : null}
+              </div>
+            </div>
+            <div>
+              <small>{t("Last Price")}</small>
+              <strong className="positive mono">
+                <Price
+                  value={
+                    lastTradePrice ??
+                    candles.at(-1)?.close ??
+                    (current ? marketQuotes[current.instrumentId] : null) ??
+                    current?.price ??
+                    null
+                  }
+                  dollar={isDollarQuote(current?.quoteAsset)}
+                  pricePrecision={priceDisplayPrecision(current, assetScales)}
+                />
+              </strong>
+            </div>
+            <div>
+              <small>{t("24h Change")}</small>
+              <strong
+                className={
+                  (displayedDayStats?.change ?? 0) >= 0 ? "positive mono" : "negative mono"
+                }
+              >
+                {formatPercent(displayedDayStats?.change ?? null)}
+              </strong>
+            </div>
+            <div className="trade-stat-extra">
+              <small>{t("24h Open")}</small>
+              <strong className="mono">
+                <Price
+                  value={displayedDayStats?.open ?? null}
+                  dollar={isDollarQuote(current?.quoteAsset)}
+                  pricePrecision={priceDisplayPrecision(current, assetScales)}
+                />
+              </strong>
+            </div>
+            <div className="trade-stat-extra">
+              <small>{t("24h High")}</small>
+              <strong className="mono">
+                <Price
+                  value={displayedDayStats?.high ?? null}
+                  dollar={isDollarQuote(current?.quoteAsset)}
+                  pricePrecision={priceDisplayPrecision(current, assetScales)}
+                />
+              </strong>
+            </div>
+            <div className="trade-stat-extra">
+              <small>{t("24h Low")}</small>
+              <strong className="mono">
+                <Price
+                  value={displayedDayStats?.low ?? null}
+                  dollar={isDollarQuote(current?.quoteAsset)}
+                  pricePrecision={priceDisplayPrecision(current, assetScales)}
+                />
+              </strong>
+            </div>
+            <div className="trade-stat-extra">
+              <small>{t("24h Close")}</small>
+              <strong className="mono">
+                <Price
+                  value={displayedDayStats?.close ?? null}
+                  dollar={isDollarQuote(current?.quoteAsset)}
+                  pricePrecision={priceDisplayPrecision(current, assetScales)}
+                />
+              </strong>
+            </div>
+            <div className="trade-stat-volume">
+              <small>
+                {t("24h Volume")} ({current?.baseAsset}
+                {t(")")}
+              </small>
+              <strong className="mono" title={String(displayedDayStats?.volume ?? "")}>
+                {formatTradeQuantity(displayedDayStats ? String(displayedDayStats.volume) : "")}
+              </strong>
+            </div>
+            <div className="trade-stat-volume">
+              <small>
+                {t("24h Turnover")} ({current?.quoteAsset}
+                {t(")")}
+              </small>
+              <strong
+                className="mono"
+                title={
+                  displayedDayStats?.quoteVolume == null
+                    ? ""
+                    : formatNumber(displayedDayStats.quoteVolume, 2)
+                }
+              >
+                {formatCompactNumber(displayedDayStats?.quoteVolume)}
+              </strong>
+            </div>
+            {view.line !== PRODUCT_LINES.spot ? (
+              <>
+                <div>
+                  <small>{t("Mark price")}</small>
+                  <strong className="mono">
+                    <ReferencePrice
+                      eventTime={markPrice?.["eventTime"]}
+                      connected={realtime.state === "live"}
+                    >
+                      <Price
+                        value={numberValue(markPrice, "markPrice")}
+                        dollar={isDollarQuote(current?.quoteAsset)}
+                        pricePrecision={priceDisplayPrecision(current, assetScales)}
+                      />
+                    </ReferencePrice>
+                  </strong>
+                </div>
+                <div>
+                  <div className="index-price-label">
+                    <small>{t("Index price")}</small>
+                    <IndexPriceDetails
+                      index={indexPrice}
+                      precision={priceDisplayPrecision(current, assetScales)}
+                    />
+                  </div>
+                  <strong className="mono">
+                    <ReferencePrice
+                      eventTime={indexPrice?.["eventTime"]}
+                      connected={realtime.state === "live"}
+                    >
+                      <Price
+                        value={numberValue(indexPrice, "indexPrice")}
+                        dollar={isDollarQuote(current?.quoteAsset)}
+                        pricePrecision={priceDisplayPrecision(current, assetScales)}
+                      />
+                    </ReferencePrice>
+                  </strong>
+                </div>
+                <div>
+                  <small>{t("Open interest")}</small>
+                  <strong className="mono" title={openInterestQuantity}>
+                    {formatTradeQuantity(openInterestQuantity)}
+                  </strong>
+                </div>
+                {fundingProduct && (
+                  <div className="funding-summary">
+                    <small>{t("Funding / Next funding")}</small>
+                    <strong className="mono">
+                      <span className="positive">{formatFundingRate(funding)}</span> ·{" "}
+                      <FundingCountdown value={funding} />
+                    </strong>
+                  </div>
+                )}
+              </>
+            ) : null}
+          </header>
+          <main className="trade-main">
+            {view.key === "delivery-futures" || view.key === "coin-m-delivery" ? (
+              <DeliveryDetails market={current} scales={assetScales} />
+            ) : null}
+            <div className="trade-chart-toolbar">
+              {["1m", "5m", "15m", "1h", "4h", "1d"].map((value) => (
+                <button
+                  type="button"
+                  className={period === value ? "active" : ""}
+                  key={value}
+                  onClick={() => setPeriod(value)}
+                >
+                  {value}
+                </button>
+              ))}
+            </div>
+            <TradePriceChart
+              key={`${view.line}:${current?.instrumentId ?? ""}`}
+              candles={candles}
+              period={period}
+              priceStep={
+                Number(current?.priceTickUnits ?? 0) /
+                Number(assetScales[current?.quoteAsset ?? ""] ?? 1)
               }
-              assetScales={assetScales}
-              marketQuote={current ? (marketQuotes[current.instrumentId] ?? current.price) : null}
-              book={book}
-              balances={balances}
-              positions={positions}
-              openOrders={openOrders}
-              orderSettings={orderSettings}
-              onSettingsChange={handleSettingsChange}
-              leverageSetting={leverageSetting}
-              onLeverageChange={handleLeverageChange}
-              pendingCommand={pendingForUser ? pendingCommand : null}
-              selectedBookPrice={selectedBookPrice}
-              onRefresh={realtime.refresh}
-              onNotice={notify}
+              pricePrecision={priceDisplayPrecision(current, assetScales)}
+              volumeUnit={current?.baseAsset ?? ""}
+              demo={demo}
+              unavailable={!demo && candles.length === 0}
+              onLoadMoreHistory={loadMoreCandles}
             />
-          ) : (
-            <GridTradingPanel
-              current={current}
-              productLine={view.line}
-              session={session}
-              assetScales={assetScales}
-              marketQuote={current ? (marketQuotes[current.instrumentId] ?? current.price) : null}
-              onNotice={notify}
-            />
-          )}
+            <div className="trade-account-shell">
+              <div className="trade-account-tabs" role="tablist" aria-label={t("Account data")}>
+                <button
+                  type="button"
+                  role="tab"
+                  aria-selected={accountTab === "positions"}
+                  className={accountTab === "positions" ? "active" : ""}
+                  onClick={() => setAccountTab("positions")}
+                >
+                  {" "}
+                  {t("Positions & order state")}{" "}
+                </button>
+                {view.line !== PRODUCT_LINES.spot ? (
+                  <button
+                    type="button"
+                    role="tab"
+                    aria-selected={accountTab === "triggers"}
+                    className={accountTab === "triggers" ? "active" : ""}
+                    onClick={() => setAccountTab("triggers")}
+                  >
+                    {" "}
+                    {t("TP & SL")}{" "}
+                  </button>
+                ) : null}
+                {fundingProduct ? (
+                  <>
+                    <button
+                      type="button"
+                      role="tab"
+                      aria-selected={accountTab === "fundingMarket"}
+                      className={accountTab === "fundingMarket" ? "active" : ""}
+                      onClick={() => setAccountTab("fundingMarket")}
+                    >
+                      {" "}
+                      {t("Funding market history")}{" "}
+                    </button>
+                    <button
+                      type="button"
+                      role="tab"
+                      aria-selected={accountTab === "fundingPayments"}
+                      className={accountTab === "fundingPayments" ? "active" : ""}
+                      onClick={() => setAccountTab("fundingPayments")}
+                    >
+                      {" "}
+                      {t("Funding payment history")}{" "}
+                    </button>
+                  </>
+                ) : null}
+                {view.line !== PRODUCT_LINES.spot ? (
+                  <button
+                    type="button"
+                    role="tab"
+                    aria-selected={accountTab === "settings"}
+                    className={accountTab === "settings" ? "active" : ""}
+                    onClick={() => setAccountTab("settings")}
+                  >
+                    {" "}
+                    {t("Account settings & risk")}{" "}
+                  </button>
+                ) : null}
+              </div>
+              <div className="trade-account-body" role="tabpanel">
+                {accountTab === "settings" ? (
+                  <TradingAccountControls
+                    marginMode={orderSettings.marginMode}
+                    userId={currentAccountUserId(session)}
+                    instrumentId={current?.instrumentId ?? ""}
+                    symbol={current?.symbol ?? ""}
+                    productLine={view.line}
+                    positions={positions}
+                    settleAsset={current?.settleAsset ?? current?.quoteAsset ?? "USDT"}
+                    assetScale={
+                      current ? assetScales[current.settleAsset ?? current.quoteAsset] : undefined
+                    }
+                    priceTickUnits={current?.priceTickUnits}
+                    priceScale={current ? assetScales[current.quoteAsset] : undefined}
+                    quantityStepUnits={
+                      current?.productLine === PRODUCT_LINES.spot ? current.quantityStepUnits : "1"
+                    }
+                    quantityScale={
+                      current?.productLine === PRODUCT_LINES.spot && current
+                        ? assetScales[current.baseAsset]
+                        : "1"
+                    }
+                    accountView={realtime.views[view.line]}
+                    onRefresh={realtime.refresh}
+                    onSettingsChange={handleSettingsChange}
+                  />
+                ) : null}
+                {accountTab === "positions" ? (
+                  <Panel dense className="trade-orders-panel">
+                    <TradingAccountTables
+                      market={current}
+                      markets={markets}
+                      productLine={view.line}
+                      assetScales={assetScales}
+                      positions={positions}
+                      orders={openOrders}
+                      triggers={triggerOrders}
+                      account={realtime.views[view.line]}
+                      leverageSetting={leverageSetting}
+                      events={realtime.events}
+                      loggedIn={!!session}
+                      commandPending={pendingForUser}
+                      userId={currentAccountUserId(session)}
+                      onNotice={(message, failed) => {
+                        notify(message, failed)
+                      }}
+                    />
+                  </Panel>
+                ) : null}
+                {accountTab === "triggers" && view.line !== PRODUCT_LINES.spot ? (
+                  <Panel dense className="trade-orders-panel">
+                    <TriggerOrders
+                      rows={triggerOrders}
+                      pending={pendingForUser}
+                      productLine={view.line}
+                      userId={currentAccountUserId(session)}
+                      market={current}
+                      assetScales={assetScales}
+                      onDone={(value) => {
+                        notify(value)
+                        realtime.refresh()
+                      }}
+                    />
+                  </Panel>
+                ) : null}
+                {fundingProduct ? (
+                  <>
+                    {accountTab === "fundingMarket" ? (
+                      <FundingMarketHistory
+                        rows={fundingHistory}
+                        settlement={fundingSettlement}
+                        error={fundingMarketError}
+                      />
+                    ) : null}
+                    {accountTab === "fundingPayments" ? (
+                      <FundingPayments
+                        symbol={current?.symbol ?? "—"}
+                        rows={fundingPayments}
+                        error={fundingPaymentsError}
+                        assetScales={assetScales}
+                      />
+                    ) : null}
+                  </>
+                ) : null}
+              </div>
+            </div>
+          </main>
+          <TradeMarketPanel
+            current={current}
+            productLine={view.line}
+            assetScales={assetScales}
+            book={book}
+            recentTrades={recentTrades}
+            bookDepth={bookDepth}
+            onBookDepthChange={setBookDepth}
+            onPriceSelect={selectBookPrice}
+          />
+          <div className="trade-order-pane-container">
+            <div className="trade-pane-mode-tabs">
+              <button
+                type="button"
+                className={ticketMode === "standard" ? "active" : ""}
+                onClick={() => setTicketMode("standard")}
+              >
+                {t("Manual Trade")}
+              </button>
+              <button
+                type="button"
+                className={ticketMode === "grid" ? "active" : ""}
+                onClick={() => setTicketMode("grid")}
+              >
+                {t("Grid Bot")}
+              </button>
+            </div>
+            {ticketMode === "standard" ? (
+              <TradingOrderTicket
+                key={`${view.line}:${current?.instrumentId ?? ""}:${currentAccountUserId(session) ?? "guest"}`}
+                current={current}
+                productLine={view.line}
+                session={session}
+                accountReady={accountReady}
+                productDisabled={
+                  realtime.products.length > 0 && !realtime.products.includes(view.line)
+                }
+                assetScales={assetScales}
+                marketQuote={current ? (marketQuotes[current.instrumentId] ?? current.price) : null}
+                book={book}
+                balances={balances}
+                positions={positions}
+                openOrders={openOrders}
+                orderSettings={orderSettings}
+                onSettingsChange={handleSettingsChange}
+                leverageSetting={leverageSetting}
+                onLeverageChange={handleLeverageChange}
+                pendingCommand={pendingForUser ? pendingCommand : null}
+                selectedBookPrice={selectedBookPrice}
+                onRefresh={realtime.refresh}
+                onNotice={notify}
+              />
+            ) : (
+              <GridTradingPanel
+                current={current}
+                productLine={view.line}
+                session={session}
+                assetScales={assetScales}
+                marketQuote={current ? (marketQuotes[current.instrumentId] ?? current.price) : null}
+                onNotice={notify}
+              />
+            )}
+          </div>
         </div>
-      </div>
+      )}
       {demo ? (
         <div className="demo-banner trade-demo-banner">
           {" "}
