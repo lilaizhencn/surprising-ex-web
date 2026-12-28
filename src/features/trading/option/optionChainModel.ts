@@ -51,6 +51,12 @@ export interface PayoffPoint {
   readonly pnl: number
 }
 
+export function isInverseOption(market: Market | null | undefined): boolean {
+  if (!market || market.productLine !== "OPTION") return false
+  const settle = (market.settleAsset ?? market.quoteAsset).toUpperCase()
+  return settle === market.baseAsset.toUpperCase() && settle !== market.quoteAsset.toUpperCase()
+}
+
 export function strikeFromUnits(
   strikeUnits: string | null | undefined,
   quoteScale: string | undefined,
@@ -256,8 +262,15 @@ export function computeBreakeven(
   optionType: "CALL" | "PUT" | undefined,
   strike: number | null,
   premium: number | null,
+  inverse = false,
 ): number | null {
   if (!optionType || strike == null || premium == null || premium <= 0) return null
+  if (inverse) {
+    if (optionType === "CALL") {
+      return premium < 1 ? strike / (1 - premium) : null
+    }
+    return strike / (1 + premium)
+  }
   return optionType === "CALL" ? strike + premium : Math.max(0, strike - premium)
 }
 
@@ -270,8 +283,19 @@ export function computeOptionOrderMetrics(params: {
   readonly quantity: number | null
   readonly takerFeeRatePpm: number
   readonly daysRemaining: number
+  readonly inverse?: boolean
 }): OptionOrderMetrics {
-  const { optionType, side, strike, spot, price, quantity, takerFeeRatePpm, daysRemaining } = params
+  const {
+    optionType,
+    side,
+    strike,
+    spot,
+    price,
+    quantity,
+    takerFeeRatePpm,
+    daysRemaining,
+    inverse = false,
+  } = params
   if (
     (optionType !== "CALL" && optionType !== "PUT") ||
     strike == null ||
@@ -292,23 +316,37 @@ export function computeOptionOrderMetrics(params: {
   }
   const qty = quantity != null && quantity > 0 ? quantity : 1
   const premiumTotal = price * qty
-  const underlyingNotional = (spot ?? strike) * qty
+  const underlyingNotional = inverse ? qty : (spot ?? strike) * qty
   const rawFee = (underlyingNotional * Math.max(0, takerFeeRatePpm)) / 1_000_000
   const cap125 = premiumTotal * 0.125
   const feeCapped125 = rawFee > cap125 && cap125 > 0
   const estimatedFee = Math.min(rawFee, cap125)
 
-  const breakeven = computeBreakeven(optionType, strike, price)
+  const breakeven = computeBreakeven(optionType, strike, price, inverse)
   const breakevenDistancePct =
     breakeven != null && spot != null && spot > 0 ? ((breakeven - spot) / spot) * 100 : null
 
-  // Standard Deribit/Surprising short option margin approximation:
-  // max(0.15 * S - OTM, 0.10 * S) + mark; capped by strike for short PUT
   const refSpot = spot ?? strike
-  const otm = optionType === "CALL" ? Math.max(0, strike - refSpot) : Math.max(0, refSpot - strike)
-  const perUnitMarginRaw = Math.max(0.15 * refSpot - otm, 0.1 * refSpot) + price
-  const perUnitMargin = optionType === "PUT" ? Math.min(strike, perUnitMarginRaw) : perUnitMarginRaw
-  const sellerMarginEstimate = side === "SELL" ? perUnitMargin * qty : null
+  let sellerMarginEstimate: number | null = null
+  if (side === "SELL") {
+    if (inverse) {
+      const otmRatio =
+        optionType === "CALL"
+          ? Math.max(0, (strike - refSpot) / Math.max(1e-9, refSpot))
+          : Math.max(0, (refSpot - strike) / Math.max(1e-9, refSpot))
+      const rawCoinIm = Math.max(0.15 - otmRatio, 0.1) + price
+      const cappedCoinIm =
+        optionType === "CALL" ? Math.min(1.0, Math.max(price, rawCoinIm)) : rawCoinIm
+      sellerMarginEstimate = cappedCoinIm * qty
+    } else {
+      const otm =
+        optionType === "CALL" ? Math.max(0, strike - refSpot) : Math.max(0, refSpot - strike)
+      const perUnitMarginRaw = Math.max(0.15 * refSpot - otm, 0.1 * refSpot) + price
+      const perUnitMargin =
+        optionType === "PUT" ? Math.min(strike, perUnitMarginRaw) : perUnitMarginRaw
+      sellerMarginEstimate = perUnitMargin * qty
+    }
+  }
 
   const annualYieldPct =
     side === "SELL" && sellerMarginEstimate != null && sellerMarginEstimate > 0 && daysRemaining > 0
@@ -317,7 +355,16 @@ export function computeOptionOrderMetrics(params: {
 
   let maxProfit: number | "UNLIMITED" | null = null
   let maxLoss: number | "UNLIMITED" | null = null
-  if (side === "BUY") {
+  if (inverse) {
+    if (side === "BUY") {
+      maxLoss = premiumTotal + estimatedFee
+      maxProfit =
+        optionType === "CALL" ? Math.max(0, (1 - price) * qty - estimatedFee) : "UNLIMITED"
+    } else {
+      maxProfit = Math.max(0, premiumTotal - estimatedFee)
+      maxLoss = optionType === "CALL" ? Math.max(0, (1 - price) * qty + estimatedFee) : "UNLIMITED"
+    }
+  } else if (side === "BUY") {
     maxLoss = premiumTotal + estimatedFee
     maxProfit =
       optionType === "CALL" ? "UNLIMITED" : Math.max(0, (strike - price) * qty - estimatedFee)
@@ -348,17 +395,19 @@ export function computePayoffCurve(params: {
   readonly price: number
   readonly quantity: number
   readonly points?: number
+  readonly inverse?: boolean
 }): PayoffPoint[] {
-  const { optionType, side, strike, spot, price, quantity, points = 41 } = params
+  const { optionType, side, strike, spot, price, quantity, points = 41, inverse = false } = params
   const center = spot > 0 ? spot : strike
   const span = Math.max(Math.abs(strike - center) * 1.6, center * 0.22)
-  const minSpot = Math.max(0, center - span)
+  const minSpot = Math.max(inverse ? center * 0.05 : 0, center - span)
   const maxSpot = center + span
   const step = (maxSpot - minSpot) / Math.max(1, points - 1)
   const result: PayoffPoint[] = []
   for (let i = 0; i < points; i++) {
     const s = minSpot + step * i
-    const intrinsic = optionType === "CALL" ? Math.max(0, s - strike) : Math.max(0, strike - s)
+    const intrinsicUsd = optionType === "CALL" ? Math.max(0, s - strike) : Math.max(0, strike - s)
+    const intrinsic = inverse ? (s > 0 ? intrinsicUsd / s : 0) : intrinsicUsd
     const pnl = side === "BUY" ? (intrinsic - price) * quantity : (price - intrinsic) * quantity
     result.push({ spot: s, pnl })
   }

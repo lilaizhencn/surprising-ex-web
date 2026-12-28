@@ -7,6 +7,7 @@ import {
   computePayoffCurve,
   groupOptionExpiries,
   groupOptionUnderlyings,
+  isInverseOption,
 } from "./optionChainModel"
 
 const mkOption = (overrides: Partial<Market>): Market =>
@@ -143,5 +144,47 @@ describe("optionChainModel", () => {
     })
     expect(curve).toHaveLength(11)
     expect(curve[0]?.pnl).toBeCloseTo(-2000, 4)
+  })
+
+  it("supports inverse coin-margined options (breakeven, 1-coin call cap, coin payoff)", () => {
+    const invCall = mkOption({
+      instrumentId: "3001",
+      symbol: "BTC-USD-270129-50000-C",
+      quoteAsset: "USD",
+      settleAsset: "BTC",
+    })
+    expect(isInverseOption(invCall)).toBe(true)
+    expect(isInverseOption(mkOption({}))).toBe(false)
+
+    // Inverse Call breakeven: K / (1 - p) = 50000 / 0.9 = 55555.56
+    expect(computeBreakeven("CALL", 50000, 0.1, true)).toBeCloseTo(55555.555, 2)
+    // Inverse Put breakeven: K / (1 + p) = 50000 / 1.1 = 45454.55
+    expect(computeBreakeven("PUT", 50000, 0.1, true)).toBeCloseTo(45454.545, 2)
+
+    const shortInvCall = computeOptionOrderMetrics({
+      optionType: "CALL",
+      side: "SELL",
+      strike: 10000,
+      spot: 50000,
+      price: 0.95,
+      quantity: 1,
+      takerFeeRatePpm: 300,
+      daysRemaining: 30,
+      inverse: true,
+    })
+    expect(shortInvCall.sellerMarginEstimate).toBeLessThanOrEqual(1.0)
+    expect(shortInvCall.maxLoss).not.toBe("UNLIMITED")
+
+    const invCurve = computePayoffCurve({
+      optionType: "CALL",
+      side: "BUY",
+      strike: 50000,
+      spot: 50000,
+      price: 0.05,
+      quantity: 1,
+      points: 11,
+      inverse: true,
+    })
+    expect(invCurve[0]?.pnl).toBeCloseTo(-0.05, 4)
   })
 })

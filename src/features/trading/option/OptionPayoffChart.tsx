@@ -13,6 +13,7 @@ export function OptionPayoffChart({
   breakeven,
   quoteAsset,
   pricePrecision,
+  inverse = false,
 }: {
   readonly optionType: "CALL" | "PUT"
   readonly side: OrderSide
@@ -23,6 +24,7 @@ export function OptionPayoffChart({
   readonly breakeven: number | null
   readonly quoteAsset: string
   readonly pricePrecision: number
+  readonly inverse?: boolean
 }) {
   const [hoverIdx, setHoverIdx] = useState<number | null>(null)
   const points = useMemo(
@@ -34,8 +36,9 @@ export function OptionPayoffChart({
         spot,
         price,
         quantity: quantity > 0 ? quantity : 1,
+        inverse,
       }),
-    [optionType, side, strike, spot, price, quantity],
+    [optionType, side, strike, spot, price, quantity, inverse],
   )
 
   const width = 320

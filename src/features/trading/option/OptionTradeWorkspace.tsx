@@ -34,12 +34,14 @@ import {
   formatCountdown,
   groupOptionExpiries,
   groupOptionUnderlyings,
+  isInverseOption,
 } from "./optionChainModel"
 import "./OptionTradeWorkspace.css"
 
 const MODE_STORAGE_KEY = "surprising.option.mode.v1"
 
 type OptionViewMode = "easy" | "pro"
+type OptionSettleMode = "linear" | "inverse"
 type OptionSideFilter = "both" | "call" | "put"
 type OptionAccountTab = "positions" | "greeks" | "triggers" | "settings"
 
@@ -143,6 +145,9 @@ export function OptionTradeWorkspace({
 }) {
   useLocale()
   const [mode, setMode] = useState<OptionViewMode>(readInitialMode)
+  const [settleMode, setSettleMode] = useState<OptionSettleMode>(() =>
+    isInverseOption(current) ? "inverse" : "linear",
+  )
   const [sideFilter, setSideFilter] = useState<OptionSideFilter>("both")
   const [aroundCount, setAroundCount] = useState<number | null>(null)
   const [strikeMinText, setStrikeMinText] = useState("")
@@ -182,9 +187,16 @@ export function OptionTradeWorkspace({
     }
   }
 
-  const optionMarkets = useMemo(
+  const allOptionMarkets = useMemo(
     () => markets.filter((m) => m.productLine === PRODUCT_LINES.option),
     [markets],
+  )
+  const optionMarkets = useMemo(
+    () =>
+      allOptionMarkets.filter((m) =>
+        settleMode === "inverse" ? isInverseOption(m) : !isInverseOption(m),
+      ),
+    [allOptionMarkets, settleMode],
   )
 
   const underlyings = useMemo(
@@ -431,7 +443,30 @@ export function OptionTradeWorkspace({
         className={`option-top-bar ${activeTourStepId === "underlying" ? "option-tour-highlight" : ""}`}
       >
         <div className="option-top-left">
-          <span className="option-settle-pill">{t("USDT-M Options")}</span>
+          <fieldset className="option-mode-switch" aria-label={t("Settlement mode")}>
+            <button
+              type="button"
+              className={settleMode === "linear" ? "active" : ""}
+              onClick={() => {
+                setSettleMode("linear")
+                const first = allOptionMarkets.find((m) => !isInverseOption(m))
+                if (first) onSelectPair(first.instrumentId)
+              }}
+            >
+              {t("USDT-M")}
+            </button>
+            <button
+              type="button"
+              className={settleMode === "inverse" ? "active" : ""}
+              onClick={() => {
+                setSettleMode("inverse")
+                const first = allOptionMarkets.find((m) => isInverseOption(m))
+                if (first) onSelectPair(first.instrumentId)
+              }}
+            >
+              {t("Coin-M")}
+            </button>
+          </fieldset>
           <div
             className="option-underlying-tabs"
             role="tablist"
@@ -703,8 +738,18 @@ export function OptionTradeWorkspace({
                     const callAsk = callSelected ? bestAskCurrent : null
                     const putBid = putSelected ? bestBidCurrent : null
                     const putAsk = putSelected ? bestAskCurrent : null
-                    const callBe = computeBreakeven("CALL", row.strike, callAsk ?? callMark)
-                    const putBe = computeBreakeven("PUT", row.strike, putAsk ?? putMark)
+                    const callBe = computeBreakeven(
+                      "CALL",
+                      row.strike,
+                      callAsk ?? callMark,
+                      settleMode === "inverse",
+                    )
+                    const putBe = computeBreakeven(
+                      "PUT",
+                      row.strike,
+                      putAsk ?? putMark,
+                      settleMode === "inverse",
+                    )
                     const callPos = row.call
                       ? (positionByInstrument.get(row.call.instrumentId) ?? 0)
                       : 0

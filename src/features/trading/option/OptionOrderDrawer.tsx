@@ -13,7 +13,12 @@ import type { TradingOrderSettings } from "../TradingAccountControls"
 import { isInPreExpiryCloseOnlyWindow } from "../tradingAvailability"
 import { OptionPayoffChart } from "./OptionPayoffChart"
 import { OptionTermTip } from "./OptionTermTip"
-import { computeOptionOrderMetrics, formatCountdown, strikeFromUnits } from "./optionChainModel"
+import {
+  computeOptionOrderMetrics,
+  formatCountdown,
+  isInverseOption,
+  strikeFromUnits,
+} from "./optionChainModel"
 
 export interface OptionTicketIntent {
   readonly instrumentId: string
@@ -127,6 +132,7 @@ export function OptionOrderDrawer({
   const numericQty = Number(quantity)
   const validQty = Number.isFinite(numericQty) && numericQty > 0 ? numericQty : 0
 
+  const inverse = isInverseOption(market)
   const settleAsset = market?.settleAsset ?? market?.quoteAsset ?? "USDT"
   const settleBalance = balances.find((b) => b.asset === settleAsset) ?? null
   const availableText = balanceAmount(settleBalance, assetScales, accountReady)
@@ -144,6 +150,7 @@ export function OptionOrderDrawer({
         quantity: validQty > 0 ? validQty : 1,
         takerFeeRatePpm: market?.takerFeeRatePpm ?? 300,
         daysRemaining,
+        inverse,
       }),
     [
       market?.optionType,
@@ -154,6 +161,7 @@ export function OptionOrderDrawer({
       validPrice,
       validQty,
       daysRemaining,
+      inverse,
     ],
   )
 
@@ -443,7 +451,7 @@ export function OptionOrderDrawer({
 
           <label className="option-field">
             <span className="option-field-label">
-              {t("Limit Price")} ({market.quoteAsset})
+              {t("Limit Price")} ({inverse ? settleAsset : market.quoteAsset})
             </span>
             <input
               type="text"
@@ -650,8 +658,9 @@ export function OptionOrderDrawer({
                 price={validPrice}
                 quantity={validQty > 0 ? validQty : 1}
                 breakeven={metrics.breakeven}
-                quoteAsset={market.quoteAsset}
+                quoteAsset={inverse ? settleAsset : market.quoteAsset}
                 pricePrecision={pricePrec}
+                inverse={inverse}
               />
             ) : null}
           </section>
