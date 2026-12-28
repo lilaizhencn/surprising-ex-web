@@ -28,7 +28,6 @@ import {
 } from "../../types/domain"
 import { marketQuantitySpec } from "./marketQuantity"
 import { OrderTicketSubmitSection } from "./OrderTicketSubmitSection"
-import { isInPreExpiryCloseOnlyWindow } from "./tradingAvailability"
 import {
   contractOpeningCapacity,
   deliveryFee,
@@ -53,6 +52,7 @@ import {
 } from "./orderTicketHelpers"
 import type { TradingOrderSettings } from "./TradingAccountControls"
 import { type LeverageSettings, TradingTicketControls } from "./TradingTicketControls"
+import { isInPreExpiryCloseOnlyWindow } from "./tradingAvailability"
 import "./TradingTicketControls.css"
 import { displayPrice, formatTradeQuantity, isDollarQuote } from "./tradeFormatting"
 import {
@@ -1242,7 +1242,9 @@ export function TradingOrderTicket({
       )}
       {current && current.status === "TRADING" && isInPreExpiryCloseOnlyWindow(current) && (
         <p role="status">
-          {t("This contract is within 10 minutes of expiry. Only reduce-only close orders are allowed.")}
+          {t(
+            "This contract is within 10 minutes of expiry. Only reduce-only close orders are allowed.",
+          )}
         </p>
       )}
       {current && current.status !== "TRADING" && (
