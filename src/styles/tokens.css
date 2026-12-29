@@ -23,11 +23,11 @@
   color-scheme: dark;
 
   /* 1. Deep-space background hierarchy (5 levels, no pure #000) */
-  --bg-void: oklch(0.115 0.025 275);
-  --bg-elevated-1: oklch(0.155 0.028 272);
-  --bg-elevated-2: oklch(0.195 0.032 270);
-  --bg-elevated-3: oklch(0.235 0.036 268);
-  --bg-elevated-4: oklch(0.28 0.04 266);
+  --bg-void: oklch(0.145 0.004 260);
+  --bg-elevated-1: oklch(0.195 0.005 260);
+  --bg-elevated-2: oklch(0.238 0.006 260);
+  --bg-elevated-3: oklch(0.282 0.007 260);
+  --bg-elevated-4: oklch(0.328 0.008 260);
 
   /* 2. Aurora primary spectrum */
   --aurora-cyan: oklch(0.84 0.16 205);
@@ -58,17 +58,17 @@
   --color-success: oklch(0.81 0.19 162);
 
   /* 4. Text hierarchy with verified contrast on bg-void */
-  --text-primary: oklch(0.98 0.004 260);
-  --text-secondary: oklch(0.88 0.012 260);
-  --text-tertiary: oklch(0.74 0.018 260);
-  --text-disabled: oklch(0.57 0.016 260);
-  --text-inverse: oklch(0.115 0.025 275);
+  --text-primary: oklch(1 0 0);
+  --text-secondary: oklch(0.92 0 0);
+  --text-tertiary: oklch(0.78 0 0);
+  --text-disabled: oklch(0.57 0 0);
+  --text-inverse: oklch(0.145 0.004 260);
 
   /* 5. Hairlines & Borders */
   --hairline-width: 1px;
-  --border-subtle: oklch(0.26 0.04 268 / 0.55);
-  --border-default: oklch(0.34 0.05 268 / 0.72);
-  --border-strong: oklch(0.45 0.07 268 / 0.9);
+  --border-subtle: oklch(1 0 0 / 0.08);
+  --border-default: oklch(1 0 0 / 0.14);
+  --border-strong: oklch(1 0 0 / 0.24);
   --border-focus: oklch(0.84 0.16 205);
 
   /* 6. Legacy token aliases for non-breaking Phase 1 transition */
@@ -149,10 +149,10 @@
 
   /* 9. Typography */
   --font-family-sans:
-    "Space Grotesk", "Inter", "HarmonyOS Sans SC", "MiSans", "PingFang SC", -apple-system,
-    BlinkMacSystemFont, "Segoe UI", sans-serif;
+    "Inter", -apple-system, BlinkMacSystemFont, "SF Pro Text", "PingFang SC", "Hiragino Sans GB",
+    "HarmonyOS Sans SC", "Microsoft YaHei", sans-serif;
   --font-family-mono:
-    "JetBrains Mono", "Geist Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+    "SF Mono", "JetBrains Mono", "Inter", ui-monospace, SFMono-Regular, Menlo, monospace;
   --text-2xs: 11px;
   --leading-2xs: 1.35;
   --tracking-2xs: 0.04em;
@@ -265,17 +265,17 @@
 
 :root[data-theme="dark"],
 [data-preview-theme="dark"] {
-  --bg-void: #000000;
-  --bg-elevated-1: #060606;
-  --bg-elevated-2: #0c0c0c;
-  --bg-elevated-3: #171717;
-  --bg-elevated-4: #222222;
-  --border-subtle: #171717;
-  --border-default: #303030;
-  --border-strong: #505050;
-  --glass-1-bg: rgb(0 0 0 / 0.72);
-  --glass-2-bg: rgb(6 6 6 / 0.8);
-  --glass-3-bg: rgb(12 12 12 / 0.88);
+  --bg-void: #09090b;
+  --bg-elevated-1: #121215;
+  --bg-elevated-2: #1a1a1f;
+  --bg-elevated-3: #232329;
+  --bg-elevated-4: #2d2d35;
+  --border-subtle: rgb(255 255 255 / 0.08);
+  --border-default: rgb(255 255 255 / 0.14);
+  --border-strong: rgb(255 255 255 / 0.24);
+  --glass-1-bg: rgb(18 18 21 / 0.72);
+  --glass-2-bg: rgb(26 26 31 / 0.8);
+  --glass-3-bg: rgb(35 35 41 / 0.88);
 }
 
 :root[data-theme="light"],

@@ -6,11 +6,11 @@
   },
   "color": {
     "background": {
-      "void": { "hex": "#05060F", "oklch": "oklch(0.115 0.025 275)" },
-      "elevated1": { "hex": "#0A0D1A", "oklch": "oklch(0.155 0.028 272)" },
-      "elevated2": { "hex": "#101426", "oklch": "oklch(0.195 0.032 270)" },
-      "elevated3": { "hex": "#171C33", "oklch": "oklch(0.235 0.036 268)" },
-      "elevated4": { "hex": "#1F2642", "oklch": "oklch(0.280 0.040 266)" }
+      "void": { "hex": "#0B0C0E", "oklch": "oklch(0.145 0.004 260)" },
+      "elevated1": { "hex": "#141518", "oklch": "oklch(0.195 0.005 260)" },
+      "elevated2": { "hex": "#1C1E22", "oklch": "oklch(0.238 0.006 260)" },
+      "elevated3": { "hex": "#25272C", "oklch": "oklch(0.282 0.007 260)" },
+      "elevated4": { "hex": "#2F3238", "oklch": "oklch(0.328 0.008 260)" }
     },
     "aurora": {
       "cyan": { "hex": "#00E5FF", "oklch": "oklch(0.84 0.16 205)" },
@@ -43,16 +43,16 @@
       "success": { "hex": "#00E699", "oklch": "oklch(0.81 0.19 162)" }
     },
     "text": {
-      "primary": { "hex": "#F7F8FA", "oklch": "oklch(0.98 0.004 260)", "contrastOnVoid": "19.0:1" },
-      "secondary": { "hex": "#D5DAE3", "oklch": "oklch(0.88 0.012 260)", "contrastOnVoid": "13.8:1" },
-      "tertiary": { "hex": "#A5AEBE", "oklch": "oklch(0.74 0.018 260)", "contrastOnVoid": "8.4:1" },
-      "disabled": { "hex": "#737C8E", "oklch": "oklch(0.57 0.016 260)", "contrastOnVoid": "4.6:1" },
-      "inverse": { "hex": "#05060F", "oklch": "oklch(0.115 0.025 275)", "contrastOnVoid": "1.0:1" }
+      "primary": { "hex": "#FFFFFF", "oklch": "oklch(1 0 0)", "contrastOnVoid": "19.8:1" },
+      "secondary": { "hex": "#E4E4E7", "oklch": "oklch(0.92 0 0)", "contrastOnVoid": "15.6:1" },
+      "tertiary": { "hex": "#B4B4BC", "oklch": "oklch(0.78 0 0)", "contrastOnVoid": "9.8:1" },
+      "disabled": { "hex": "#767680", "oklch": "oklch(0.57 0 0)", "contrastOnVoid": "4.6:1" },
+      "inverse": { "hex": "#0B0C0E", "oklch": "oklch(0.145 0.004 260)", "contrastOnVoid": "1.0:1" }
     },
     "border": {
-      "subtle": { "hex": "#1B213A", "oklch": "oklch(0.26 0.04 268 / 0.55)" },
-      "default": { "hex": "#283154", "oklch": "oklch(0.34 0.05 268 / 0.72)" },
-      "strong": { "hex": "#3C497A", "oklch": "oklch(0.45 0.07 268 / 0.90)" },
+      "subtle": { "hex": "#23252A", "oklch": "oklch(1 0 0 / 0.08)" },
+      "default": { "hex": "#30333A", "oklch": "oklch(1 0 0 / 0.14)" },
+      "strong": { "hex": "#454952", "oklch": "oklch(1 0 0 / 0.24)" },
       "focus": { "hex": "#00E5FF", "oklch": "oklch(0.84 0.16 205)" }
     },
     "assets": {
@@ -63,8 +63,8 @@
     }
   },
   "typography": {
-    "fontSans": "\"Space Grotesk\", \"Inter\", \"HarmonyOS Sans SC\", \"MiSans\", \"PingFang SC\", -apple-system, BlinkMacSystemFont, \"Segoe UI\", sans-serif",
-    "fontMono": "\"JetBrains Mono\", \"Geist Mono\", ui-monospace, SFMono-Regular, Menlo, monospace",
+    "fontSans": "\"Inter\", -apple-system, BlinkMacSystemFont, \"SF Pro Text\", \"PingFang SC\", \"Hiragino Sans GB\", \"HarmonyOS Sans SC\", \"Microsoft YaHei\", sans-serif",
+    "fontMono": "\"SF Mono\", \"JetBrains Mono\", \"Inter\", ui-monospace, SFMono-Regular, Menlo, monospace",
     "scale": [
       { "name": "2xs", "sizePx": 11, "lineHeight": 1.35, "letterSpacingEm": 0.04 },
       { "name": "xs", "sizePx": 12, "lineHeight": 1.35, "letterSpacingEm": 0.03 },
