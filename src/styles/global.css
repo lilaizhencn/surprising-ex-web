@@ -308,12 +308,14 @@ button:disabled {
   box-shadow: 0 0 0 3px color-mix(in oklab, var(--text-primary) 8%, transparent);
 }
 .button-primary {
-  background: var(--text-primary);
-  color: var(--bg-void);
-  border: var(--hairline-width) solid var(--text-primary);
+  background: var(--gradient-brand);
+  color: #ffffff;
+  border: var(--hairline-width) solid rgba(255, 255, 255, 0.14);
+  box-shadow: 0 4px 14px rgba(0, 198, 255, 0.24);
 }
 .button-primary:hover {
-  opacity: 0.9;
+  filter: brightness(1.08);
+  box-shadow: 0 6px 18px rgba(0, 198, 255, 0.34);
 }
 .button-outline {
   border-color: var(--border-default);
