@@ -696,12 +696,8 @@ function TradingWorkspace({
   return (
     <section className="c2c-trading-body" ref={pageHeading} tabIndex={-1}>
       {title}
-      {!workspaceReady && (
-        <div
-          className="c2c-panel"
-          role={workspaceErrors.length || loadError ? "alert" : "status"}
-          aria-busy={loading}
-        >
+      {!workspaceReady && (workspaceErrors.length > 0 || Boolean(loadError)) && (
+        <div className="c2c-panel" role="alert">
           {workspaceErrors.length ? (
             <>
               <p>{t("当前业务资料暂不可用，请刷新后继续。")}</p>
@@ -709,10 +705,8 @@ function TradingWorkspace({
                 <p key={required[index]}>{error}</p>
               ))}
             </>
-          ) : loadError ? (
-            <p>{t("读取未完成，请重试，当前数据未用于操作。")}</p>
           ) : (
-            <p>{t("正在读取交易资料…")}</p>
+            <p>{t("读取未完成，请重试，当前数据未用于操作。")}</p>
           )}
         </div>
       )}
@@ -728,7 +722,7 @@ function TradingWorkspace({
             act={act}
           />
         )}
-        {workspaceReady && !order && tab === "market" && (
+        {!order && tab === "market" && (
           <C2cMarketTab
             owner={owner}
             side={side}
@@ -745,7 +739,7 @@ function TradingWorkspace({
             setMaxAmount={setMaxAmount}
             method={method}
             setMethod={setMethod}
-            adsLoading={adsLoading}
+            adsLoading={adsLoading || !workspaceReady}
             ads={ads}
             adsError={adsError}
             refresh={refresh}
@@ -780,7 +774,7 @@ function TradingWorkspace({
             onGoAccounts={() => setTab("accounts")}
           />
         )}
-        {workspaceReady && !order && tab === "orders" && (
+        {!order && tab === "orders" && (
           <C2cOrdersTab
             owner={owner}
             orders={orders}
@@ -788,7 +782,7 @@ function TradingWorkspace({
             setOrderScope={setOrderScope}
             orderMore={orderMore}
             orderOffset={orderOffset}
-            loading={loading}
+            loading={loading || !workspaceReady}
             orderTrigger={orderTrigger}
             setOrder={setOrder}
             setOrders={setOrders}
@@ -796,6 +790,21 @@ function TradingWorkspace({
             setOrderOffset={setOrderOffset}
           />
         )}
+        {!workspaceReady &&
+          !workspaceErrors.length &&
+          !loadError &&
+          !order &&
+          (tab === "merchant" || tab === "accounts") && (
+            <div className="c2c-offers" aria-busy="true">
+              {[0, 1, 2].map((slot) => (
+                <div key={slot} className="c2c-panel c2c-skeleton-card" aria-hidden="true">
+                  <span className="skeleton c2c-skel-line w-40" />
+                  <span className="skeleton c2c-skel-line w-70" />
+                  <span className="skeleton c2c-skel-line w-55" />
+                </div>
+              ))}
+            </div>
+          )}
         {workspaceReady && !order && tab === "merchant" && (
           <C2cMerchantTab
             owner={owner}

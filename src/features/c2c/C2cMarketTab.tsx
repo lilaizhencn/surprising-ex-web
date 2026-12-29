@@ -348,9 +348,13 @@ export function C2cMarketTab({
       </div>
       <div className="c2c-offers">
         {adsLoading && ads.length === 0 ? (
-          <p className="c2c-offers-empty" role="status" aria-busy="true">
-            {t("正在查询广告…")}
-          </p>
+          [0, 1, 2].map((slot) => (
+            <div key={slot} className="c2c-panel c2c-skeleton-card" aria-hidden="true">
+              <span className="skeleton c2c-skel-line w-40" />
+              <span className="skeleton c2c-skel-line w-70" />
+              <span className="skeleton c2c-skel-line w-55" />
+            </div>
+          ))
         ) : adsError ? (
           <div className="c2c-offers-empty" role="alert">
             <p>{adsError}</p>

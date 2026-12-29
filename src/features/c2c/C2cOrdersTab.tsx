@@ -62,7 +62,15 @@ export function C2cOrdersTab({
         ))}
       </div>
       <div className="c2c-offers">
-        {orders.length === 0 && !loading ? (
+        {loading && orders.length === 0 ? (
+          [0, 1, 2].map((slot) => (
+            <div key={slot} className="c2c-panel c2c-skeleton-card" aria-hidden="true">
+              <span className="skeleton c2c-skel-line w-40" />
+              <span className="skeleton c2c-skel-line w-70" />
+              <span className="skeleton c2c-skel-line w-55" />
+            </div>
+          ))
+        ) : orders.length === 0 ? (
           <div className="c2c-offers-empty" role="status" aria-label={t("我的订单")}>
             <EmptyStateGlyph />
           </div>

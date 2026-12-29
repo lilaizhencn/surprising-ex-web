@@ -126,9 +126,15 @@ export function C2cMarketPreview() {
           </a>
         </aside>
         {loading ? (
-          <p className="c2c-panel" role="status" aria-busy="true">
-            {t("正在读取 C2C 市场…")}
-          </p>
+          <div className="c2c-offers" aria-busy="true">
+            {[0, 1, 2].map((slot) => (
+              <div key={slot} className="c2c-panel c2c-skeleton-card" aria-hidden="true">
+                <span className="skeleton c2c-skel-line w-40" />
+                <span className="skeleton c2c-skel-line w-70" />
+                <span className="skeleton c2c-skel-line w-55" />
+              </div>
+            ))}
+          </div>
         ) : error ? (
           <div className="c2c-panel" role="alert">
             <p>{error}</p>
