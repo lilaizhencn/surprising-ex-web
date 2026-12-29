@@ -297,33 +297,34 @@ button:disabled {
 }
 .button:focus-visible,
 .icon-button:focus-visible,
-.nav-account:focus-visible,
+.nav-account:focus-visible {
+  outline: 2px solid var(--border-strong);
+  outline-offset: 2px;
+}
 .field input:focus-visible,
 .field select:focus-visible,
 .hero-search input:focus-visible {
-  outline: 2px solid var(--color-primary);
-  outline-offset: 2px;
+  outline: none;
+  border-color: var(--border-strong);
+  box-shadow: 0 0 0 3px color-mix(in oklab, var(--text-primary) 8%, transparent);
 }
 .button-primary {
-  background: var(--gradient-brand);
-  color: #ffffff;
-  box-shadow: 0 4px 16px rgba(0, 198, 255, 0.28);
-  border: 1px solid rgba(255, 255, 255, 0.15);
+  background: var(--text-primary);
+  color: var(--bg-void);
+  border: var(--hairline-width) solid var(--text-primary);
 }
 .button-primary:hover {
-  box-shadow: 0 6px 22px rgba(0, 198, 255, 0.42);
+  opacity: 0.9;
 }
 .button-outline {
   border-color: var(--border-default);
   background: var(--bg-elevated-2);
-  backdrop-filter: blur(10px);
-  -webkit-backdrop-filter: blur(10px);
-  color: var(--color-ink);
+  color: var(--text-primary);
 }
 .button-outline:hover {
-  border-color: var(--color-primary);
+  border-color: var(--border-strong);
   background: var(--bg-elevated-3);
-  color: var(--color-ink);
+  color: var(--text-primary);
 }
 .button-ghost {
   background: transparent;
@@ -463,23 +464,44 @@ button:disabled {
   color: var(--color-ink-subtle);
   font-size: var(--font-body-small);
 }
+.empty-state-glyph {
+  color: var(--text-tertiary);
+}
 .search-field {
   display: flex;
-  min-height: 44px;
+  min-height: 40px;
   align-items: center;
   gap: var(--space-2);
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius-sm);
-  background: var(--color-surface);
+  border: var(--hairline-width) solid var(--border-subtle);
+  border-radius: var(--radius-xs);
+  background: var(--bg-elevated-1);
   padding: 0 var(--space-3);
-  color: var(--color-ink-subtle);
+  color: var(--text-tertiary);
+  transition:
+    background-color 160ms var(--ease-standard),
+    border-color 160ms var(--ease-standard),
+    box-shadow 160ms var(--ease-standard);
+}
+.search-field:hover {
+  border-color: var(--border-default);
+}
+.search-field:focus-within {
+  background: var(--bg-elevated-2);
+  border-color: var(--border-strong);
+  box-shadow: 0 0 0 3px color-mix(in oklab, var(--text-primary) 8%, transparent);
 }
 .search-field input {
   min-width: 150px;
   border: 0;
-  outline: 0;
+  outline: none;
+  box-shadow: none;
   background: transparent;
-  color: var(--color-ink);
+  color: var(--text-primary);
+}
+.search-field input:focus,
+.search-field input:focus-visible {
+  outline: none;
+  box-shadow: none;
 }
 .asset-icon {
   display: inline-grid;

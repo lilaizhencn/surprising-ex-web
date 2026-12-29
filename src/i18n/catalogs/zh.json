@@ -2224,5 +2224,11 @@
   "API Docs": "API 文档",
   "Terms": "服务条款",
   "Privacy": "隐私政策",
-  "Log in": "登录"
+  "Log in": "登录",
+  "No announcements match the current filter.": "未找到符合当前筛选条件的公告。",
+  "Select asset & network": "选择币种与网络",
+  "Deposit details": "充值详情",
+  "Switch back to the main account to withdraw on-chain. Sub-accounts cannot withdraw directly.": "请切换回主账户发起链上提现，子账户不支持直接提现。",
+  "Close secret dialog?": "确认关闭密钥弹窗？",
+  "Public channels: marketList (one product-line quote list; derivatives use the mark as price), depth, trades, bookTicker, candles (also pass period), index, mark, funding and openInterest. Private channels: accountState, orders, triggerOrders, executionReports, positions, accountRisk and positionRisk. Availability follows the product. Private subscriptions bind to the authenticated user; API Keys cannot use C2C commands. Existing JWT clients continue using authenticate with token.": "公共频道：marketList（按产品线推送行情列表，衍生品以标记价格为准）、depth、trades、bookTicker、candles（需传 period）、index、mark、funding 与 openInterest。私有频道：accountState、orders、triggerOrders、executionReports、positions、accountRisk 与 positionRisk。具体可用性随产品线而定；私有订阅自动绑定已鉴权用户，API Key 不支持 C2C 指令；现有 JWT 客户端继续使用 token 鉴权。"
 }

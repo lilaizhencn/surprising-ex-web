@@ -107,7 +107,6 @@ export function MarketsPage() {
       <div className="page-heading">
         <div>
           <h1>{t("Market Center")}</h1>
-          <p>{t("Explore real-time prices, charts, and market data.")}</p>
         </div>
       </div>
       {demo ? (

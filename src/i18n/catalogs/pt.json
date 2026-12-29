@@ -2224,5 +2224,11 @@
   "API Docs": "API Docs",
   "Terms": "Terms",
   "Privacy": "Privacy",
-  "Log in": "Log in"
+  "Log in": "Log in",
+  "No announcements match the current filter.": "No announcements match the current filter.",
+  "Select asset & network": "Select asset & network",
+  "Deposit details": "Deposit details",
+  "Switch back to the main account to withdraw on-chain. Sub-accounts cannot withdraw directly.": "Switch back to the main account to withdraw on-chain. Sub-accounts cannot withdraw directly.",
+  "Close secret dialog?": "Close secret dialog?",
+  "Public channels: marketList (one product-line quote list; derivatives use the mark as price), depth, trades, bookTicker, candles (also pass period), index, mark, funding and openInterest. Private channels: accountState, orders, triggerOrders, executionReports, positions, accountRisk and positionRisk. Availability follows the product. Private subscriptions bind to the authenticated user; API Keys cannot use C2C commands. Existing JWT clients continue using authenticate with token.": "Public channels: marketList (one product-line quote list; derivatives use the mark as price), depth, trades, bookTicker, candles (also pass period), index, mark, funding and openInterest. Private channels: accountState, orders, triggerOrders, executionReports, positions, accountRisk and positionRisk. Availability follows the product. Private subscriptions bind to the authenticated user; API Keys cannot use C2C commands. Existing JWT clients continue using authenticate with token."
 }

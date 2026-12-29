@@ -1,8 +1,8 @@
 .markets-page {
-  background: radial-gradient(55% 32% at 50% 0%, oklch(0.84 0.16 205 / 0.06), transparent 70%);
+  background: transparent;
 }
 .markets-page .page-heading {
-  margin-bottom: var(--space-8);
+  margin-bottom: var(--space-6);
 }
 .markets-page .page-heading > .button {
   flex-shrink: 0;
@@ -68,9 +68,9 @@
   background: var(--bg-elevated-1);
 }
 .market-filter-trigger.active {
-  border-color: var(--aurora-cyan);
-  color: var(--aurora-cyan);
-  box-shadow: var(--glow-1);
+  border-color: var(--border-strong);
+  background: var(--bg-elevated-2);
+  color: var(--text-primary);
 }
 .market-filter-panel {
   display: flex;
@@ -80,12 +80,10 @@
   gap: var(--space-4);
   margin-bottom: var(--space-5);
   padding: var(--space-4);
-  border: var(--hairline-width) solid var(--glass-2-border);
+  border: var(--hairline-width) solid var(--border-default);
   border-radius: var(--radius-sm);
-  background: var(--glass-2-bg);
-  backdrop-filter: blur(var(--glass-2-blur));
-  -webkit-backdrop-filter: blur(var(--glass-2-blur));
-  box-shadow: var(--shadow-glass-popover);
+  background: var(--bg-elevated-2);
+  box-shadow: var(--shadow-elevation-2);
 }
 .market-filter-group {
   display: grid;
@@ -152,10 +150,10 @@
 }
 .market-results .markets-table th,
 .market-results .markets-table td {
-  height: 76px;
+  height: 58px;
 }
 .market-results .markets-table th {
-  height: 48px;
+  height: 44px;
 }
 .market-list-name {
   display: inline-flex;

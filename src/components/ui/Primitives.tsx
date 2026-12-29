@@ -1,4 +1,4 @@
-import { Check, Copy, Inbox, LoaderCircle, Search, Star, TriangleAlert, X } from "lucide-react"
+import { Check, Copy, LoaderCircle, Search, Star, TriangleAlert, X } from "lucide-react"
 import { type ButtonHTMLAttributes, type ReactNode, useId, useRef } from "react"
 import { t } from "../../i18n"
 import { assetLogos } from "../../lib/assetLogos"
@@ -211,6 +211,50 @@ export function Sparkline({
   )
 }
 
+export function EmptyStateGlyph() {
+  return (
+    <svg
+      className="empty-state-glyph"
+      width="48"
+      height="48"
+      viewBox="0 0 48 48"
+      fill="none"
+      aria-hidden="true"
+    >
+      <rect
+        x="8"
+        y="12"
+        width="32"
+        height="26"
+        rx="7"
+        stroke="currentColor"
+        strokeWidth="1.4"
+        strokeOpacity="0.45"
+      />
+      <path
+        d="M14 12V10.5C14 8.567 15.567 7 17.5 7H30.5C32.433 7 34 8.567 34 10.5V12"
+        stroke="currentColor"
+        strokeWidth="1.4"
+        strokeOpacity="0.28"
+      />
+      <path
+        d="M16 22H32"
+        stroke="currentColor"
+        strokeWidth="1.4"
+        strokeLinecap="round"
+        strokeOpacity="0.38"
+      />
+      <path
+        d="M16 28H25"
+        stroke="currentColor"
+        strokeWidth="1.4"
+        strokeLinecap="round"
+        strokeOpacity="0.24"
+      />
+    </svg>
+  )
+}
+
 export function StateView({
   kind,
   message,
@@ -240,12 +284,8 @@ export function StateView({
       : message
   return (
     <div className="state-view" role={calmEmpty ? "status" : "alert"}>
-      {calmEmpty ? (
-        <Inbox size={26} aria-hidden="true" />
-      ) : (
-        <TriangleAlert size={22} aria-hidden="true" />
-      )}
-      <p>{t(displayMessage)}</p>
+      {calmEmpty ? <EmptyStateGlyph /> : <TriangleAlert size={22} aria-hidden="true" />}
+      {displayMessage ? <p>{t(displayMessage)}</p> : null}
     </div>
   )
 }

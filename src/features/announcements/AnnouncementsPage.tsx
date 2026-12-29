@@ -1,4 +1,4 @@
-import { CheckCheck, Inbox, Mail, Search, X } from "lucide-react"
+import { CheckCheck, Mail, Search, X } from "lucide-react"
 import { useEffect, useEffectEvent, useMemo, useRef, useState } from "react"
 import {
   loadAnnouncements,
@@ -6,7 +6,7 @@ import {
   markAnnouncementRead,
 } from "../../api/endpoints"
 import type { ApiAnnouncement } from "../../api/types"
-import { Button, StateView } from "../../components/ui/Primitives"
+import { Button, EmptyStateGlyph, StateView } from "../../components/ui/Primitives"
 import { t, useLocale } from "../../i18n"
 import { contentLocale } from "../../i18n/locales"
 import { useSession } from "../../state/session"
@@ -22,8 +22,7 @@ export { AnnouncementSurfaces } from "./AnnouncementSurfaces"
 
 type Page = Awaited<ReturnType<typeof loadAnnouncements>>
 const PAGE_SIZE = 12
-const CATEGORIES = ["ALL", "PRODUCT", "SECURITY", "GENERAL", "RISK", "MAINTENANCE"] as const
-type CategoryFilter = (typeof CATEGORIES)[number]
+type CategoryFilter = string
 export function AnnouncementsPage() {
   const locale = contentLocale(useLocale())
   const session = useSession()
@@ -193,12 +192,24 @@ function AnnouncementCenter({
       if (!signal.aborted) setAllBusy(false)
     }
   }
+  const dynamicCategories = useMemo(() => {
+    const items = page?.announcements ?? []
+    const seen = new Set<string>()
+    for (const row of items) {
+      const cat = row.category?.trim()
+      if (cat) seen.add(cat)
+    }
+    return ["ALL", ...Array.from(seen)]
+  }, [page?.announcements])
+
+  const effectiveCategory = dynamicCategories.includes(categoryFilter) ? categoryFilter : "ALL"
+
   const visible = useMemo(() => {
     const items = page?.announcements ?? []
     const needle = searchQuery.trim().toLowerCase()
     return items.filter((row) => {
       if (unreadOnly && row.readAt) return false
-      if (categoryFilter !== "ALL" && row.category !== categoryFilter) return false
+      if (effectiveCategory !== "ALL" && row.category !== effectiveCategory) return false
       if (!needle) return true
       return (
         row.title.toLowerCase().includes(needle) ||
@@ -206,12 +217,13 @@ function AnnouncementCenter({
         row.body.toLowerCase().includes(needle)
       )
     })
-  }, [page?.announcements, unreadOnly, categoryFilter, searchQuery])
+  }, [page?.announcements, unreadOnly, effectiveCategory, searchQuery])
   const activeDetail =
     selected && visible.some((item) => item.announcementId === selected.announcementId)
       ? selected
       : (visible[0] ?? null)
   const hasAnnouncements = (page?.announcements.length ?? 0) > 0
+  const hasActiveFilter = unreadOnly || searchQuery.trim() !== "" || effectiveCategory !== "ALL"
   const unreadCount = page?.unreadCount ?? 0
 
   return (
@@ -226,73 +238,79 @@ function AnnouncementCenter({
       </div>
 
       <div className="announcement-surface">
-        <div className="announcement-controls">
-          <fieldset className="announcement-filter-pills" aria-label={t("Category")}>
-            {CATEGORIES.map((cat) => (
-              <button
-                key={cat}
-                type="button"
-                className={`announcement-pill ${categoryFilter === cat ? "active" : ""}`}
-                aria-pressed={categoryFilter === cat}
-                onClick={() => setCategoryFilter(cat)}
-              >
-                {cat === "ALL" ? t("All") : t(announcementCategory(cat))}
-              </button>
-            ))}
-          </fieldset>
+        {hasAnnouncements || hasActiveFilter ? (
+          <div className="announcement-controls">
+            {dynamicCategories.length > 1 ? (
+              <fieldset className="announcement-filter-pills" aria-label={t("Category")}>
+                {dynamicCategories.map((cat) => (
+                  <button
+                    key={cat}
+                    type="button"
+                    className={`announcement-pill ${effectiveCategory === cat ? "active" : ""}`}
+                    aria-pressed={effectiveCategory === cat}
+                    onClick={() => setCategoryFilter(cat)}
+                  >
+                    {cat === "ALL" ? t("All") : t(announcementCategory(cat))}
+                  </button>
+                ))}
+              </fieldset>
+            ) : (
+              <div />
+            )}
 
-          <div className="announcement-controls-right">
-            <div className="announcement-search">
-              <Search size={15} className="announcement-search-icon" aria-hidden="true" />
-              <input
-                type="search"
-                value={searchQuery}
-                onChange={(event) => setSearchQuery(event.target.value)}
-                placeholder={t("Search announcements…")}
-                aria-label={t("Search announcements…")}
-              />
-              {searchQuery ? (
-                <button
-                  type="button"
-                  className="announcement-search-clear"
-                  aria-label={t("Clear")}
-                  onClick={() => setSearchQuery("")}
-                >
-                  <X size={14} aria-hidden="true" />
-                </button>
+            <div className="announcement-controls-right">
+              <div className="announcement-search">
+                <Search size={15} className="announcement-search-icon" aria-hidden="true" />
+                <input
+                  type="search"
+                  value={searchQuery}
+                  onChange={(event) => setSearchQuery(event.target.value)}
+                  placeholder={t("Search announcements…")}
+                  aria-label={t("Search announcements…")}
+                />
+                {searchQuery ? (
+                  <button
+                    type="button"
+                    className="announcement-search-clear"
+                    aria-label={t("Clear")}
+                    onClick={() => setSearchQuery("")}
+                  >
+                    <X size={14} aria-hidden="true" />
+                  </button>
+                ) : null}
+              </div>
+
+              {authenticated ? (
+                <div className="announcement-icon-actions">
+                  <button
+                    type="button"
+                    className={`announcement-icon-btn ${unreadOnly ? "active" : ""}`}
+                    disabled={mutating || initialLoading}
+                    aria-pressed={unreadOnly}
+                    aria-label={unreadOnly ? t("Show all") : t("Unread only")}
+                    title={unreadOnly ? t("Show all") : t("Unread only")}
+                    onClick={() => setUnreadOnly((value) => !value)}
+                  >
+                    <Mail size={16} aria-hidden="true" />
+                    {unreadCount > 0 ? (
+                      <span className="announcement-icon-dot" aria-hidden="true" />
+                    ) : null}
+                  </button>
+                  <button
+                    type="button"
+                    className="announcement-icon-btn"
+                    disabled={mutating || initialLoading || unreadCount === 0}
+                    aria-label={t("Mark all read")}
+                    title={t("Mark all read")}
+                    onClick={() => void markAll()}
+                  >
+                    <CheckCheck size={16} aria-hidden="true" />
+                  </button>
+                </div>
               ) : null}
             </div>
-
-            {authenticated && (hasAnnouncements || unreadOnly) ? (
-              <div className="announcement-icon-actions">
-                <button
-                  type="button"
-                  className={`announcement-icon-btn ${unreadOnly ? "active" : ""}`}
-                  disabled={mutating || initialLoading}
-                  aria-pressed={unreadOnly}
-                  aria-label={unreadOnly ? t("Show all") : t("Unread only")}
-                  title={unreadOnly ? t("Show all") : t("Unread only")}
-                  onClick={() => setUnreadOnly((value) => !value)}
-                >
-                  <Mail size={16} aria-hidden="true" />
-                  {unreadCount > 0 ? (
-                    <span className="announcement-icon-dot" aria-hidden="true" />
-                  ) : null}
-                </button>
-                <button
-                  type="button"
-                  className="announcement-icon-btn"
-                  disabled={mutating || initialLoading || unreadCount === 0}
-                  aria-label={t("Mark all read")}
-                  title={t("Mark all read")}
-                  onClick={() => void markAll()}
-                >
-                  <CheckCheck size={16} aria-hidden="true" />
-                </button>
-              </div>
-            ) : null}
           </div>
-        </div>
+        ) : null}
         {notice ? (
           <p className="content-notice" role="status">
             {notice}
@@ -313,15 +331,15 @@ function AnnouncementCenter({
         ) : (
           <>
             {visible.length === 0 ? (
-              <div className="announcement-empty-state">
-                <span className="announcement-empty-icon" aria-hidden="true">
-                  <Inbox size={24} />
-                </span>
-                <p>
-                  {unreadOnly
-                    ? t("No unread announcements on this page.")
-                    : t("No announcements match the current filter.")}
-                </p>
+              <div className="announcement-empty-state" role="status">
+                <EmptyStateGlyph />
+                {hasActiveFilter ? (
+                  <p>
+                    {unreadOnly
+                      ? t("No unread announcements on this page.")
+                      : t("No announcements match the current filter.")}
+                  </p>
+                ) : null}
               </div>
             ) : (
               <div className="announcement-layout">
