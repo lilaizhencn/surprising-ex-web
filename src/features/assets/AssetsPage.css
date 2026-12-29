@@ -411,6 +411,28 @@
   font-size: var(--text-xs);
   line-height: 1.5;
 }
+.assets-empty-icon-box {
+  display: grid;
+  place-items: center;
+  place-content: center;
+  gap: var(--space-3);
+  padding: var(--space-6) 0;
+}
+.assets-empty-icon-circle {
+  display: inline-grid;
+  place-items: center;
+  width: 48px;
+  height: 48px;
+  border-radius: var(--radius-pill);
+  background: var(--bg-elevated-2);
+  border: var(--hairline-width) solid var(--border-subtle);
+  color: var(--text-tertiary);
+}
+.assets-reset-btn {
+  min-height: 32px;
+  padding: 0 12px;
+  font-size: var(--text-xs);
+}
 .assets-page .asset-row-actions {
   display: inline-flex;
   align-items: center;

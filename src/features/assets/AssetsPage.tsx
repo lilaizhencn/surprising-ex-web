@@ -1,4 +1,4 @@
-import { ArrowRight, EyeOff, Plus, Send, Shuffle } from "lucide-react"
+import { ArrowRight, EyeOff, Inbox, Plus, Send, Shuffle } from "lucide-react"
 import { useCallback, useEffect, useRef, useState } from "react"
 import { loadAssetScales } from "../../api/endpoints"
 import { productLineLabels } from "../../components/layout/navigation"
@@ -126,7 +126,6 @@ export function AssetsPage({ account }: { readonly account: string | null }) {
         : []
   const positiveAssetCount =
     rawAllocation.length > 0 ? rawPositiveCount : lastStableRef.current.positiveCount
-  const negativeEquity = balances.some((row) => row.estimatedUsd !== null && row.estimatedUsd < 0)
   const transientValuationError =
     error === t("Valuation prices are unavailable or expired.") ||
     error === t("FX quote has expired") ||
@@ -334,17 +333,12 @@ export function AssetsPage({ account }: { readonly account: string | null }) {
                   <span />
                   <span />
                 </div>
-              ) : scopeUnavailable || negativeEquity ? (
-                <StateView
-                  kind={scopeUnavailable ? "error" : "empty"}
-                  message={
-                    scopeUnavailable
-                      ? "This product account is not enabled."
-                      : "Allocation is unavailable for portfolios with negative equity."
-                  }
-                />
               ) : (
-                <div className="subtle">—</div>
+                <div className="assets-empty-icon-box" aria-hidden="true">
+                  <span className="assets-empty-icon-circle">
+                    <Inbox size={22} />
+                  </span>
+                </div>
               )}
             </Panel>
           </div>
@@ -363,10 +357,13 @@ export function AssetsPage({ account }: { readonly account: string | null }) {
                   const lineRows = allRows.filter(
                     (row) => row.accountType === productAccounts[line],
                   )
+                  const valuedLineRows = lineRows.filter((row) => row.estimatedUsd !== null)
                   const value =
-                    ready && !metadataError && lineRows.every((row) => row.estimatedUsd !== null)
-                      ? lineRows.reduce((sum, row) => sum + (row.estimatedUsd ?? 0), 0)
-                      : null
+                    ready && !metadataError && valuedLineRows.length > 0
+                      ? valuedLineRows.reduce((sum, row) => sum + (row.estimatedUsd ?? 0), 0)
+                      : ready && !metadataError && lineRows.length === 0
+                        ? 0
+                        : null
                   return (
                     <a
                       className="asset-product-card"
@@ -525,29 +522,25 @@ export function AssetsPage({ account }: { readonly account: string | null }) {
                       ))}
                 </ul>
               </>
-            ) : query || hideZero || scopeUnavailable ? (
-              <Panel>
-                <StateView
-                  kind={scopeUnavailable ? "error" : "empty"}
-                  message={
-                    query || hideZero
-                      ? "No assets match the current filters."
-                      : "This product account is not enabled."
-                  }
-                  retry={
-                    query || hideZero
-                      ? () => {
-                          setQuery("")
-                          setHideZero(false)
-                        }
-                      : undefined
-                  }
-                  retryLabel="Reset filters"
-                />
-              </Panel>
             ) : (
               <Panel>
-                <div className="subtle">—</div>
+                <div className="assets-empty-icon-box">
+                  <span className="assets-empty-icon-circle" aria-hidden="true">
+                    <Inbox size={22} />
+                  </span>
+                  {query || hideZero ? (
+                    <button
+                      type="button"
+                      className="button button-outline assets-reset-btn"
+                      onClick={() => {
+                        setQuery("")
+                        setHideZero(false)
+                      }}
+                    >
+                      {t("Reset filters")}
+                    </button>
+                  ) : null}
+                </div>
               </Panel>
             )}
           </section>

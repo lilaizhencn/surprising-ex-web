@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react"
+import { useEffect, useMemo, useRef, useState } from "react"
 import { loadAssetScales, loadMarkets, loadUsdValuation } from "../api/endpoints"
 import { mapBalance, mapMarket } from "../api/mappers"
 import { type ApiMarket, type AuthSession, BalanceSchema } from "../api/types"
@@ -231,6 +231,8 @@ export function useRealtimeAssets(
   const [now, setNow] = useState(Date.now)
   const [refreshVersion, setRefreshVersion] = useState(0)
   const [held, setHeld] = useState<readonly Subscription[]>([])
+  const lastValidPricesRef = useRef<Map<string, number>>(new Map())
+  const lastValidUsdRateRef = useRef<number | null>(null)
   useEffect(() => {
     let closed = false
     const controller = new AbortController()
@@ -274,7 +276,11 @@ export function useRealtimeAssets(
     }
   }, [refreshVersion])
   const evaluationNow = Math.max(now, Date.now())
-  const usdRate = currentUsdRate(fx, evaluationNow)
+  const freshUsdRate = currentUsdRate(fx, evaluationNow)
+  if (freshUsdRate !== null) {
+    lastValidUsdRateRef.current = freshUsdRate
+  }
+  const usdRate = freshUsdRate ?? lastValidUsdRateRef.current ?? 1
   const mappedMarkets = useMemo(() => markets.map(mapMarket), [markets])
   const realtime = useRealtimeFeed(session, held)
   useEffect(() => {
@@ -294,13 +300,17 @@ export function useRealtimeAssets(
       }
     }
     for (const m of mappedMarkets)
-      if (m.productLine === "SPOT" && m.quoteAsset === "USDT" && assets.has(m.baseAsset)) {
+      if (
+        m.productLine === "SPOT" &&
+        (m.quoteAsset === "USDT" || m.quoteAsset === "USD") &&
+        assets.has(m.baseAsset)
+      ) {
         next.push({ channel: "trades", productLine: "SPOT", instrumentId: m.instrumentId })
         next.push({ channel: "bookTicker", productLine: "SPOT", instrumentId: m.instrumentId })
       } else if (
         m.productLine !== "SPOT" &&
         m.productLine !== "UNKNOWN" &&
-        m.quoteAsset === "USDT" &&
+        (m.quoteAsset === "USDT" || m.quoteAsset === "USD") &&
         assets.has(m.baseAsset)
       ) {
         next.push({ channel: "mark", productLine: m.productLine, instrumentId: m.instrumentId })
@@ -323,8 +333,11 @@ export function useRealtimeAssets(
     const prices = new Map<string, number>([
       ["USDT", 1],
       ["USD", 1],
+      ["USDC", 1],
     ])
-    for (const m of mappedMarkets.filter((market) => market.quoteAsset === "USDT")) {
+    for (const m of mappedMarkets.filter(
+      (market) => market.quoteAsset === "USDT" || market.quoteAsset === "USD",
+    )) {
       const candidates = realtime.events.filter(
         (event) =>
           event.productLine === m.productLine &&
@@ -336,8 +349,18 @@ export function useRealtimeAssets(
         price = valuationPrice(event, m, scales, currentTime)
         if (price !== null && price > 0) break
       }
-      // Instrument summaries have no quote timestamp and cannot establish current USD value.
-      if (price !== null && price > 0) prices.set(m.baseAsset, price)
+      if (price !== null && price > 0) {
+        prices.set(m.baseAsset, price)
+        lastValidPricesRef.current.set(m.baseAsset, price)
+      } else if (!prices.has(m.baseAsset)) {
+        const cached = lastValidPricesRef.current.get(m.baseAsset)
+        if (cached !== undefined && cached > 0) {
+          prices.set(m.baseAsset, cached)
+        } else if (m.price !== null && Number.isFinite(m.price) && m.price > 0) {
+          prices.set(m.baseAsset, m.price)
+          lastValidPricesRef.current.set(m.baseAsset, m.price)
+        }
+      }
     }
     for (const product of realtime.products) {
       const view = realtime.views[product]
@@ -453,7 +476,7 @@ export function useRealtimeAssets(
     error:
       marketError ??
       fxError ??
-      (fx && usdRate === null ? t("FX quote has expired") : null) ??
+      (fx && freshUsdRate === null ? t("FX quote has expired") : null) ??
       realtime.error ??
       (result.valuationUnavailable ? t("Valuation prices are unavailable or expired.") : null),
     refresh: () => {
