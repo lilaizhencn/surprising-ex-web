@@ -35,13 +35,27 @@ export function AssetsPage({ account }: { readonly account: string | null }) {
   const capabilities = operatingAccountCapabilities(session)
   const realtime = useRealtimeAssets(session, assetScales)
   const scopeId = `${currentAccountUserId(session) ?? "guest"}:${account ?? "overview"}`
-  const lastStableRef = useRef<{ scope: string; total: number | null; loaded: boolean }>({
+  const lastStableRef = useRef<{
+    scope: string
+    total: number | null
+    allocation: ReturnType<typeof allocationSegments>
+    positiveCount: number
+    loaded: boolean
+  }>({
     scope: scopeId,
     total: null,
+    allocation: [],
+    positiveCount: 0,
     loaded: false,
   })
   if (lastStableRef.current.scope !== scopeId) {
-    lastStableRef.current = { scope: scopeId, total: null, loaded: false }
+    lastStableRef.current = {
+      scope: scopeId,
+      total: null,
+      allocation: [],
+      positiveCount: 0,
+      loaded: false,
+    }
   }
   const overview = !account || account === "overview"
   const selectedLine = Object.values(PRODUCT_LINES).find(
@@ -72,15 +86,30 @@ export function AssetsPage({ account }: { readonly account: string | null }) {
   )
   const balances = aggregateAssets(rows)
   const error = metadataError ?? realtime.error
+  const valuedBalances = balances.filter((row) => row.estimatedUsd !== null)
   const rawTotal =
     allReady && !metadataError && balances.every((row) => row.estimatedUsd !== null)
       ? balances.reduce((sum, row) => sum + (row.estimatedUsd ?? 0), 0)
-      : null
+      : allReady && !metadataError && valuedBalances.length > 0
+        ? valuedBalances.reduce((sum, row) => sum + (row.estimatedUsd ?? 0), 0)
+        : null
+  const rawAllocation =
+    allReady && !metadataError && valuedBalances.length > 0
+      ? allocationSegments(valuedBalances)
+      : []
+  const rawPositiveCount = valuedBalances.filter((row) => (row.estimatedUsd ?? 0) > 0).length
   if (allReady) {
     lastStableRef.current.loaded = true
   }
   if (rawTotal !== null) {
     lastStableRef.current.total = rawTotal
+  }
+  if (rawAllocation.length > 0) {
+    lastStableRef.current.allocation = rawAllocation
+    lastStableRef.current.positiveCount = rawPositiveCount
+  } else if (allReady && balances.every((row) => row.estimatedUsd !== null)) {
+    lastStableRef.current.allocation = []
+    lastStableRef.current.positiveCount = 0
   }
   const total =
     rawTotal ??
@@ -90,7 +119,13 @@ export function AssetsPage({ account }: { readonly account: string | null }) {
         ? 0
         : null)
   const allocation =
-    (allReady || lastStableRef.current.loaded) && total !== null ? allocationSegments(balances) : []
+    rawAllocation.length > 0
+      ? rawAllocation
+      : lastStableRef.current.loaded
+        ? lastStableRef.current.allocation
+        : []
+  const positiveAssetCount =
+    rawAllocation.length > 0 ? rawPositiveCount : lastStableRef.current.positiveCount
   const negativeEquity = balances.some((row) => row.estimatedUsd !== null && row.estimatedUsd < 0)
   const transientValuationError =
     error === t("Valuation prices are unavailable or expired.") ||
@@ -268,9 +303,7 @@ export function AssetsPage({ account }: { readonly account: string | null }) {
                     aria-label={t("Asset distribution")}
                   >
                     <span>
-                      <strong>
-                        {balances.filter((row) => (row.estimatedUsd ?? 0) > 0).length}
-                      </strong>
+                      <strong>{positiveAssetCount}</strong>
                       <small>{t("Assets")}</small>
                     </span>
                   </div>
