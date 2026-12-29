@@ -1,4 +1,11 @@
-import { CircleHelp, Columns3, SlidersHorizontal } from "lucide-react"
+import {
+  CandlestickChart,
+  ChevronDown,
+  ChevronUp,
+  CircleHelp,
+  Columns3,
+  SlidersHorizontal,
+} from "lucide-react"
 import { Fragment, type ReactNode, useCallback, useEffect, useMemo, useRef, useState } from "react"
 import {
   canQueryOptionReference,
@@ -14,6 +21,7 @@ import type {
   ApiTriggerOrder,
   AuthSession,
 } from "../../../api/types"
+import { PriceChart } from "../../../components/trading/PriceChart"
 import { AssetIcon, Panel } from "../../../components/ui/Primitives"
 import { t, useLocale } from "../../../i18n"
 import type { PrivateView, WsEnvelope } from "../../../realtime"
@@ -40,17 +48,28 @@ import {
 import "./OptionTradeWorkspace.css"
 
 const MODE_STORAGE_KEY = "surprising.option.mode.v1"
+const CHART_OPEN_STORAGE_KEY = "surprising.option.chart.v1.open"
 
 type OptionViewMode = "easy" | "pro"
 type OptionSettleMode = "linear" | "inverse"
 type OptionSideFilter = "both" | "call" | "put"
 type OptionAccountTab = "positions" | "greeks" | "triggers" | "settings"
 
+const CHART_PERIODS = ["1m", "5m", "15m", "1h", "4h", "1d"] as const
+
 function readInitialMode(): OptionViewMode {
   try {
     return window.localStorage.getItem(MODE_STORAGE_KEY) === "pro" ? "pro" : "easy"
   } catch {
     return "easy"
+  }
+}
+
+function readInitialChartOpen(): boolean {
+  try {
+    return window.localStorage.getItem(CHART_OPEN_STORAGE_KEY) !== "0"
+  } catch {
+    return true
   }
 }
 
@@ -163,6 +182,7 @@ export function OptionTradeWorkspace({
   const [strikeMaxText, setStrikeMaxText] = useState("")
   const [showFilters, setShowFilters] = useState(false)
   const [drawerOpen, setDrawerOpen] = useState(false)
+  const [chartOpen, setChartOpen] = useState<boolean>(readInitialChartOpen)
   const [accountTab, setAccountTab] = useState<OptionAccountTab>("positions")
   const [ticketIntent, setTicketIntent] = useState<OptionTicketIntent | null>(null)
   const [quotes, setQuotes] = useState<Record<string, OptionReference>>({})
@@ -449,6 +469,7 @@ export function OptionTradeWorkspace({
       ) : null}
 
       <header
+        data-option-tour-target="underlying"
         className={`option-top-bar ${activeTourStepId === "underlying" ? "option-tour-highlight" : ""}`}
       >
         <div className="option-top-left">
@@ -728,6 +749,7 @@ export function OptionTradeWorkspace({
             <section
               ref={chainWrapRef}
               aria-label={t("Option T-Quote Chain")}
+              data-option-tour-target="chain"
               className={`option-chain-table-wrap ${activeTourStepId === "chain" ? "option-tour-highlight" : ""}`}
             >
               <table className="option-chain-table">
@@ -1319,7 +1341,95 @@ export function OptionTradeWorkspace({
             </section>
           )}
 
+          <section className="option-chart-panel" aria-label={t("Option K-Line Chart")}>
+            <div className="option-chart-head">
+              <div className="option-chart-title">
+                <CandlestickChart size={15} aria-hidden="true" />
+                <strong>{t("K-Line Chart")}</strong>
+                {current ? (
+                  <>
+                    <span className="option-chart-symbol mono">{current.symbol}</span>
+                    <span
+                      className={`option-badge ${current.optionType === "CALL" ? "call" : "put"}`}
+                    >
+                      {current.optionType === "CALL" ? t("Call") : t("Put")}
+                    </span>
+                  </>
+                ) : null}
+              </div>
+              <div className="option-chart-controls">
+                {chartOpen ? (
+                  <fieldset className="option-chart-periods" aria-label={t("Chart timeframe")}>
+                    {CHART_PERIODS.map((p) => (
+                      <button
+                        key={p}
+                        type="button"
+                        className={period === p ? "active" : ""}
+                        onClick={() => onPeriodChange(p)}
+                      >
+                        {p}
+                      </button>
+                    ))}
+                  </fieldset>
+                ) : null}
+                <button
+                  type="button"
+                  className="option-chart-toggle"
+                  aria-expanded={chartOpen}
+                  onClick={() => {
+                    setChartOpen((prev) => {
+                      const next = !prev
+                      try {
+                        window.localStorage.setItem(CHART_OPEN_STORAGE_KEY, next ? "1" : "0")
+                      } catch {
+                        // ignore storage errors
+                      }
+                      return next
+                    })
+                  }}
+                >
+                  {chartOpen ? (
+                    <>
+                      <span>{t("Collapse Chart")}</span>
+                      <ChevronUp size={14} aria-hidden="true" />
+                    </>
+                  ) : (
+                    <>
+                      <span>{t("Expand Chart")}</span>
+                      <ChevronDown size={14} aria-hidden="true" />
+                    </>
+                  )}
+                </button>
+              </div>
+            </div>
+            {chartOpen ? (
+              <div className="option-chart-body">
+                {current ? (
+                  <PriceChart
+                    key={`OPTION-MAIN:${current.instrumentId}`}
+                    candles={candles}
+                    period={period}
+                    priceStep={
+                      Number(current.priceTickUnits ?? 0) /
+                      Number(assetScales[current.quoteAsset] ?? 1)
+                    }
+                    pricePrecision={current.pricePrecision ?? (isInverseOption(current) ? 4 : 2)}
+                    volumeUnit={current.baseAsset}
+                    demo={false}
+                    unavailable={candles.length === 0}
+                    onLoadMoreHistory={onLoadMoreCandles}
+                  />
+                ) : (
+                  <div className="option-chart-empty muted">
+                    {t("Select an option contract above to view its K-Line chart.")}
+                  </div>
+                )}
+              </div>
+            ) : null}
+          </section>
+
           <section
+            data-option-tour-target="greeks"
             className={`option-account-shell ${activeTourStepId === "greeks" ? "option-tour-highlight" : ""}`}
           >
             <div

@@ -291,6 +291,7 @@ export function OptionOrderDrawer({
 
   return (
     <aside
+      data-option-tour-target="ticket"
       className={`option-order-pane ${isDrawerMode ? "drawer" : ""} ${tourHighlighted ? "option-tour-highlight" : ""}`}
       aria-label={t("Option order panel")}
     >

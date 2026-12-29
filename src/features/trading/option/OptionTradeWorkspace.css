@@ -10,23 +10,61 @@
   color: var(--text-primary);
 }
 
-/* Onboarding Guide Banner */
-.option-tour-banner {
+/* Anchored Onboarding Coachmark Popover (Solid Opaque Surface per DESIGN.md) */
+.option-tour-popover {
+  position: fixed;
+  z-index: 60;
+  width: min(368px, calc(100vw - var(--space-6)));
   display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--space-4);
-  padding: var(--space-3) var(--space-4);
+  flex-direction: column;
+  gap: var(--space-3);
+  padding: var(--space-4);
   border-radius: var(--radius-sm);
   background: var(--bg-elevated-2);
   border: var(--hairline-width) solid var(--aurora-cyan);
-  box-shadow: var(--shadow-elevation-1);
+  box-shadow: var(--shadow-elevation-2);
 }
 
-.option-tour-content {
+.option-tour-popover::before {
+  content: "";
+  position: absolute;
+  width: 10px;
+  height: 10px;
+  background: var(--bg-elevated-2);
+  border: var(--hairline-width) solid var(--aurora-cyan);
+  transform: rotate(45deg);
+}
+
+.option-tour-popover.placement-bottom::before {
+  top: -6px;
+  left: var(--tour-arrow-offset, 32px);
+  border-right: none;
+  border-bottom: none;
+}
+
+.option-tour-popover.placement-top::before {
+  bottom: -6px;
+  left: var(--tour-arrow-offset, 32px);
+  border-left: none;
+  border-top: none;
+}
+
+.option-tour-popover.placement-left::before {
+  right: -6px;
+  top: var(--tour-arrow-offset, 32px);
+  border-left: none;
+  border-bottom: none;
+}
+
+.option-tour-popover.placement-floating::before {
+  display: none;
+}
+
+.option-tour-popover-head {
   display: flex;
   align-items: center;
-  gap: var(--space-3);
+  justify-content: space-between;
+  gap: var(--space-2);
 }
 
 .option-tour-badge {
@@ -39,16 +77,27 @@
   color: var(--text-inverse);
 }
 
-.option-tour-content strong {
+.option-tour-popover-body strong {
   display: block;
   font-size: var(--text-sm);
-  margin-bottom: var(--space-half);
+  color: var(--text-primary);
+  margin-bottom: var(--space-1);
 }
 
-.option-tour-content p {
+.option-tour-popover-body p {
   margin: var(--space-0);
   font-size: var(--text-xs);
+  line-height: 1.5;
   color: var(--text-secondary);
+}
+
+.option-tour-popover-foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  padding-top: var(--space-2);
+  border-top: var(--hairline-width) solid var(--border-subtle);
 }
 
 .option-tour-actions {
@@ -61,7 +110,6 @@
 .option-tour-dots {
   display: flex;
   gap: var(--space-1);
-  margin-right: var(--space-1);
 }
 
 .option-tour-dots span {
@@ -1280,6 +1328,101 @@
   background: var(--down-base);
   border: var(--hairline-width) solid var(--down-base);
   color: var(--down-text-on);
+}
+
+/* Collapsible K-Line Chart Panel above Positions */
+.option-chart-panel {
+  border-radius: var(--radius-sm);
+  background: var(--bg-elevated-1);
+  border: var(--hairline-width) solid var(--border-subtle);
+  overflow: hidden;
+}
+
+.option-chart-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  padding: var(--space-2) var(--space-3);
+  background: var(--bg-elevated-2);
+  border-bottom: var(--hairline-width) solid var(--border-subtle);
+  flex-wrap: wrap;
+}
+
+.option-chart-title {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  font-size: var(--text-xs);
+  color: var(--text-primary);
+}
+
+.option-chart-symbol {
+  font-size: var(--text-xs);
+  color: var(--text-secondary);
+}
+
+.option-chart-controls {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  flex-wrap: wrap;
+}
+
+.option-chart-periods {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  border: 0;
+  margin: var(--space-0);
+  padding: var(--space-0);
+}
+
+.option-chart-periods button {
+  height: var(--control-sm);
+  padding: var(--space-0) var(--space-2);
+  border-radius: var(--radius-xs);
+  background: var(--bg-elevated-1);
+  border: var(--hairline-width) solid var(--border-subtle);
+  color: var(--text-secondary);
+  font-size: var(--text-2xs);
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.option-chart-periods button.active {
+  background: var(--bg-elevated-3);
+  border-color: var(--aurora-cyan);
+  color: var(--text-primary);
+}
+
+.option-chart-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  height: var(--control-sm);
+  padding: var(--space-0) var(--space-2);
+  border-radius: var(--radius-xs);
+  background: var(--bg-elevated-3);
+  border: var(--hairline-width) solid var(--border-default);
+  color: var(--text-primary);
+  font-size: var(--text-2xs);
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.option-chart-body {
+  min-height: 260px;
+  padding: var(--space-2);
+  background: var(--bg-elevated-1);
+}
+
+.option-chart-empty {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 220px;
+  font-size: var(--text-xs);
 }
 
 /* Bottom Account & Greeks Panel */
