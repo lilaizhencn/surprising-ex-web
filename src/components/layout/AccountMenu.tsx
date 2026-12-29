@@ -1,4 +1,13 @@
-import { CircleUserRound, LogOut } from "lucide-react"
+import {
+  Check,
+  ChevronRight,
+  CircleUserRound,
+  ClipboardList,
+  LogOut,
+  ShieldCheck,
+  Users,
+  Wallet,
+} from "lucide-react"
 import { useEffect, useRef, useState } from "react"
 import { loadSubAccounts, type SubAccountRecord } from "../../api/accountApi"
 import { switchOperatingAccount } from "../../api/subAccountApi"
@@ -44,16 +53,18 @@ export function AccountMenu({
     }
   }, [open])
   const operating = session.operatingAccount
+  const isMain = isParentOperatingAccount(session)
   const accountLabel =
-    (!isParentOperatingAccount(session) && (operating?.displayName || operating?.username)) ||
+    (!isMain && (operating?.displayName || operating?.username)) ||
     session.user.displayName ||
     session.user.email ||
     `UID ${session.user.userId}`
+  const initials = accountLabel.trim().slice(0, 1).toUpperCase() || "U"
   const items = [
-    { label: "Assets", href: "/assets" },
-    { label: "Orders", href: "/orders" },
-    { label: "Account security", href: "/security/account" },
-    { label: "Sub-Accounts", href: "/sub-accounts" },
+    { label: "Assets", href: "/assets", Icon: Wallet, tone: "emerald" },
+    { label: "Orders", href: "/orders", Icon: ClipboardList, tone: "cyan" },
+    { label: "Account security", href: "/security/account", Icon: ShieldCheck, tone: "amber" },
+    { label: "Sub-Accounts", href: "/sub-accounts", Icon: Users, tone: "violet" },
   ] as const
   return (
     <div ref={container} className="nav-account-wrap">
@@ -66,7 +77,7 @@ export function AccountMenu({
         aria-haspopup="menu"
         onClick={() => setOpen((value) => !value)}
       >
-        <CircleUserRound size={20} />
+        <CircleUserRound size={19} className="nav-account-trigger-icon" />
         {session.user.displayName ? (
           <span className="nav-display-name" title={session.user.displayName}>
             {session.user.displayName}
@@ -76,24 +87,40 @@ export function AccountMenu({
       {open ? (
         <div className="nav-account-menu" role="menu">
           <div className="nav-account-header" title={accountLabel}>
-            <strong>{accountLabel}</strong>
-            {session.user.email && session.user.email !== accountLabel ? (
-              <small>{session.user.email}</small>
-            ) : null}
+            <span className="nav-account-avatar" aria-hidden="true">
+              {initials}
+            </span>
+            <div className="nav-account-meta">
+              <div className="nav-account-name-row">
+                <strong>{accountLabel}</strong>
+                <span className={`nav-account-role-pill ${isMain ? "main" : "sub"}`}>
+                  {isMain ? t("Main account") : t("Sub-account")}
+                </span>
+              </div>
+              {session.user.email && session.user.email !== accountLabel ? (
+                <small>{session.user.email}</small>
+              ) : null}
+            </div>
           </div>
           <AccountSwitcher session={session} />
           <hr className="nav-account-divider" />
-          {items.map((item) => (
-            <a
-              key={item.href}
-              href={item.href}
-              role="menuitem"
-              aria-current={pathname.startsWith(item.href) ? "page" : undefined}
-              onClick={() => setOpen(false)}
-            >
-              {t(item.label)}
-            </a>
-          ))}
+          <div className="nav-account-links">
+            {items.map(({ label, href, Icon, tone }) => (
+              <a
+                key={href}
+                href={href}
+                role="menuitem"
+                aria-current={pathname.startsWith(href) ? "page" : undefined}
+                onClick={() => setOpen(false)}
+              >
+                <span className={`nav-menu-icon tone-${tone}`} aria-hidden="true">
+                  <Icon size={15} />
+                </span>
+                <span className="nav-menu-label">{t(label)}</span>
+                <ChevronRight size={14} className="nav-menu-arrow" aria-hidden="true" />
+              </a>
+            ))}
+          </div>
           <hr className="nav-account-divider" />
           <button
             type="button"
@@ -104,8 +131,10 @@ export function AccountMenu({
               onLogout()
             }}
           >
-            <LogOut size={15} aria-hidden="true" />
-            {t("Sign out")}
+            <span className="nav-menu-icon tone-rose" aria-hidden="true">
+              <LogOut size={15} />
+            </span>
+            <span className="nav-menu-label">{t("Sign out")}</span>
           </button>
         </div>
       ) : null}
@@ -224,10 +253,14 @@ export function AccountChoice({
       disabled={pending}
       onClick={onSelect}
     >
+      <span className={`nav-choice-dot ${selected ? "active" : ""}`} aria-hidden="true">
+        {label.trim().slice(0, 1).toUpperCase()}
+      </span>
       <span className="nav-account-choice-label">
         <span>{label}</span>
         <small>{detail}</small>
       </span>
+      {selected ? <Check size={14} className="nav-choice-check" aria-hidden="true" /> : null}
     </button>
   )
 }
