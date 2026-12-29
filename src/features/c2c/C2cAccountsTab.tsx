@@ -10,6 +10,7 @@ import {
 } from "../../api/c2cTrading"
 import { useConfirmDialog } from "../../components/ui/ConfirmDialog"
 import { DropdownSelect } from "../../components/ui/DropdownSelect"
+import { EmptyStateGlyph } from "../../components/ui/Primitives"
 import { t, tf } from "../../i18n"
 import { c2cStatusLabel } from "./C2cOrderPanel"
 
@@ -22,6 +23,7 @@ type FieldFn = (
 
 export function C2cAccountsTab({
   owner,
+  loading = false,
   accounts,
   currentAccountPage,
   accountPages,
@@ -39,6 +41,7 @@ export function C2cAccountsTab({
   field,
 }: {
   owner: string
+  loading?: boolean
   accounts: Awaited<ReturnType<typeof c2cAccounts>>["items"]
   currentAccountPage: number
   accountPages: number
@@ -68,11 +71,18 @@ export function C2cAccountsTab({
       <div className="c2c-accounts-workspace">
         <div className="c2c-accounts-list">
           <div className="c2c-offers">
-            {accounts.length === 0 && (
-              <p className="c2c-offers-empty" role="status">
-                {t("暂无收款账户")}
-              </p>
-            )}
+            {loading && accounts.length === 0 ? (
+              [0, 1].map((slot) => (
+                <div key={slot} className="c2c-panel c2c-skeleton-card" aria-hidden="true">
+                  <span className="skeleton c2c-skel-line w-40" />
+                  <span className="skeleton c2c-skel-line w-70" />
+                </div>
+              ))
+            ) : accounts.length === 0 ? (
+              <div className="c2c-offers-empty" role="status" aria-label={t("收款账户")}>
+                <EmptyStateGlyph />
+              </div>
+            ) : null}
             {accounts.slice(currentAccountPage * 8, (currentAccountPage + 1) * 8).map((a) => (
               <article key={a.accountId} className="c2c-panel c2c-account-card">
                 <div className="c2c-account-card-head">

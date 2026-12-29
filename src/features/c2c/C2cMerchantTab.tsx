@@ -21,6 +21,7 @@ import { c2cStatusLabel } from "./C2cOrderPanel"
 
 export function C2cMerchantTab({
   owner,
+  loading = false,
   me,
   bond,
   canStake,
@@ -40,6 +41,7 @@ export function C2cMerchantTab({
   submit,
 }: {
   owner: string
+  loading?: boolean
   me: Awaited<ReturnType<typeof c2cMe>> | null | undefined
   bond: Awaited<ReturnType<typeof c2cBond>> | null | undefined
   canStake: boolean
@@ -82,6 +84,16 @@ export function C2cMerchantTab({
       })
     return () => controller.abort()
   }, [bondAsset, owner])
+
+  if (loading && !me) {
+    return (
+      <div className="c2c-panel c2c-skeleton-card" aria-busy="true">
+        <span className="skeleton c2c-skel-line w-40" />
+        <span className="skeleton c2c-skel-line w-70" />
+        <span className="skeleton c2c-skel-line w-55" />
+      </div>
+    )
+  }
 
   const merchant = me?.merchant ?? null
   const isApproved = merchant?.status === "APPROVED"

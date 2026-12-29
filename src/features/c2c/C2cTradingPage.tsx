@@ -106,7 +106,8 @@ function C2cTradingHome({ owner }: { owner: string }) {
       </nav>
       {tab === "messages" ? (
         <C2cPage {...(conversation ? { initialConversation: conversation } : {})} />
-      ) : (
+      ) : null}
+      <div hidden={tab === "messages"}>
         <TradingWorkspace
           key={owner}
           owner={owner}
@@ -115,7 +116,7 @@ function C2cTradingHome({ owner }: { owner: string }) {
           chat={chat}
           onBusyChange={changeBusy}
         />
-      )}
+      </div>
     </div>
   )
 }
@@ -790,24 +791,10 @@ function TradingWorkspace({
             setOrderOffset={setOrderOffset}
           />
         )}
-        {!workspaceReady &&
-          !workspaceErrors.length &&
-          !loadError &&
-          !order &&
-          (tab === "merchant" || tab === "accounts") && (
-            <div className="c2c-offers" aria-busy="true">
-              {[0, 1, 2].map((slot) => (
-                <div key={slot} className="c2c-panel c2c-skeleton-card" aria-hidden="true">
-                  <span className="skeleton c2c-skel-line w-40" />
-                  <span className="skeleton c2c-skel-line w-70" />
-                  <span className="skeleton c2c-skel-line w-55" />
-                </div>
-              ))}
-            </div>
-          )}
-        {workspaceReady && !order && tab === "merchant" && (
+        {!order && tab === "merchant" && (
           <C2cMerchantTab
             owner={owner}
+            loading={!workspaceReady && !workspaceErrors.length && !loadError}
             me={me}
             bond={bond}
             canStake={canStake}
@@ -827,9 +814,10 @@ function TradingWorkspace({
             submit={submit}
           />
         )}
-        {workspaceReady && !order && tab === "accounts" && (
+        {!order && tab === "accounts" && (
           <C2cAccountsTab
             owner={owner}
+            loading={!workspaceReady && !workspaceErrors.length && !loadError}
             accounts={accounts}
             currentAccountPage={currentAccountPage}
             accountPages={accountPages}
