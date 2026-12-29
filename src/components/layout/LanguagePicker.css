@@ -28,8 +28,14 @@
 }
 
 .lang-trigger-globe {
-  color: var(--aurora-cyan);
+  color: var(--text-secondary);
   flex-shrink: 0;
+  transition: color 150ms var(--ease-standard);
+}
+
+.lang-trigger:hover .lang-trigger-globe,
+.lang-trigger.open .lang-trigger-globe {
+  color: var(--text-primary);
 }
 
 .lang-trigger-code {
@@ -71,7 +77,7 @@
 }
 
 .lang-popover-icon {
-  color: var(--aurora-cyan);
+  color: var(--text-secondary);
 }
 
 .lang-grid {

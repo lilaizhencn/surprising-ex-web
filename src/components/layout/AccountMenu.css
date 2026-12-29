@@ -17,8 +17,13 @@
     border-color 150ms var(--ease-standard);
 }
 .nav-account-trigger-icon {
-  color: var(--aurora-cyan);
+  color: var(--text-secondary);
   flex-shrink: 0;
+  transition: color 150ms var(--ease-standard);
+}
+.nav-account:hover .nav-account-trigger-icon,
+.nav-account[aria-expanded="true"] .nav-account-trigger-icon {
+  color: var(--text-primary);
 }
 .nav-account.nav-account-named {
   display: inline-flex;

@@ -259,7 +259,7 @@ export function useRealtimeAssets(
         })
         .catch(() => {
           if (!closed) {
-            setFx(null)
+            // Preserve last valid FX quote on transient poll failures so the UI never flashes.
             setFxError(t("FX unavailable"))
           }
         })

@@ -7,6 +7,7 @@ import { t } from "../../i18n"
 import { IconButton } from "../ui/Primitives"
 import { AccountMenu } from "./AccountMenu"
 import { AeternMark } from "./AeternMark"
+import { CurrencyPicker } from "./CurrencyPicker"
 import { LanguagePicker } from "./LanguagePicker"
 import { MobileNavigation } from "./MobileNavigation"
 import { publicNavigation } from "./navigation"
@@ -106,6 +107,7 @@ export function TopNav({
             </span>
           </IconButton>
           <ThemePicker />
+          <CurrencyPicker />
           <LanguagePicker />
           <IconButton
             label={t("Open navigation")}

@@ -113,11 +113,23 @@ textarea {
 .nav-menu a {
   border-radius: var(--radius-md);
   font-size: var(--font-body-small);
+  transition:
+    background-color 140ms var(--ease-standard),
+    color 140ms var(--ease-standard);
+}
+.nav-menu a:hover {
+  background: var(--color-surface-active);
+  color: var(--color-primary);
 }
 .nav-menu a[aria-current="page"] {
   background: var(--color-surface-active);
   color: var(--color-primary);
   font-weight: 600;
+}
+.nav-menu:hover a[aria-current="page"]:not(:hover) {
+  background: transparent;
+  color: var(--color-ink);
+  font-weight: 500;
 }
 .nav-actions {
   display: flex;

@@ -9,9 +9,9 @@ import {
   loadFundingAssets,
 } from "../../api/funding"
 import { DropdownSelect } from "../../components/ui/DropdownSelect"
-import { Button, Field, Panel } from "../../components/ui/Primitives"
+import { Button, Field, Panel, StateView } from "../../components/ui/Primitives"
 import { t, useLocale } from "../../i18n"
-import { useSession } from "../../state/session"
+import { operatingAccountCapabilities, useSession } from "../../state/session"
 import { FundingAssetSelect } from "./FundingAssetSelect"
 import "./DepositPage.css"
 
@@ -27,6 +27,7 @@ export function DepositPage() {
   const locale = useLocale()
   const isZh = locale.startsWith("zh")
   const session = useSession()
+  const capabilities = operatingAccountCapabilities(session)
   const [requestedAsset] = useState(
     () => new URLSearchParams(window.location.search).get("asset")?.toUpperCase() ?? "",
   )
@@ -177,6 +178,17 @@ export function DepositPage() {
           <a className="route-link" href="/auth/login">
             {t("Go to login")}
           </a>
+        </Panel>
+      ) : !capabilities.canDeposit ? (
+        <Panel>
+          <StateView
+            kind="error"
+            message={
+              capabilities.isFrozen
+                ? t("This sub-account is frozen. Fund operations are disabled.")
+                : t("This sub-account is read-only. Fund operations are disabled.")
+            }
+          />
         </Panel>
       ) : (
         <div className="stack">

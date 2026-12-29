@@ -13,7 +13,7 @@ import { DropdownSelect } from "../../components/ui/DropdownSelect"
 import { Button, Field, Panel, StateView } from "../../components/ui/Primitives"
 import { t, tf } from "../../i18n"
 import { decimalToUnits, isPositiveDecimal, signedUnitsToDecimal } from "../../lib/units"
-import { useSession } from "../../state/session"
+import { currentAccountUserId, operatingAccountCapabilities, useSession } from "../../state/session"
 import type { ProductLine } from "../../types/domain"
 import { PRODUCT_LINES } from "../../types/domain"
 import { productAccounts } from "./assetPortfolio"
@@ -53,7 +53,8 @@ function FundingForm() {
     error: string
     loading: boolean
   } | null>(null)
-  const balanceScope = `${session?.user.userId ?? ""}:${source}`
+  const activeAccountId = currentAccountUserId(session)
+  const balanceScope = `${activeAccountId ?? ""}:${source}`
   const balances = balanceRead?.scope === balanceScope ? balanceRead.rows : []
   const balanceLoading = balanceRead?.scope !== balanceScope || balanceRead.loading
   const balanceError = balanceRead?.scope === balanceScope ? balanceRead.error : ""
@@ -183,6 +184,16 @@ function FundingForm() {
     if (!session) {
       setState("error")
       setMessage(t("Please sign in before funding operations."))
+      return
+    }
+    const capabilities = operatingAccountCapabilities(session)
+    if (!capabilities.canTransfer) {
+      setState("error")
+      setMessage(
+        capabilities.isFrozen
+          ? t("This sub-account is frozen. Fund operations are disabled.")
+          : t("This sub-account is read-only. Fund operations are disabled."),
+      )
       return
     }
     if (!assetScales[asset] || balanceLoading || balanceError || precisionError) return

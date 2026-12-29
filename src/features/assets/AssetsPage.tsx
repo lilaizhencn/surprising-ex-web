@@ -1,5 +1,5 @@
 import { ArrowRight, EyeOff, Plus, Send, Shuffle } from "lucide-react"
-import { useCallback, useEffect, useState } from "react"
+import { useCallback, useEffect, useRef, useState } from "react"
 import { loadAssetScales } from "../../api/endpoints"
 import { productLineLabels } from "../../components/layout/navigation"
 import { AssetIcon, Panel, SearchField, StateView } from "../../components/ui/Primitives"
@@ -8,7 +8,8 @@ import { t } from "../../i18n"
 import { config } from "../../lib/config"
 import { demoBalances } from "../../lib/demo"
 import { readStoredValue } from "../../lib/storage"
-import { useSession } from "../../state/session"
+import { formatFiatValue, useDisplayCurrency } from "../../state/currency"
+import { currentAccountUserId, operatingAccountCapabilities, useSession } from "../../state/session"
 import { type Balance, PRODUCT_LINES } from "../../types/domain"
 import { TradeToast } from "../trading/TradePageOverlays"
 import {
@@ -16,7 +17,6 @@ import {
   allocationGradient,
   allocationSegments,
   assetAmount,
-  assetUsd,
   productAccountKey,
   productAccounts,
 } from "./assetPortfolio"
@@ -31,7 +31,18 @@ export function AssetsPage({ account }: { readonly account: string | null }) {
   const [hideZero, setHideZero] = useState(false)
   const [assetScales, setAssetScales] = useState<Readonly<Record<string, string>>>({})
   const session = useSession()
+  const displayCurrency = useDisplayCurrency()
+  const capabilities = operatingAccountCapabilities(session)
   const realtime = useRealtimeAssets(session, assetScales)
+  const scopeId = `${currentAccountUserId(session) ?? "guest"}:${account ?? "overview"}`
+  const lastStableRef = useRef<{ scope: string; total: number | null; loaded: boolean }>({
+    scope: scopeId,
+    total: null,
+    loaded: false,
+  })
+  if (lastStableRef.current.scope !== scopeId) {
+    lastStableRef.current = { scope: scopeId, total: null, loaded: false }
+  }
   const overview = !account || account === "overview"
   const selectedLine = Object.values(PRODUCT_LINES).find(
     (line) => productAccountKey(line) === account,
@@ -61,19 +72,39 @@ export function AssetsPage({ account }: { readonly account: string | null }) {
   )
   const balances = aggregateAssets(rows)
   const error = metadataError ?? realtime.error
-  const total =
+  const rawTotal =
     allReady && !metadataError && balances.every((row) => row.estimatedUsd !== null)
       ? balances.reduce((sum, row) => sum + (row.estimatedUsd ?? 0), 0)
       : null
-  const allocation = allReady && total !== null ? allocationSegments(balances) : []
+  if (allReady) {
+    lastStableRef.current.loaded = true
+  }
+  if (rawTotal !== null) {
+    lastStableRef.current.total = rawTotal
+  }
+  const total =
+    rawTotal ??
+    (lastStableRef.current.total !== null
+      ? lastStableRef.current.total
+      : scopeUnavailable
+        ? 0
+        : null)
+  const allocation =
+    (allReady || lastStableRef.current.loaded) && total !== null ? allocationSegments(balances) : []
   const negativeEquity = balances.some((row) => row.estimatedUsd !== null && row.estimatedUsd < 0)
   const transientValuationError =
     error === t("Valuation prices are unavailable or expired.") ||
-    error === t("FX quote has expired")
-  // Stay on the reserved skeleton until every in-scope snapshot is ready so partial
-  // valuations cannot swap the overview, product cards, or balance list to a new height.
+    error === t("FX quote has expired") ||
+    error === t("FX unavailable")
+  // Only show skeleton before initial data has ever loaded for this scope;
+  // never flash back to skeleton during background refreshes or transient valuation hiccups.
   const layoutPending =
-    !demo && !scopeUnavailable && !metadataError && !allReady && (!error || transientValuationError)
+    !demo &&
+    !lastStableRef.current.loaded &&
+    !scopeUnavailable &&
+    !metadataError &&
+    !allReady &&
+    (!error || transientValuationError)
   const alertError =
     error &&
     error !== t("The service returned an unexpected response. Please refresh and try again.") &&
@@ -117,9 +148,18 @@ export function AssetsPage({ account }: { readonly account: string | null }) {
     return () => controller.abort()
   }, [session])
 
+  const formatFiat = (value: number | null, compact = false) => {
+    if (hidden) return "••••••"
+    if (metadataError) return formatFiatValue(0, displayCurrency, { compact })
+    if (value === null || !Number.isFinite(value))
+      return formatFiatValue(0, displayCurrency, { compact })
+    return formatFiatValue(value, displayCurrency, { compact })
+  }
+
   const amount = (balance: Balance, kind: "available" | "locked" | "total") =>
     hidden ? "••••••" : metadataError ? "—" : assetAmount(balance, kind)
-  const usd = (value: number | null) => (hidden ? "••••••" : metadataError ? "—" : assetUsd(value))
+  const fiatCell = (value: number | null) =>
+    hidden ? "••••••" : value === null ? formatFiatValue(0, displayCurrency) : formatFiat(value)
   const actions = (asset?: string) => {
     const queryString = asset ? `?asset=${encodeURIComponent(asset)}` : ""
     const transferQuery = selectedLine
@@ -127,18 +167,24 @@ export function AssetsPage({ account }: { readonly account: string | null }) {
       : queryString
     return (
       <>
-        <a href={`/assets/deposit${queryString}`}>
-          <Plus size={15} aria-hidden="true" />
-          {t("Deposit")}
-        </a>
-        <a href={`/assets/withdraw${queryString}`}>
-          <Send size={15} aria-hidden="true" />
-          {t("Withdraw")}
-        </a>
-        <a href={`/assets/transfer${transferQuery}`}>
-          <Shuffle size={15} aria-hidden="true" />
-          {t("Transfer")}
-        </a>
+        {capabilities.canDeposit ? (
+          <a href={`/assets/deposit${queryString}`}>
+            <Plus size={15} aria-hidden="true" />
+            {t("Deposit")}
+          </a>
+        ) : null}
+        {capabilities.canWithdraw ? (
+          <a href={`/assets/withdraw${queryString}`}>
+            <Send size={15} aria-hidden="true" />
+            {t("Withdraw")}
+          </a>
+        ) : null}
+        {capabilities.canTransfer ? (
+          <a href={`/assets/transfer${transferQuery}`}>
+            <Shuffle size={15} aria-hidden="true" />
+            {t("Transfer")}
+          </a>
+        ) : null}
       </>
     )
   }
@@ -174,24 +220,37 @@ export function AssetsPage({ account }: { readonly account: string | null }) {
               <div
                 className={`balance-number mono${layoutPending || total !== null || hidden ? "" : " is-fallback"}`}
               >
-                <span className="balance-number-value">
+                <span
+                  className="balance-number-value"
+                  title={
+                    !hidden && total !== null ? formatFiatValue(total, displayCurrency) : undefined
+                  }
+                >
                   {hidden ? (
                     <span role="img" aria-label={t("Balances hidden")}>
                       ••••••
                     </span>
                   ) : total !== null ? (
-                    assetUsd(total)
+                    formatFiatValue(total, displayCurrency, { compact: true })
                   ) : layoutPending ? (
                     <span className="asset-value-skeleton" aria-hidden="true" />
                   ) : (
-                    t("Valuation unavailable")
+                    formatFiatValue(0, displayCurrency)
                   )}
                 </span>
               </div>
               <p className="assets-valuation-note">
                 {t("USD estimates include unrealized PnL for derivatives.")}
               </p>
-              <div className="balance-actions">{actions()}</div>
+              {!capabilities.canTransfer && !capabilities.canDeposit ? (
+                <div className="assets-permission-banner" role="status">
+                  {capabilities.isFrozen
+                    ? t("This sub-account is frozen. Fund operations are disabled.")
+                    : t("This sub-account is read-only. Fund operations are disabled.")}
+                </div>
+              ) : (
+                <div className="balance-actions">{actions()}</div>
+              )}
             </Panel>
             <Panel className="distribution">
               <h2>{t("Asset distribution")}</h2>
@@ -224,7 +283,9 @@ export function AssetsPage({ account }: { readonly account: string | null }) {
                         </span>
                         <span className="distribution-value">
                           <strong>{segment.percent.toFixed(1)}%</strong>
-                          <small className="mono">{assetUsd(segment.value)}</small>
+                          <small className="mono">
+                            {formatFiatValue(segment.value, displayCurrency, { compact: true })}
+                          </small>
                         </span>
                       </div>
                     ))}
@@ -280,8 +341,19 @@ export function AssetsPage({ account }: { readonly account: string | null }) {
                       key={line}
                     >
                       <span>{t(productLineLabels[line])}</span>
-                      <strong className="mono">
-                        {hidden ? "••••••" : !ready ? "—" : assetUsd(value)}
+                      <strong
+                        className="mono"
+                        title={
+                          !hidden && ready && value !== null
+                            ? formatFiatValue(value, displayCurrency)
+                            : undefined
+                        }
+                      >
+                        {hidden
+                          ? "••••••"
+                          : ready && value !== null
+                            ? formatFiatValue(value, displayCurrency, { compact: true })
+                            : formatFiatValue(0, displayCurrency)}
                       </strong>
                       <small>
                         {t(
@@ -331,17 +403,11 @@ export function AssetsPage({ account }: { readonly account: string | null }) {
                     <thead>
                       <tr>
                         <th scope="col">{t("Asset")}</th>
-                        <th scope="col" className="number">
-                          {t("Total balance")}
-                        </th>
-                        <th scope="col" className="number">
-                          {t("Available")}
-                        </th>
-                        <th scope="col" className="number">
-                          {t("Frozen")}
-                        </th>
-                        <th scope="col" className="number">
-                          {t("Estimated value (USD)")}
+                        <th scope="col">{t("Total balance")}</th>
+                        <th scope="col">{t("Available")}</th>
+                        <th scope="col">{t("Frozen")}</th>
+                        <th scope="col">
+                          {t("Estimated value")} ({displayCurrency.code})
                         </th>
                         <th scope="col">{t("Action")}</th>
                       </tr>
@@ -363,10 +429,19 @@ export function AssetsPage({ account }: { readonly account: string | null }) {
                                   <strong>{balance.asset}</strong>
                                 </span>
                               </td>
-                              <td className="number mono">{amount(balance, "total")}</td>
-                              <td className="number mono">{amount(balance, "available")}</td>
-                              <td className="number mono">{amount(balance, "locked")}</td>
-                              <td className="number mono">{usd(balance.estimatedUsd)}</td>
+                              <td className="mono">{amount(balance, "total")}</td>
+                              <td className="mono">{amount(balance, "available")}</td>
+                              <td className="mono">{amount(balance, "locked")}</td>
+                              <td
+                                className="mono"
+                                title={
+                                  !hidden && balance.estimatedUsd !== null
+                                    ? formatFiatValue(balance.estimatedUsd, displayCurrency)
+                                    : undefined
+                                }
+                              >
+                                {fiatCell(balance.estimatedUsd)}
+                              </td>
                               <td>
                                 <div className="asset-row-actions">{actions(balance.asset)}</div>
                               </td>
@@ -391,7 +466,7 @@ export function AssetsPage({ account }: { readonly account: string | null }) {
                               <AssetIcon asset={balance.asset} />
                               <strong>{balance.asset}</strong>
                             </span>
-                            <span className="mono">{usd(balance.estimatedUsd)}</span>
+                            <span className="mono">{fiatCell(balance.estimatedUsd)}</span>
                           </div>
                           <dl>
                             {(["total", "available", "locked"] as const).map((kind) => (

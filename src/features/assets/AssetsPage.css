@@ -372,6 +372,8 @@
   font-weight: 600;
   letter-spacing: 0;
   text-transform: none;
+  text-align: left;
+  vertical-align: middle;
 }
 .assets-page .asset-account-table th:nth-child(1) {
   inline-size: 15%;
@@ -394,20 +396,39 @@
 .assets-page .asset-account-table td {
   block-size: 64px;
   font-size: var(--font-body-small);
-}
-.assets-page .asset-account-table td.number {
+  text-align: left;
+  vertical-align: middle;
   overflow: clip;
   text-overflow: ellipsis;
 }
+.assets-permission-banner {
+  margin-top: auto;
+  padding: var(--space-2) var(--space-3);
+  border-radius: var(--radius-sm);
+  border: var(--hairline-width) solid var(--border-subtle);
+  background: var(--bg-elevated-2);
+  color: var(--text-secondary);
+  font-size: var(--text-xs);
+  line-height: 1.5;
+}
 .assets-page .asset-row-actions {
+  display: inline-flex;
+  align-items: center;
+  justify-content: flex-start;
+  flex-wrap: nowrap;
   gap: var(--space-2);
+  margin-left: -6px;
 }
 .assets-page .asset-row-actions a {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
   min-block-size: 32px;
-  padding: 0 var(--space-3);
+  padding: 0 8px;
   border: 1px solid transparent;
   border-radius: var(--radius-sm);
   font-size: var(--font-label);
+  white-space: nowrap;
   transition:
     background var(--motion-fast),
     border-color var(--motion-fast),

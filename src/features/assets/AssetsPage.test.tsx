@@ -4,7 +4,8 @@ import { useRealtimeAssets } from "../../hooks/useRealtimeAssets"
 import { AssetsPage } from "./AssetsPage"
 
 vi.mock("../../hooks/useRealtimeAssets", () => ({ useRealtimeAssets: vi.fn() }))
-vi.mock("../../state/session", () => ({
+vi.mock("../../state/session", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("../../state/session")>()),
   useSession: () => ({ user: { userId: "1" }, sessionKey: "access" }),
 }))
 beforeEach(() =>
@@ -20,7 +21,7 @@ beforeEach(() =>
 )
 it("shows a real zero cash balance as zero", () => {
   const html = renderToStaticMarkup(<AssetsPage account="spot" />)
-  expect(html.match(/<td class="number mono">0<\/td>/g)).toHaveLength(3)
+  expect(html.match(/<td class="mono">0<\/td>/g)).toHaveLength(3)
 })
 it("keeps the overview size stable while snapshots are still syncing", () => {
   vi.mocked(useRealtimeAssets).mockReturnValue({
@@ -46,6 +47,6 @@ it("keeps errors visible when cash data already exists", () => {
   })
   const html = renderToStaticMarkup(<AssetsPage account="spot" />)
   expect(html).toContain("FX unavailable")
-  expect(html).toContain("Valuation unavailable")
+  expect(html).toContain("$0.00")
   expect(html).not.toContain("Retry")
 })

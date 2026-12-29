@@ -8,6 +8,7 @@ import {
   decimalToUnits,
   isPositiveDecimal,
 } from "../../lib/units"
+import { loadSession, operatingAccountCapabilities } from "../../state/session"
 import {
   type Market,
   type OrderSide,
@@ -379,6 +380,15 @@ export function prepareOrderSubmission(
 export async function submitPreparedOrder(
   command: PreparedOrderSubmission,
 ): Promise<{ readonly accepted: boolean; readonly message: string }> {
+  const capabilities = operatingAccountCapabilities(loadSession())
+  if (!capabilities.canTrade) {
+    return {
+      accepted: false,
+      message: capabilities.isFrozen
+        ? t("This sub-account is frozen. Trading is disabled.")
+        : t("This sub-account is read-only. Trading is disabled."),
+    }
+  }
   if (command.kind === "oco") {
     const response = await placeBatchTriggerOrders(command.body, command.productLine)
     if (response["completed"] !== 2 || response["failed"] !== 0)

@@ -8,21 +8,30 @@ import {
   Users,
   WalletCards,
 } from "lucide-react"
-import { useState } from "react"
+import { useEffect, useState } from "react"
+import { useBrowserNavigation } from "../../hooks/useBrowserNavigation"
 import { t } from "../../i18n"
 import { assetNavigation, securityNavigation } from "./navigation"
 
 export function AccountSidebar() {
+  useBrowserNavigation()
   const pathname = window.location.pathname
   const account = new URLSearchParams(window.location.search).get("account")
-  const [assetsOpen, setAssetsOpen] = useState(
+  const inAssetsGroup =
     pathname === "/assets" ||
-      pathname === "/assets/ledger" ||
-      pathname === "/orders" ||
-      pathname === "/assets/orders" ||
-      Boolean(account),
-  )
-  const [securityOpen, setSecurityOpen] = useState(pathname.startsWith("/security/"))
+    pathname === "/assets/ledger" ||
+    pathname === "/orders" ||
+    pathname === "/assets/orders" ||
+    Boolean(account)
+  const inSecurityGroup = pathname.startsWith("/security/")
+  const [assetsOpen, setAssetsOpen] = useState(inAssetsGroup)
+  const [securityOpen, setSecurityOpen] = useState(inSecurityGroup)
+  useEffect(() => {
+    if (inAssetsGroup) setAssetsOpen(true)
+  }, [inAssetsGroup])
+  useEffect(() => {
+    if (inSecurityGroup) setSecurityOpen(true)
+  }, [inSecurityGroup])
   return (
     <aside className="account-sidebar">
       <div className="account-sidebar-heading">

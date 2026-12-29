@@ -108,3 +108,48 @@ export function currentOperatingAccount(
 ): OperatingAccount | null {
   return session?.operatingAccount ?? null
 }
+
+export interface OperatingAccountCapabilities {
+  readonly isParent: boolean
+  readonly isFrozen: boolean
+  readonly isReadOnly: boolean
+  readonly canTrade: boolean
+  readonly canDeposit: boolean
+  readonly canWithdraw: boolean
+  readonly canTransfer: boolean
+  readonly canManageSubAccounts: boolean
+}
+
+export function operatingAccountCapabilities(
+  session: AuthSession | null | undefined,
+): OperatingAccountCapabilities {
+  const isParent = isParentOperatingAccount(session)
+  const operating = currentOperatingAccount(session)
+  if (!operating || isParent) {
+    return {
+      isParent: true,
+      isFrozen: false,
+      isReadOnly: false,
+      canTrade: true,
+      canDeposit: true,
+      canWithdraw: true,
+      canTransfer: true,
+      canManageSubAccounts: true,
+    }
+  }
+  const subStatus = (operating.subAccountStatus ?? operating.status ?? "").toUpperCase()
+  const perms = (operating.subAccountPermissions ?? "").toUpperCase()
+  const isFrozen = subStatus === "FROZEN" || subStatus === "SUSPENDED" || subStatus === "DISABLED"
+  const isReadOnly = perms === "READONLY" || perms === "READ_ONLY"
+  const activeWritable = !isFrozen && !isReadOnly
+  return {
+    isParent: false,
+    isFrozen,
+    isReadOnly,
+    canTrade: activeWritable,
+    canDeposit: activeWritable,
+    canWithdraw: false,
+    canTransfer: activeWritable,
+    canManageSubAccounts: false,
+  }
+}

@@ -104,178 +104,81 @@ export function App() {
   return (
     <>
       <LegalUpdateDialog />
-      <Suspense
-        fallback={
-          <AppShell>
-            <div className="container section" aria-busy="true" />
-          </AppShell>
-        }
-      >
-        <AppRoutes key={location} />
-      </Suspense>
+      <AppRoutes location={location} />
     </>
   )
 }
 
-function AppRoutes() {
+function isAccountAreaPath(path: string): boolean {
+  return (
+    path === "/affiliate" ||
+    path === "/assets" ||
+    path === "/assets/ledger" ||
+    path === "/assets/deposit" ||
+    path === "/assets/withdraw" ||
+    path === "/assets/transfer" ||
+    path === "/security" ||
+    path === "/account/security" ||
+    path === "/security/account" ||
+    path === "/security/devices" ||
+    path === "/api" ||
+    path === "/sub-accounts" ||
+    path === "/account/sub-accounts" ||
+    path === "/compliance" ||
+    path === "/account/kyc" ||
+    path === "/compliance/verify" ||
+    path === "/account/kyc/verify" ||
+    path === "/orders" ||
+    path === "/assets/orders"
+  )
+}
+
+function AppRoutes({ location }: { readonly location: string }) {
   useLocale()
   const session = useSession()
   const path = window.location.pathname
-  if (path === "/legal" || path.startsWith("/legal/"))
-    return (
-      <AppShell>
-        <LegalPage />
-      </AppShell>
-    )
-  if (path === "/developers")
-    return (
-      <AppShell>
-        <DevelopersPage />
-      </AppShell>
-    )
-  if (path.startsWith("/auth/"))
-    return (
-      <AppShell>
-        <AuthPage mode={authMode(path)} />
-      </AppShell>
-    )
-  if (path === "/")
-    return (
-      <AppShell>
-        <HomePage />
-      </AppShell>
-    )
-  if (path === "/markets")
-    return (
-      <AppShell>
-        <MarketsPage />
-      </AppShell>
-    )
-  if (path === "/proof-of-reserves" || path === "/por")
-    return (
-      <AppShell>
-        <ProofOfReservesPage />
-      </AppShell>
-    )
-  if (path === "/vip")
-    return (
-      <AppShell>
-        <VipTierPage />
-      </AppShell>
-    )
-  if (path.startsWith("/trade/") && isSupportedTradeRoute(path.slice("/trade/".length)))
-    return (
-      <AppShell showFooter={false}>
-        <Suspense fallback={<div className="container section" aria-busy="true" />}>
-          <TradePage productKey={path.slice("/trade/".length)} />
-        </Suspense>
-      </AppShell>
-    )
-  if (path === "/affiliate")
-    return (
-      <AppShell accountArea>
-        <AffiliatePage key={String(session?.user.userId ?? "guest")} />
-      </AppShell>
-    )
-  if (path === "/assets")
-    return (
-      <AppShell accountArea>
-        <AssetsPage account={new URLSearchParams(window.location.search).get("account")} />
-      </AppShell>
-    )
-  if (path === "/c2c" || path === "/c2c/messages")
-    return (
-      <AppShell>
-        <C2cPage />
-      </AppShell>
-    )
-  if (path === "/assets/ledger")
-    return (
-      <AppShell accountArea>
-        <LedgerPage />
-      </AppShell>
-    )
-  if (path === "/assets/deposit")
-    return (
-      <AppShell accountArea>
-        <FundingPage mode="deposit" />
-      </AppShell>
-    )
-  if (path === "/assets/withdraw")
-    return (
-      <AppShell accountArea>
-        <FundingPage mode="withdraw" />
-      </AppShell>
-    )
-  if (path === "/assets/transfer")
-    return (
-      <AppShell accountArea>
-        <FundingPage mode="transfer" />
-      </AppShell>
-    )
-  if (path === "/security" || path === "/account/security" || path === "/security/account")
-    return (
-      <AppShell accountArea>
-        <AccountSecurityPage />
-      </AppShell>
-    )
-  if (path === "/security/devices")
-    return (
-      <AppShell accountArea>
-        <DeviceManagementPage />
-      </AppShell>
-    )
-  if (path === "/api")
-    return (
-      <AppShell accountArea>
-        <DeveloperApiPage />
-      </AppShell>
-    )
-  if (path === "/sub-accounts" || path === "/account/sub-accounts")
-    return (
-      <AppShell accountArea>
-        <SubAccountPage />
-      </AppShell>
-    )
-  if (path === "/compliance" || path === "/account/kyc")
-    return (
-      <AppShell accountArea>
-        <CompliancePage />
-      </AppShell>
-    )
-  if (path === "/compliance/verify" || path === "/account/kyc/verify")
-    return (
-      <AppShell accountArea>
-        <CompliancePage flow />
-      </AppShell>
-    )
-  if (path === "/orders" || path === "/assets/orders")
-    return (
-      <AppShell accountArea>
-        <OrdersPage />
-      </AppShell>
-    )
-  if (path === "/notifications")
-    return (
-      <AppShell>
-        <NotificationsPage />
-      </AppShell>
-    )
-  if (path === "/announcements")
-    return (
-      <AppShell>
-        <AnnouncementsPage />
-      </AppShell>
-    )
-  if (path === "/help")
-    return (
-      <AppShell>
-        <HelpPage />
-      </AppShell>
-    )
+  const accountArea = isAccountAreaPath(path)
+  const isTradeRoute =
+    path.startsWith("/trade/") && isSupportedTradeRoute(path.slice("/trade/".length))
+
+  const renderPage = () => {
+    if (path === "/legal" || path.startsWith("/legal/")) return <LegalPage />
+    if (path === "/developers") return <DevelopersPage />
+    if (path.startsWith("/auth/")) return <AuthPage mode={authMode(path)} />
+    if (path === "/") return <HomePage />
+    if (path === "/markets") return <MarketsPage />
+    if (path === "/proof-of-reserves" || path === "/por") return <ProofOfReservesPage />
+    if (path === "/vip") return <VipTierPage />
+    if (isTradeRoute) return <TradePage key={path} productKey={path.slice("/trade/".length)} />
+    if (path === "/affiliate")
+      return <AffiliatePage key={String(session?.user.userId ?? "guest")} />
+    if (path === "/assets")
+      return <AssetsPage account={new URLSearchParams(window.location.search).get("account")} />
+    if (path === "/c2c" || path === "/c2c/messages") return <C2cPage />
+    if (path === "/assets/ledger") return <LedgerPage />
+    if (path === "/assets/deposit") return <FundingPage mode="deposit" />
+    if (path === "/assets/withdraw") return <FundingPage mode="withdraw" />
+    if (path === "/assets/transfer") return <FundingPage mode="transfer" />
+    if (path === "/security" || path === "/account/security" || path === "/security/account")
+      return <AccountSecurityPage />
+    if (path === "/security/devices") return <DeviceManagementPage />
+    if (path === "/api") return <DeveloperApiPage />
+    if (path === "/sub-accounts" || path === "/account/sub-accounts") return <SubAccountPage />
+    if (path === "/compliance" || path === "/account/kyc") return <CompliancePage />
+    if (path === "/compliance/verify" || path === "/account/kyc/verify")
+      return <CompliancePage flow />
+    if (path === "/orders" || path === "/assets/orders") return <OrdersPage />
+    if (path === "/notifications") return <NotificationsPage />
+    if (path === "/announcements") return <AnnouncementsPage />
+    if (path === "/help") return <HelpPage />
+    return <NotFoundPage key={location} />
+  }
+
   return (
-    <AppShell>
-      <NotFoundPage />
+    <AppShell accountArea={accountArea} showFooter={!isTradeRoute}>
+      <Suspense fallback={<div className="container section" aria-busy="true" />}>
+        {renderPage()}
+      </Suspense>
     </AppShell>
   )
 }
