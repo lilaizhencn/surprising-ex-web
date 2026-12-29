@@ -23,11 +23,11 @@
   color-scheme: dark;
 
   /* 1. Deep-space background hierarchy (5 levels, no pure #000) */
-  --bg-void: oklch(0.145 0.004 260);
-  --bg-elevated-1: oklch(0.195 0.005 260);
-  --bg-elevated-2: oklch(0.238 0.006 260);
-  --bg-elevated-3: oklch(0.282 0.007 260);
-  --bg-elevated-4: oklch(0.328 0.008 260);
+  --bg-void: #000000;
+  --bg-elevated-1: #070708;
+  --bg-elevated-2: #111113;
+  --bg-elevated-3: #19191c;
+  --bg-elevated-4: #222226;
 
   /* 2. Aurora primary spectrum */
   --aurora-cyan: oklch(0.84 0.16 205);
@@ -265,17 +265,17 @@
 
 :root[data-theme="dark"],
 [data-preview-theme="dark"] {
-  --bg-void: #09090b;
-  --bg-elevated-1: #121215;
-  --bg-elevated-2: #1a1a1f;
-  --bg-elevated-3: #232329;
-  --bg-elevated-4: #2d2d35;
-  --border-subtle: rgb(255 255 255 / 0.08);
-  --border-default: rgb(255 255 255 / 0.14);
-  --border-strong: rgb(255 255 255 / 0.24);
-  --glass-1-bg: rgb(18 18 21 / 0.72);
-  --glass-2-bg: rgb(26 26 31 / 0.8);
-  --glass-3-bg: rgb(35 35 41 / 0.88);
+  --bg-void: #000000;
+  --bg-elevated-1: #070708;
+  --bg-elevated-2: #111113;
+  --bg-elevated-3: #19191c;
+  --bg-elevated-4: #222226;
+  --border-subtle: rgb(255 255 255 / 0.09);
+  --border-default: rgb(255 255 255 / 0.15);
+  --border-strong: rgb(255 255 255 / 0.25);
+  --glass-1-bg: rgb(0 0 0 / 0.72);
+  --glass-2-bg: rgb(10 10 12 / 0.8);
+  --glass-3-bg: rgb(17 17 19 / 0.88);
 }
 
 :root[data-theme="light"],

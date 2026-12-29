@@ -6,11 +6,11 @@
   },
   "color": {
     "background": {
-      "void": { "hex": "#0B0C0E", "oklch": "oklch(0.145 0.004 260)" },
-      "elevated1": { "hex": "#141518", "oklch": "oklch(0.195 0.005 260)" },
-      "elevated2": { "hex": "#1C1E22", "oklch": "oklch(0.238 0.006 260)" },
-      "elevated3": { "hex": "#25272C", "oklch": "oklch(0.282 0.007 260)" },
-      "elevated4": { "hex": "#2F3238", "oklch": "oklch(0.328 0.008 260)" }
+      "void": { "hex": "#000000", "oklch": "#000000" },
+      "elevated1": { "hex": "#070708", "oklch": "#070708" },
+      "elevated2": { "hex": "#111113", "oklch": "#111113" },
+      "elevated3": { "hex": "#19191C", "oklch": "#19191C" },
+      "elevated4": { "hex": "#222226", "oklch": "#222226" }
     },
     "aurora": {
       "cyan": { "hex": "#00E5FF", "oklch": "oklch(0.84 0.16 205)" },
