@@ -1,5 +1,5 @@
 .c2c-page {
-  padding-block: var(--space-6);
+  padding-block: var(--space-0);
 }
 .c2c-page-heading {
   display: flex;
@@ -14,18 +14,18 @@
 }
 .c2c-page-heading > span,
 .c2c-login p {
-  color: var(--color-ink-subtle);
-  font-size: var(--font-body-small);
+  color: var(--text-tertiary);
+  font-size: var(--text-sm);
 }
 .c2c-workspace {
   display: grid;
   grid-template-columns: minmax(280px, 340px) minmax(0, 1fr);
-  height: min(780px, calc(100dvh - 210px));
-  min-height: 460px;
+  height: min(760px, calc(100dvh - 180px));
+  min-height: 480px;
   overflow: hidden;
-  background: var(--color-surface);
-  border: 1px solid var(--color-border-soft);
-  border-radius: var(--radius-lg);
+  background: var(--bg-elevated-1);
+  border: var(--hairline-width) solid var(--border-subtle);
+  border-radius: var(--radius-sm);
 }
 .c2c-sidebar {
   display: flex;
@@ -214,15 +214,24 @@
   align-items: end;
   align-self: end;
 }
+.c2c-message-sender {
+  font-size: var(--text-2xs);
+  font-weight: 600;
+  color: var(--text-tertiary);
+  padding-inline: var(--space-1);
+}
 .c2c-message-bubble {
   padding: var(--space-3) var(--space-4);
-  border-radius: var(--radius-lg);
-  background: var(--color-surface-muted);
-  color: var(--color-ink);
+  border-radius: 14px 14px 14px 4px;
+  background: var(--bg-elevated-2);
+  border: var(--hairline-width) solid var(--border-subtle);
+  color: var(--text-primary);
   max-width: 100%;
 }
 .c2c-message.is-own .c2c-message-bubble {
-  background: var(--color-surface-active);
+  border-radius: 14px 14px 4px 14px;
+  background: color-mix(in oklab, var(--aurora-cyan) 14%, var(--bg-elevated-2));
+  border-color: color-mix(in oklab, var(--aurora-cyan) 32%, transparent);
 }
 .c2c-message-bubble p {
   margin: 0;
@@ -233,17 +242,22 @@
 .c2c-message-meta {
   display: flex;
   gap: var(--space-2);
-  font-size: var(--font-label);
-  color: var(--color-ink-subtle);
+  font-size: var(--text-2xs);
+  color: var(--text-tertiary);
 }
 .c2c-system-event {
   align-self: center;
   max-width: 90%;
   text-align: center;
-  display: grid;
-  gap: var(--space-1);
-  color: var(--color-ink-subtle);
-  font-size: var(--font-label);
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  padding: var(--space-1) var(--space-3);
+  border-radius: var(--radius-pill);
+  background: var(--bg-elevated-2);
+  border: var(--hairline-width) solid var(--border-subtle);
+  color: var(--text-tertiary);
+  font-size: var(--text-2xs);
 }
 .c2c-system-event time {
   opacity: 0.8;
@@ -365,21 +379,99 @@
   flex-direction: column;
   gap: var(--space-2);
   width: min(260px, 100%);
-  font-size: var(--font-label);
+  font-size: var(--text-2xs);
   overflow-wrap: anywhere;
 }
-.c2c-attachment-image > a:first-child {
+.c2c-image-preview-btn {
   display: block;
-  width: 260px;
-  max-width: 100%;
-  aspect-ratio: 13 / 9;
+  padding: var(--space-0) !important;
+  border: var(--hairline-width) solid var(--border-subtle) !important;
+  border-radius: var(--radius-xs) !important;
+  background: var(--bg-elevated-1) !important;
+  overflow: hidden;
+  cursor: zoom-in;
+  max-width: 240px;
 }
 .c2c-attachment img {
   display: block;
-  width: 100%;
-  height: 100%;
+  max-width: 240px;
+  max-height: 240px;
+  width: auto;
+  height: auto;
+  object-fit: cover;
+  border-radius: var(--radius-xs);
+}
+.c2c-attachment-foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+}
+.c2c-attachment-name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--text-secondary);
+}
+.c2c-lightbox-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 220;
+  display: grid;
+  place-items: center;
+  padding: var(--space-6);
+  background: rgba(0, 0, 0, 0.88);
+}
+.c2c-lightbox-dismiss {
+  position: absolute;
+  inset: 0;
+  background: transparent !important;
+  border: 0 !important;
+  padding: 0 !important;
+}
+.c2c-lightbox-card {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  max-width: min(92vw, 960px);
+  max-height: 90vh;
+  padding: var(--space-4);
+  border-radius: var(--radius-md);
+  background: var(--bg-elevated-2);
+  border: var(--hairline-width) solid var(--border-strong);
+}
+.c2c-lightbox-card img {
+  max-width: 100%;
+  max-height: 76vh;
+  width: auto;
+  height: auto;
   object-fit: contain;
-  border-radius: var(--radius-sm);
+  border-radius: var(--radius-xs);
+}
+.c2c-lightbox-close {
+  position: absolute;
+  top: var(--space-3);
+  right: var(--space-3);
+  display: inline-grid !important;
+  place-items: center;
+  width: 32px !important;
+  height: 32px !important;
+  min-height: 32px !important;
+  padding: 0 !important;
+  border-radius: var(--radius-pill) !important;
+  background: var(--bg-elevated-3) !important;
+  border: var(--hairline-width) solid var(--border-default) !important;
+  color: var(--text-primary) !important;
+}
+.c2c-lightbox-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  font-size: var(--text-xs);
+  color: var(--text-secondary);
 }
 .c2c-file-placeholder {
   display: grid;
@@ -543,7 +635,10 @@
   padding-bottom: var(--space-0);
   margin-bottom: var(--space-5);
 }
-.c2c-trading button:not(.dropdown-select):not(.dropdown-option) {
+.c2c-trading
+  button:not(.dropdown-select):not(.dropdown-option):not(.icon-button):not(.search-clear):not(
+    .c2c-conversation
+  ):not(.c2c-order-row):not(.c2c-image-preview-btn) {
   cursor: pointer;
   padding: var(--space-0) var(--space-3);
   background: var(--bg-elevated-2);
@@ -551,6 +646,77 @@
   border: var(--hairline-width) solid var(--border-default);
   border-radius: var(--radius-xs);
   font-size: var(--text-sm);
+}
+.c2c-trading .c2c-tabs button {
+  padding: var(--space-2) var(--space-0);
+  min-height: auto;
+  background: transparent;
+  border: 0;
+  border-radius: 0;
+  color: var(--text-tertiary);
+}
+.c2c-trading .c2c-tabs button[aria-pressed="true"] {
+  color: var(--text-primary);
+  border: 0;
+  box-shadow: 0 2px var(--text-primary);
+}
+.c2c-trading .icon-button {
+  display: inline-grid;
+  place-items: center;
+  width: var(--control-md);
+  height: var(--control-md);
+  min-height: var(--control-md);
+  padding: var(--space-0);
+  border: var(--hairline-width) solid var(--border-subtle);
+  border-radius: var(--radius-xs);
+  background: var(--bg-elevated-2);
+  color: var(--text-secondary);
+}
+.c2c-trading .icon-button:hover:not(:disabled) {
+  border-color: var(--border-default);
+  background: var(--bg-elevated-3);
+  color: var(--text-primary);
+}
+.c2c-order-card {
+  display: flex !important;
+  flex-direction: column;
+  gap: var(--space-3);
+  padding: var(--space-4) !important;
+  text-align: left;
+  transition:
+    border-color 150ms var(--ease-standard),
+    background-color 150ms var(--ease-standard);
+}
+.c2c-order-card:hover {
+  border-color: var(--border-default);
+  background: var(--bg-elevated-2);
+}
+.c2c-order-card-head,
+.c2c-order-card-foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+  width: 100%;
+}
+.c2c-order-side {
+  font-size: var(--text-sm);
+  font-weight: 600;
+}
+.c2c-order-side.buy {
+  color: var(--up-base);
+}
+.c2c-order-side.sell {
+  color: var(--down-base);
+}
+.c2c-order-card-amount {
+  font-size: var(--text-lg);
+  font-weight: 700;
+  color: var(--text-primary);
+}
+.c2c-order-card-foot {
+  font-size: var(--text-xs);
+  color: var(--text-tertiary);
 }
 .c2c-trading-tabs button {
   position: relative;
@@ -656,7 +822,7 @@
   line-height: 1.4;
   color: var(--text-tertiary);
 }
-.c2c-trading input,
+.c2c-trading input:not(.search-field input),
 .c2c-trading select,
 .c2c-trading textarea {
   width: 100%;
@@ -672,7 +838,16 @@
     border-color 150ms var(--ease-standard),
     box-shadow 150ms var(--ease-standard);
 }
-.c2c-trading input:focus-visible,
+.c2c-trading .search-field {
+  border-radius: var(--radius-xs);
+}
+.c2c-trading .search-field input {
+  border: 0;
+  background: transparent;
+  padding: var(--space-0);
+  box-shadow: none;
+}
+.c2c-trading input:not(.search-field input):focus-visible,
 .c2c-trading select:focus-visible,
 .c2c-trading textarea:focus-visible {
   outline: none;

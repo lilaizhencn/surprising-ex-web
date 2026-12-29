@@ -12,7 +12,14 @@ import {
 } from "../../api/c2c"
 import { c2cWrite } from "../../api/c2cTrading"
 import { DropdownSelect } from "../../components/ui/DropdownSelect"
-import { Badge, Button, IconButton, SearchField, StateView } from "../../components/ui/Primitives"
+import {
+  Badge,
+  Button,
+  EmptyStateGlyph,
+  IconButton,
+  SearchField,
+  StateView,
+} from "../../components/ui/Primitives"
 import { t, useLocale } from "../../i18n"
 import { config } from "../../lib/config"
 import { unitsToDecimal } from "../../lib/units"
@@ -63,6 +70,9 @@ function C2cWorkspace({
   const [conversations, setConversations] = useState<C2cConversation[]>([])
   const [orders, setOrders] = useState<C2cOrder[]>([])
   const [selection, setSelection] = useState<C2cConversation | null>(initialConversation ?? null)
+  useEffect(() => {
+    if (initialConversation) setSelection(initialConversation)
+  }, [initialConversation])
   const [more, setMore] = useState(false)
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState("")
@@ -223,14 +233,7 @@ function C2cWorkspace({
     }
   }
   return (
-    <div className="container c2c-page">
-      <div className="c2c-page-heading">
-        <div>
-          <span className="eyebrow">C2C</span>
-          <h1>{t("Messages & orders")}</h1>
-        </div>
-        <span>{t("Your order conversations, in one place.")}</span>
-      </div>
+    <div className="c2c-page">
       <div className={`c2c-workspace ${selection ? "c2c-has-selection" : ""}`}>
         <aside className="c2c-sidebar" aria-label={t("Conversations")}>
           <div className="c2c-sidebar-header">
@@ -316,10 +319,7 @@ function C2cWorkspace({
                   </button>
                 ))
               ) : !error ? (
-                <StateView
-                  kind="empty"
-                  message="No conversations yet. Open an order or contact a merchant."
-                />
+                <StateView kind="empty" message="" />
               ) : null
             ) : orders.length ? (
               orders.map((order) => (
@@ -348,7 +348,7 @@ function C2cWorkspace({
                 </button>
               ))
             ) : !error ? (
-              <StateView kind="empty" message="No C2C orders yet." />
+              <StateView kind="empty" message="" />
             ) : null}
             {more && enabled ? (
               <Button tone="ghost" loading={loading} onClick={() => void loadMore()}>
@@ -369,10 +369,8 @@ function C2cWorkspace({
             }}
           />
         ) : (
-          <div className="c2c-empty-conversation">
-            <MessageCircle size={44} strokeWidth={1.3} />
-            <h2>{t("Stay connected to your trade")}</h2>
-            <p>{t("Choose a conversation or open a C2C order to contact the other party.")}</p>
+          <div className="c2c-empty-conversation" role="status" aria-label={t("Messages")}>
+            <EmptyStateGlyph />
           </div>
         )}
       </div>
@@ -581,9 +579,7 @@ function ConversationPanel({
             </Button>
           </div>
         ) : null}
-        {!chat.loading && timeline.length === 0 ? (
-          <StateView kind="empty" message="No messages yet. Start the conversation." />
-        ) : null}
+        {!chat.loading && timeline.length === 0 ? <StateView kind="empty" message="" /> : null}
         {timeline.map((item) =>
           "event" in item ? (
             <div key={item.key} className="c2c-system-event">
@@ -593,12 +589,14 @@ function ConversationPanel({
           ) : (
             <article
               key={item.key}
-              className={`c2c-message ${item.message.senderUserId === owner && item.message.authorKind === "USER" ? "is-own" : ""}`}
+              className={`c2c-message ${item.message.senderUserId === owner && item.message.authorKind === "USER" ? "is-own" : "is-peer"}`}
             >
               {item.message.authorKind !== "USER" ? (
                 <Badge tone="info">
                   {t(item.message.authorKind === "SUPPORT" ? "Customer support" : "System")}
                 </Badge>
+              ) : item.message.senderUserId !== owner ? (
+                <span className="c2c-message-sender">{conversation.peer.nickname}</span>
               ) : null}
               <div className="c2c-message-bubble">
                 {item.message.text ? <p>{item.message.text}</p> : null}

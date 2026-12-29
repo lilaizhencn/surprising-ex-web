@@ -19,6 +19,7 @@ import { c2cDecimal, quoteSchema } from "../../api/c2cTrading"
 import { request } from "../../api/client"
 import { useConfirmDialog } from "../../components/ui/ConfirmDialog"
 import { DropdownSelect } from "../../components/ui/DropdownSelect"
+import { EmptyStateGlyph } from "../../components/ui/Primitives"
 import { t, tf } from "../../i18n"
 import { unitsToDecimal } from "../../lib/units"
 import { responseDeadline } from "./C2cOrderPanel"
@@ -359,9 +360,10 @@ export function C2cMarketTab({
           </div>
         ) : (
           visibleAds.length === 0 && (
-            <p className="c2c-offers-empty" role="status">
-              {available ? t("暂无符合条件的广告") : t("C2C 市场暂未开放")}
-            </p>
+            <div className="c2c-offers-empty" role="status" aria-label={t("自选交易")}>
+              <EmptyStateGlyph />
+              {!available ? <p>{t("C2C 市场暂未开放")}</p> : null}
+            </div>
           )
         )}
         {visibleAds.map((ad) => (

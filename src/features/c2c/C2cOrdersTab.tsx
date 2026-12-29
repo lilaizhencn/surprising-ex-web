@@ -1,5 +1,6 @@
 import type { Dispatch, MutableRefObject, SetStateAction } from "react"
 import { type C2cTradingOrder, c2cDecimal } from "../../api/c2cTrading"
+import { Badge, EmptyStateGlyph } from "../../components/ui/Primitives"
 import { t } from "../../i18n"
 import { c2cStatusLabel } from "./C2cOrderPanel"
 
@@ -61,23 +62,52 @@ export function C2cOrdersTab({
         ))}
       </div>
       <div className="c2c-offers">
-        {orders.map((row) => (
-          <button
-            type="button"
-            className="c2c-panel"
-            key={row.orderId}
-            onClick={(event) => {
-              orderTrigger.current = event.currentTarget
-              setOrder(row.orderId)
-            }}
-          >
-            {row.buyerUserId === owner ? t("购买") : t("出售")} {row.quantity} {row.market.asset} ·{" "}
-            {c2cDecimal(row.fiatAmount)} {row.market.fiat}
-            <br />
-            {c2cStatusLabel(row.status, row.status)}
-            <small>{row.orderId}</small>
-          </button>
-        ))}
+        {orders.length === 0 && !loading ? (
+          <div className="c2c-offers-empty" role="status" aria-label={t("我的订单")}>
+            <EmptyStateGlyph />
+          </div>
+        ) : (
+          orders.map((row) => {
+            const isBuy = row.buyerUserId === owner
+            return (
+              <button
+                type="button"
+                className="c2c-panel c2c-order-card"
+                key={row.orderId}
+                onClick={(event) => {
+                  orderTrigger.current = event.currentTarget
+                  setOrder(row.orderId)
+                }}
+              >
+                <div className="c2c-order-card-head">
+                  <span className={`c2c-order-side ${isBuy ? "buy" : "sell"}`}>
+                    {isBuy ? t("购买") : t("出售")} {row.market.asset}
+                  </span>
+                  <Badge
+                    tone={
+                      row.status === "COMPLETED"
+                        ? "positive"
+                        : row.status === "APPEALED"
+                          ? "negative"
+                          : "info"
+                    }
+                  >
+                    {c2cStatusLabel(row.status, row.status)}
+                  </Badge>
+                </div>
+                <strong className="c2c-order-card-amount mono">
+                  {c2cDecimal(row.fiatAmount)} {row.market.fiat}
+                </strong>
+                <div className="c2c-order-card-foot mono">
+                  <span>
+                    {row.quantity} {row.market.asset}
+                  </span>
+                  <small>{row.orderId.slice(-10)}</small>
+                </div>
+              </button>
+            )
+          })
+        )}
       </div>
       {(orderMore || orderOffset > 0) && (
         <nav className="c2c-action-row" aria-label={t("订单分页")}>

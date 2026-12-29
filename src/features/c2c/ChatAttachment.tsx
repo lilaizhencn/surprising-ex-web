@@ -1,4 +1,4 @@
-import { Download, FileText, ImageIcon } from "lucide-react"
+import { Download, FileText, ImageIcon, X } from "lucide-react"
 import { useEffect, useRef, useState } from "react"
 import { type C2cAttachment, loadC2cAttachment } from "../../api/c2c"
 import { Button } from "../../components/ui/Primitives"
@@ -12,26 +12,30 @@ export function ChatAttachment({
   readonly attachment: C2cAttachment
 }) {
   const root = useRef<HTMLDivElement>(null)
-  const [visible, setVisible] = useState(false)
+  const [activated, setActivated] = useState(false)
+  const [lightboxOpen, setLightboxOpen] = useState(false)
   const [url, setUrl] = useState("")
   const [error, setError] = useState("")
   const [attempt, setAttempt] = useState(0)
-  const image = ["image/jpeg", "image/png"].includes(attachment.contentType)
+  const image = attachment.contentType.toLowerCase().startsWith("image/")
+
   useEffect(() => {
+    if (activated) return
     const observer = new IntersectionObserver(
       (entries) => {
-        setVisible(entries.some((entry) => entry.isIntersecting))
+        if (entries.some((entry) => entry.isIntersecting)) {
+          setActivated(true)
+          observer.disconnect()
+        }
       },
-      { rootMargin: "160px" },
+      { rootMargin: "200px" },
     )
     if (root.current) observer.observe(root.current)
     return () => observer.disconnect()
-  }, [])
+  }, [activated])
+
   useEffect(() => {
-    if (!visible) {
-      setUrl("")
-      return
-    }
+    if (!activated) return
     const abort = new AbortController()
     let objectUrl = ""
     setError("")
@@ -49,34 +53,88 @@ export function ChatAttachment({
       abort.abort()
       if (objectUrl) URL.revokeObjectURL(objectUrl)
     }
-  }, [owner, attachment.attachmentId, visible, attempt])
+  }, [owner, attachment.attachmentId, activated, attempt])
+
+  useEffect(() => {
+    if (!lightboxOpen) return
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === "Escape") setLightboxOpen(false)
+    }
+    window.addEventListener("keydown", onKeyDown)
+    return () => window.removeEventListener("keydown", onKeyDown)
+  }, [lightboxOpen])
+
   return (
     <div ref={root} className={`c2c-attachment ${image ? "c2c-attachment-image" : ""}`}>
       {image && url ? (
-        <a href={url} target="_blank" rel="noreferrer" aria-label={t("Open image")}>
-          <img src={url} alt={attachment.name} width={260} height={180} decoding="async" />
-        </a>
+        <button
+          type="button"
+          className="c2c-image-preview-btn"
+          aria-label={t("Open image")}
+          onClick={() => setLightboxOpen(true)}
+        >
+          <img src={url} alt={attachment.name} decoding="async" />
+        </button>
       ) : (
         <div className="c2c-file-placeholder">
-          {image ? <ImageIcon size={24} /> : <FileText size={24} />}
+          {image ? <ImageIcon size={22} /> : <FileText size={22} />}
         </div>
       )}
-      <span title={attachment.name}>{attachment.name}</span>
-      {error ? (
-        <>
-          <span role="alert">{error}</span>
+      <div className="c2c-attachment-foot">
+        <span className="c2c-attachment-name" title={attachment.name}>
+          {attachment.name}
+        </span>
+        {error ? (
           <Button tone="outline" onClick={() => setAttempt((n) => n + 1)}>
             {t("Retry")}
           </Button>
-        </>
-      ) : url ? (
-        <a className="c2c-download" href={url} download={attachment.name}>
-          <Download size={14} />
-          {t("Download")}
-        </a>
-      ) : (
-        <small>{t("Loading attachment…")}</small>
-      )}
+        ) : url ? (
+          <a className="c2c-download" href={url} download={attachment.name}>
+            <Download size={13} aria-hidden="true" />
+            {t("Download")}
+          </a>
+        ) : (
+          <small>{t("Loading attachment…")}</small>
+        )}
+      </div>
+      {error ? (
+        <span className="c2c-error" role="alert">
+          {error}
+        </span>
+      ) : null}
+      {lightboxOpen && url ? (
+        <div className="c2c-lightbox-backdrop">
+          <button
+            type="button"
+            className="c2c-lightbox-dismiss"
+            aria-label={t("Close")}
+            onClick={() => setLightboxOpen(false)}
+          />
+          <div
+            className="c2c-lightbox-card"
+            role="dialog"
+            aria-modal="true"
+            aria-label={attachment.name}
+          >
+            <button
+              type="button"
+              className="c2c-lightbox-close"
+              aria-label={t("Close")}
+              onClick={() => setLightboxOpen(false)}
+            >
+              <X size={18} aria-hidden="true" />
+            </button>
+            <img src={url} alt={attachment.name} />
+            <div className="c2c-lightbox-bar">
+              <span>{attachment.name}</span>
+              <a className="c2c-download" href={url} download={attachment.name}>
+                <Download size={14} aria-hidden="true" />
+                {t("Download")}
+              </a>
+            </div>
+          </div>
+        </div>
+      ) : null}
     </div>
   )
 }
