@@ -635,10 +635,12 @@
   padding-bottom: var(--space-3);
   margin-bottom: var(--space-4);
 }
-.c2c-trading
-  button:not(.dropdown-select):not(.dropdown-option):not(.icon-button):not(.search-clear):not(
-    .c2c-conversation
-  ):not(.c2c-order-row):not(.c2c-image-preview-btn) {
+:where(
+  .c2c-trading
+    button:not(.dropdown-select):not(.dropdown-option):not(.icon-button):not(.search-clear):not(
+      .c2c-conversation
+    ):not(.c2c-order-row):not(.c2c-image-preview-btn)
+) {
   cursor: pointer;
   padding: var(--space-0) var(--space-3);
   background: var(--bg-elevated-2);
@@ -743,7 +745,7 @@
 .c2c-trading-tabs button svg {
   color: var(--aurora-cyan);
 }
-.c2c-trading button[aria-pressed="true"]:not(.dropdown-select):not(.dropdown-option) {
+:where(.c2c-trading button[aria-pressed="true"]:not(.dropdown-select):not(.dropdown-option)) {
   color: var(--aurora-cyan);
   border-color: var(--aurora-cyan);
 }
