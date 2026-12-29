@@ -1,16 +1,4 @@
-import {
-  ArrowDownLeft,
-  ArrowRight,
-  ArrowUpRight,
-  Clock,
-  Globe2,
-  Lock,
-  QrCode,
-  Repeat,
-  ShieldCheck,
-  X,
-  Zap,
-} from "lucide-react"
+import { ArrowRight, Globe2, Lock, QrCode, ShieldCheck, X, Zap } from "lucide-react"
 import { useEffect, useState } from "react"
 import { loadMarkets } from "../../api/endpoints"
 import { mapMarket } from "../../api/mappers"
@@ -101,7 +89,7 @@ export function HomePage() {
 
   return (
     <div className="home-page">
-      {/* Institutional Hero Section with Fixed-Ratio App Showcase */}
+      {/* Institutional Hero Section with Apple-Style iPhone Showcase */}
       <section className="okx-hero container">
         <div className="okx-hero-content">
           {/* Left Column: Headlines, Email Input, Action Buttons, Product Shortcuts, Trust Badges */}
@@ -220,182 +208,181 @@ export function HomePage() {
             </div>
           </div>
 
-          {/* Right Column: Fixed-Ratio iPhone Pro App Showcase (Zero CLS) */}
+          {/* Right Column: Minimalist Apple iPhone Pro Device Showcase (Zero CLS) */}
           <div className="okx-hero-right">
-            <div className="okx-phone-wrapper">
-              <div className="okx-phone-frame">
-                {/* Hardware Side Buttons */}
-                <span className="okx-phone-btn-vol-up" aria-hidden="true" />
-                <span className="okx-phone-btn-vol-down" aria-hidden="true" />
-                <span className="okx-phone-btn-power" aria-hidden="true" />
+            <div className="iphone-stage">
+              <div className="iphone-chassis">
+                {/* Titanium Side Hardware Keys */}
+                <span className="iphone-key-action" aria-hidden="true" />
+                <span className="iphone-key-vol-up" aria-hidden="true" />
+                <span className="iphone-key-vol-down" aria-hidden="true" />
+                <span className="iphone-key-power" aria-hidden="true" />
 
-                {/* Dynamic Island */}
-                <div className="okx-phone-island" aria-hidden="true">
-                  <div className="okx-island-camera" />
-                  <div className="okx-island-sensor" />
-                </div>
+                {/* Inner Glass Bezel */}
+                <div className="iphone-bezel">
+                  {/* Dynamic Island */}
+                  <div className="iphone-island" aria-hidden="true">
+                    <span className="iphone-lens" />
+                  </div>
 
-                {/* Phone Screen UI */}
-                <div className="okx-phone-screen">
-                  {/* Status Bar */}
-                  <div className="okx-app-status-bar">
-                    <span className="okx-app-time mono">09:41</span>
-                    <div className="okx-app-status-icons">
-                      <span className="okx-app-signal mono">5G</span>
-                      <div className="okx-app-battery" aria-hidden="true">
-                        <span className="okx-battery-fill" />
+                  {/* Clean Apple-Style OLED Screen */}
+                  <div className="iphone-screen">
+                    {/* Authentic iOS Status Bar */}
+                    <div className="ios-status-bar">
+                      <span className="ios-time mono">9:41</span>
+                      <div className="ios-indicators" aria-hidden="true">
+                        <svg
+                          width="16"
+                          height="10"
+                          viewBox="0 0 16 10"
+                          fill="currentColor"
+                          aria-hidden="true"
+                        >
+                          <rect x="0" y="6" width="2.5" height="4" rx="0.8" />
+                          <rect x="4" y="4" width="2.5" height="6" rx="0.8" />
+                          <rect x="8" y="2" width="2.5" height="8" rx="0.8" />
+                          <rect x="12" y="0" width="2.5" height="10" rx="0.8" />
+                        </svg>
+                        <svg
+                          width="22"
+                          height="11"
+                          viewBox="0 0 22 11"
+                          fill="none"
+                          aria-hidden="true"
+                        >
+                          <rect
+                            x="0.75"
+                            y="0.75"
+                            width="18"
+                            height="9.5"
+                            rx="2.6"
+                            stroke="currentColor"
+                            strokeOpacity="0.45"
+                            strokeWidth="1.2"
+                          />
+                          <rect
+                            x="2.5"
+                            y="2.5"
+                            width="14.5"
+                            height="6"
+                            rx="1.2"
+                            fill="currentColor"
+                          />
+                          <path
+                            d="M20.2 3.8v3.4c.7-.3 1.1-.9 1.1-1.7s-.4-1.4-1.1-1.7z"
+                            fill="currentColor"
+                            fillOpacity="0.45"
+                          />
+                        </svg>
                       </div>
                     </div>
-                  </div>
 
-                  {/* App Header */}
-                  <div className="okx-app-header">
-                    <div className="okx-app-user-pill">
-                      <AeternMark size={22} />
-                      <span className="okx-app-verified" aria-hidden="true">
-                        ✓
-                      </span>
+                    {/* Minimal Brand Top Row */}
+                    <div className="ios-brand-bar">
+                      <div className="ios-brand-left">
+                        <AeternMark size={18} />
+                        <span>AETERN</span>
+                      </div>
+                      <span className="ios-live-pill">{t("Exchange")}</span>
                     </div>
-                    <div className="okx-app-mode-switch">
-                      <span className="active">{t("Exchange")}</span>
-                      <span>{t("Web3")}</span>
-                    </div>
-                    <div className="okx-app-header-icons">
-                      <ShieldCheck size={14} aria-hidden="true" />
-                    </div>
-                  </div>
 
-                  {/* Asset Balance Card */}
-                  <div className="okx-app-asset-card">
-                    <div className="okx-app-asset-label">
-                      <span>{t("Est total value")}</span>
-                      <span className="okx-eye-icon mono">USD</span>
+                    {/* Hero Portfolio Balance (Generous Apple Whitespace) */}
+                    <div className="ios-balance-hero">
+                      <span className="ios-balance-label">{t("Est total value")}</span>
+                      <strong className="ios-balance-amount mono">$89,642.50</strong>
+                      <div className="ios-balance-delta mono">
+                        <span>+$3,421.80</span>
+                        <span className="ios-delta-chip">+3.98%</span>
+                      </div>
                     </div>
-                    <div className="okx-app-asset-val">
-                      <span className="val-main mono">$89,642.50</span>
-                      <span className="val-currency mono">USD</span>
-                    </div>
-                    <div className="okx-app-asset-change">
-                      <span className="change-text mono">+$3,421.80 (+3.98%)</span>
-                      <svg className="spark-svg" viewBox="0 0 70 18" aria-hidden="true">
+
+                    {/* Clean Apple-Stocks Style Area Curve */}
+                    <div className="ios-curve-wrap" aria-hidden="true">
+                      <svg viewBox="0 0 240 68" preserveAspectRatio="none" aria-hidden="true">
+                        <defs>
+                          <linearGradient id="iosCurveFill" x1="0" y1="0" x2="0" y2="1">
+                            <stop offset="0%" stopColor="var(--up-base)" stopOpacity="0.24" />
+                            <stop offset="100%" stopColor="var(--up-base)" stopOpacity="0" />
+                          </linearGradient>
+                        </defs>
                         <path
-                          d="M 0,14 Q 18,16 32,8 T 52,6 T 70,2"
-                          fill="none"
-                          stroke="var(--up-base)"
-                          strokeWidth="1.75"
+                          d="M0,56 C24,52 38,44 64,46 C92,48 112,26 142,28 C168,30 192,16 240,8 L240,68 L0,68 Z"
+                          fill="url(#iosCurveFill)"
                         />
                         <path
-                          d="M 0,14 Q 18,16 32,8 T 52,6 T 70,2 L 70,18 L 0,18 Z"
-                          fill="var(--up-soft-bg)"
+                          d="M0,56 C24,52 38,44 64,46 C92,48 112,26 142,28 C168,30 192,16 240,8"
+                          fill="none"
+                          stroke="var(--up-base)"
+                          strokeWidth="2"
+                          strokeLinecap="round"
                         />
                       </svg>
                     </div>
-                  </div>
 
-                  {/* Quick Action 4-Icon Hub */}
-                  <div className="okx-app-quick-actions">
-                    <div className="quick-action-item">
-                      <div className="action-circle bg-green">
-                        <ArrowDownLeft size={15} aria-hidden="true" />
-                      </div>
-                      <span>{t("Deposit")}</span>
+                    {/* Two Minimal Apple Capsule Actions */}
+                    <div className="ios-actions">
+                      <button
+                        type="button"
+                        className="ios-action-primary"
+                        onClick={() => navigateInApplication("/assets")}
+                      >
+                        {t("Deposit")}
+                      </button>
+                      <button
+                        type="button"
+                        className="ios-action-secondary"
+                        onClick={() => navigateInApplication("/trade/usd-perpetual")}
+                      >
+                        {t("Trade")}
+                      </button>
                     </div>
-                    <div className="quick-action-item">
-                      <div className="action-circle bg-purple">
-                        <ArrowUpRight size={15} aria-hidden="true" />
-                      </div>
-                      <span>{t("Withdraw")}</span>
-                    </div>
-                    <div className="quick-action-item">
-                      <div className="action-circle bg-blue">
-                        <Repeat size={15} aria-hidden="true" />
-                      </div>
-                      <span>{t("Transfer")}</span>
-                    </div>
-                    <div className="quick-action-item">
-                      <div className="action-circle bg-yellow">
-                        <Clock size={15} aria-hidden="true" />
-                      </div>
-                      <span>{t("History")}</span>
-                    </div>
-                  </div>
 
-                  {/* Allocation Bar */}
-                  <div className="okx-app-allocation">
-                    <div className="alloc-head">
-                      <span>{t("Allocation")}</span>
-                      <span className="alloc-more" aria-hidden="true">
-                        ›
-                      </span>
-                    </div>
-                    <div className="alloc-bar">
-                      <span className="bar-funding" style={{ width: "45%" }} />
-                      <span className="bar-trading" style={{ width: "35%" }} />
-                      <span className="bar-earn" style={{ width: "20%" }} />
-                    </div>
-                    <div className="alloc-legend">
-                      <span>
-                        <i className="dot-funding" /> {t("Perpetual")}
-                      </span>
-                      <span>
-                        <i className="dot-trading" /> {t("Spot")}
-                      </span>
-                      <span>
-                        <i className="dot-earn" /> {t("Custody")}
-                      </span>
-                    </div>
-                  </div>
-
-                  {/* Fixed-Height Real-time Watchlist in App (Prevents Layout Shift) */}
-                  <div className="okx-app-markets">
-                    <div className="markets-head">
-                      <span>{t("Hot Markets")}</span>
-                      <span className="market-more">{t("24h Change")}</span>
-                    </div>
-                    <div className="app-market-list">
-                      {displayed.length > 0
-                        ? displayed.map((item) => (
-                            <div key={item.symbol} className="app-market-row">
-                              <div className="m-left">
-                                <strong>{item.baseAsset}</strong>
-                                <small>/{item.quoteAsset}</small>
+                    {/* Clean 3-Row Fixed-Height Watchlist */}
+                    <div className="ios-watchlist">
+                      <div className="ios-watchlist-head">
+                        <span>{t("Hot Markets")}</span>
+                        <span>{t("24h Change")}</span>
+                      </div>
+                      <div className="ios-watchlist-rows">
+                        {displayed.length > 0
+                          ? displayed.map((item) => (
+                              <div key={item.symbol} className="ios-market-row">
+                                <div className="ios-m-asset">
+                                  <AssetIcon asset={item.baseAsset} />
+                                  <div>
+                                    <strong>{item.baseAsset}</strong>
+                                    <small>{item.quoteAsset}</small>
+                                  </div>
+                                </div>
+                                <div className="ios-m-quote">
+                                  <span className="ios-m-price mono">
+                                    <Price
+                                      value={item.price}
+                                      prefix="$"
+                                      pricePrecision={item.pricePrecision}
+                                    />
+                                  </span>
+                                  <span
+                                    className={`ios-m-change mono ${
+                                      (item.change24h ?? 0) >= 0 ? "positive" : "negative"
+                                    }`}
+                                  >
+                                    {formatPercent(item.change24h)}
+                                  </span>
+                                </div>
                               </div>
-                              <div className="m-mid mono">
-                                <Price
-                                  value={item.price}
-                                  prefix="$"
-                                  pricePrecision={item.pricePrecision}
-                                />
+                            ))
+                          : PHONE_SKELETON_SLOTS.map((slot) => (
+                              <div key={slot} className="ios-market-row" aria-hidden="true">
+                                <span className="ios-skel w-left" />
+                                <span className="ios-skel w-right" />
                               </div>
-                              <div
-                                className={`m-badge mono ${
-                                  (item.change24h ?? 0) >= 0 ? "positive" : "negative"
-                                }`}
-                              >
-                                {formatPercent(item.change24h)}
-                              </div>
-                            </div>
-                          ))
-                        : PHONE_SKELETON_SLOTS.map((slot) => (
-                            <div key={slot} className="app-market-row skeleton" aria-hidden="true">
-                              <span className="app-skel-bar w-left" />
-                              <span className="app-skel-bar w-mid" />
-                              <span className="app-skel-bar w-right" />
-                            </div>
-                          ))}
+                            ))}
+                      </div>
                     </div>
-                  </div>
 
-                  {/* App Tabbar + iOS Home Indicator */}
-                  <div className="okx-app-footer">
-                    <div className="okx-app-tabbar">
-                      <span className="tab-item active">{t("Home")}</span>
-                      <span className="tab-item">{t("Markets")}</span>
-                      <span className="tab-item tab-trade-center">{t("Trade")}</span>
-                      <span className="tab-item">{t("Futures")}</span>
-                      <span className="tab-item">{t("Assets")}</span>
-                    </div>
-                    <div className="okx-phone-home-indicator" aria-hidden="true" />
+                    {/* Minimal iOS Home Indicator */}
+                    <div className="ios-home-indicator" aria-hidden="true" />
                   </div>
                 </div>
               </div>
@@ -498,12 +485,7 @@ export function HomePage() {
       {/* Second Section: Top Assets */}
       <section className="section container">
         <div className="section-title">
-          <div>
-            <h2>{t("Top Assets")}</h2>
-            <p className="home-section-subtitle">
-              {t("Trade with deep liquidity, tight spreads, and instant execution.")}
-            </p>
-          </div>
+          <h2>{t("Top Assets")}</h2>
           <a className="route-link" href="/markets">
             {t("View all")}
           </a>

@@ -214,13 +214,7 @@ function AnnouncementCenter({
   return (
     <div className="container section announcements-page">
       <div className="page-heading announcements-hero">
-        <div>
-          <span className="eyebrow">AETERN · {t("Updates")}</span>
-          <h1>{t("Announcements")}</h1>
-          <p className="muted">
-            {t("Platform updates, new listings, security advisories, and maintenance notices.")}
-          </p>
-        </div>
+        <h1>{t("Announcements")}</h1>
       </div>
       <Panel>
         <div className="announcement-controls">

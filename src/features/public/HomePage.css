@@ -1,18 +1,11 @@
 /* ==========================================================================
-   HomePage.css — Institutional Exchange Landing (Strictly aligned with DESIGN.md)
-   Carbon 2x Grid + Apple HIG restraint + Fixed-Ratio Phone Mockup (Zero CLS)
+   HomePage.css — Institutional Exchange Landing (DESIGN.md + Apple HIG)
    ========================================================================== */
 
 .home-page {
   position: relative;
   overflow-x: hidden;
   padding-bottom: var(--space-16);
-}
-
-.home-section-subtitle {
-  margin: var(--space-1) var(--space-0) var(--space-0);
-  font-size: var(--text-md);
-  color: var(--text-secondary);
 }
 
 .home-asset-link {
@@ -38,7 +31,7 @@
    -------------------------------------------------------------------------- */
 .okx-hero {
   position: relative;
-  padding: var(--space-12) var(--space-0) var(--space-12);
+  padding: var(--space-12) var(--space-0);
   min-height: 640px;
   display: flex;
   align-items: center;
@@ -49,13 +42,13 @@
   z-index: 1;
   width: 100%;
   display: grid;
-  grid-template-columns: minmax(0, 1.15fr) minmax(304px, 0.85fr);
+  grid-template-columns: minmax(0, 1.15fr) minmax(300px, 0.85fr);
   align-items: center;
   gap: var(--space-12);
 }
 
 /* --------------------------------------------------------------------------
-   Left Column: Headline, Subtitle, CTA, Product Chips, Trust Metrics
+   Left Column
    -------------------------------------------------------------------------- */
 .okx-hero-left {
   display: flex;
@@ -109,7 +102,6 @@
   max-width: 540px;
 }
 
-/* CTA Area */
 .okx-hero-cta-box {
   display: flex;
   flex-direction: column;
@@ -235,7 +227,6 @@
   color: var(--text-primary);
 }
 
-/* Product Line Quick Entry */
 .okx-product-strip {
   display: flex;
   align-items: center;
@@ -266,7 +257,6 @@
   background: var(--bg-elevated-2);
 }
 
-/* Trust Badges Row */
 .okx-trust-row {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
@@ -307,7 +297,7 @@
 }
 
 /* --------------------------------------------------------------------------
-   Right Column: Fixed-Ratio iPhone Pro Device Frame (304 x 616 — Zero CLS)
+   Right Column: Apple iPhone 16 Pro Titanium Hardware Mockup (300 x 616)
    -------------------------------------------------------------------------- */
 .okx-hero-right {
   position: relative;
@@ -316,525 +306,366 @@
   align-items: center;
 }
 
-.okx-phone-wrapper {
+.iphone-stage {
   position: relative;
-  width: 304px;
+  width: 300px;
   height: 616px;
   flex: 0 0 auto;
 }
 
-.okx-phone-frame {
+/* Brushed Black Titanium Outer Chassis */
+.iphone-chassis {
   position: relative;
   width: 100%;
   height: 100%;
-  padding: var(--space-2);
-  border-radius: 44px;
-  background: linear-gradient(165deg, var(--bg-elevated-3) 0%, var(--bg-elevated-1) 100%);
-  border: 2px solid var(--border-strong);
+  padding: 4px;
+  border-radius: 50px;
+  background: linear-gradient(145deg, #484c5c 0%, #252834 28%, #181b24 65%, #353948 100%);
   box-shadow:
-    var(--shadow-elevation-3),
-    inset 0 1px 0 rgba(255, 255, 255, 0.14);
+    0 32px 64px -16px rgba(0, 0, 0, 0.72),
+    0 12px 24px -8px rgba(0, 0, 0, 0.55),
+    inset 0 1px 0 rgba(255, 255, 255, 0.24),
+    inset 0 -1px 0 rgba(255, 255, 255, 0.08);
 }
 
-/* Subtle Hardware Side Buttons */
-.okx-phone-btn-vol-up,
-.okx-phone-btn-vol-down,
-.okx-phone-btn-power {
+/* Hardware Side Keys */
+.iphone-key-action,
+.iphone-key-vol-up,
+.iphone-key-vol-down,
+.iphone-key-power {
   position: absolute;
   width: 3px;
-  background: var(--border-strong);
-  border-radius: var(--radius-2xs);
+  background: linear-gradient(180deg, #4b5060, #232631);
+  border-radius: 2px;
 }
 
-.okx-phone-btn-vol-up {
-  left: -4px;
-  top: 124px;
-  height: 36px;
+.iphone-key-action {
+  left: -3px;
+  top: 106px;
+  height: 22px;
 }
 
-.okx-phone-btn-vol-down {
-  left: -4px;
-  top: 172px;
-  height: 36px;
+.iphone-key-vol-up {
+  left: -3px;
+  top: 146px;
+  height: 44px;
 }
 
-.okx-phone-btn-power {
-  right: -4px;
-  top: 148px;
-  height: 52px;
+.iphone-key-vol-down {
+  left: -3px;
+  top: 202px;
+  height: 44px;
 }
 
-/* Dynamic Island */
-.okx-phone-island {
+.iphone-key-power {
+  right: -3px;
+  top: 164px;
+  height: 64px;
+}
+
+/* Ultra-thin Ceramic Glass Bezel */
+.iphone-bezel {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  padding: 6px;
+  border-radius: 46px;
+  background: #020308;
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.06);
+}
+
+/* Authentic Dynamic Island */
+.iphone-island {
   position: absolute;
-  top: 16px;
+  top: 15px;
   left: 50%;
   transform: translateX(-50%);
-  width: 84px;
-  height: 20px;
-  background: var(--bg-void);
+  width: 86px;
+  height: 24px;
   border-radius: var(--radius-pill);
-  z-index: 10;
+  background: #000000;
+  z-index: 5;
   display: flex;
   align-items: center;
   justify-content: flex-end;
-  padding: var(--space-0) var(--space-2);
-  gap: var(--space-1);
-  border: var(--hairline-width) solid var(--border-subtle);
+  padding-right: 8px;
 }
 
-.okx-island-camera {
-  width: 8px;
-  height: 8px;
+.iphone-lens {
+  width: 9px;
+  height: 9px;
   border-radius: var(--radius-pill);
-  background: var(--bg-elevated-3);
+  background: radial-gradient(circle at 35% 35%, #23304f 0%, #0b0e18 65%, #000000 100%);
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.08);
 }
 
-.okx-island-sensor {
-  width: 4px;
-  height: 4px;
-  border-radius: var(--radius-pill);
-  background: var(--bg-elevated-2);
-}
-
-/* Phone Screen UI — Fixed Full Height Flex Column */
-.okx-phone-screen {
+/* Minimalist OLED Screen Surface */
+.iphone-screen {
   width: 100%;
   height: 100%;
-  background: var(--bg-void);
-  border-radius: 36px;
-  overflow: hidden;
-  padding: var(--space-3) var(--space-3) var(--space-2);
+  border-radius: 40px;
+  background: linear-gradient(180deg, #090c17 0%, #05070e 100%);
+  padding: var(--space-3) var(--space-4) var(--space-2);
   display: flex;
   flex-direction: column;
-  gap: var(--space-3);
-  border: var(--hairline-width) solid var(--border-subtle);
+  overflow: hidden;
 }
 
-/* Status Bar */
-.okx-app-status-bar {
+/* Authentic iOS Status Bar */
+.ios-status-bar {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  padding: var(--space-half) var(--space-2) var(--space-0);
-  font-size: var(--text-2xs);
-  font-weight: 600;
+  padding: var(--space-half) var(--space-1) var(--space-4);
   color: var(--text-primary);
   flex-shrink: 0;
 }
 
-.okx-app-status-icons {
-  display: flex;
-  align-items: center;
-  gap: var(--space-1);
-  font-size: var(--text-2xs);
-}
-
-.okx-app-battery {
-  width: 18px;
-  height: 10px;
-  border: var(--hairline-width) solid var(--text-primary);
-  border-radius: var(--radius-2xs);
-  padding: 1px;
-}
-
-.okx-battery-fill {
-  display: block;
-  width: 12px;
-  height: 6px;
-  background: var(--text-primary);
-  border-radius: 1px;
-}
-
-/* App Header */
-.okx-app-header {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  padding: var(--space-0) var(--space-1);
-  flex-shrink: 0;
-}
-
-.okx-app-user-pill {
-  position: relative;
-  display: flex;
-  align-items: center;
-}
-
-.okx-app-verified {
-  position: absolute;
-  bottom: -2px;
-  right: -2px;
-  width: 11px;
-  height: 11px;
-  background: var(--up-base);
-  color: var(--bg-void);
-  border-radius: var(--radius-pill);
-  font-size: 8px;
-  font-weight: 800;
-  display: grid;
-  place-items: center;
-}
-
-.okx-app-mode-switch {
-  display: flex;
-  background: var(--bg-elevated-1);
-  border: var(--hairline-width) solid var(--border-subtle);
-  border-radius: var(--radius-pill);
-  padding: var(--space-half);
-  font-size: var(--text-2xs);
+.ios-time {
+  font-size: var(--text-xs);
   font-weight: 600;
+  letter-spacing: -0.01em;
 }
 
-.okx-app-mode-switch span {
-  padding: var(--space-half) var(--space-3);
-  border-radius: var(--radius-pill);
-  color: var(--text-tertiary);
-}
-
-.okx-app-mode-switch span.active {
-  background: var(--bg-elevated-3);
+.ios-indicators {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
   color: var(--text-primary);
 }
 
-.okx-app-header-icons {
-  color: var(--text-secondary);
-  display: flex;
-  align-items: center;
-}
-
-/* Asset Balance Card */
-.okx-app-asset-card {
-  background: var(--bg-elevated-1);
-  border: var(--hairline-width) solid var(--border-default);
-  border-radius: var(--radius-sm);
-  padding: var(--space-3);
-  flex-shrink: 0;
-}
-
-.okx-app-asset-label {
+/* Minimal Brand Top Row */
+.ios-brand-bar {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  font-size: var(--text-2xs);
-  color: var(--text-tertiary);
-  margin-bottom: var(--space-1);
+  margin-bottom: var(--space-5);
+  flex-shrink: 0;
 }
 
-.okx-eye-icon {
-  font-size: var(--text-2xs);
-  color: var(--text-secondary);
-}
-
-.okx-app-asset-val {
-  display: flex;
-  align-items: baseline;
-  gap: var(--space-1);
-  margin-bottom: var(--space-2);
-}
-
-.okx-app-asset-val .val-main {
-  font-size: var(--text-xl);
+.ios-brand-left {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  font-size: var(--text-xs);
   font-weight: 700;
-  font-variant-numeric: tabular-nums;
+  letter-spacing: 0.08em;
   color: var(--text-primary);
-  letter-spacing: -0.02em;
 }
 
-.okx-app-asset-val .val-currency {
+.ios-live-pill {
+  padding: var(--space-half) var(--space-2);
+  border-radius: var(--radius-pill);
+  background: var(--bg-elevated-2);
+  border: var(--hairline-width) solid var(--border-subtle);
+  font-size: var(--text-2xs);
+  font-weight: 600;
+  color: var(--text-secondary);
+}
+
+/* Hero Portfolio Balance (Apple HIG Typography Hierarchy) */
+.ios-balance-hero {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  margin-bottom: var(--space-3);
+  flex-shrink: 0;
+}
+
+.ios-balance-label {
   font-size: var(--text-xs);
   color: var(--text-tertiary);
 }
 
-.okx-app-asset-change {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--space-2);
+.ios-balance-amount {
+  font-size: 28px;
+  font-weight: 700;
+  line-height: 1.1;
+  letter-spacing: -0.03em;
+  color: var(--text-primary);
+  font-variant-numeric: tabular-nums;
 }
 
-.okx-app-asset-change .change-text {
-  font-size: var(--text-2xs);
+.ios-balance-delta {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  font-size: var(--text-xs);
   font-weight: 600;
   color: var(--up-base);
 }
 
-.okx-app-asset-change .spark-svg {
-  width: 68px;
-  height: 18px;
+.ios-delta-chip {
+  padding: var(--space-half) var(--space-2);
+  border-radius: var(--radius-pill);
+  background: var(--up-soft-bg);
+  font-size: var(--text-2xs);
+}
+
+/* Minimal Apple-Stocks Area Curve */
+.ios-curve-wrap {
+  height: 68px;
+  margin: var(--space-1) calc(var(--space-4) * -1) var(--space-4);
   flex-shrink: 0;
 }
 
-/* Quick Action 4-Icon Hub */
-.okx-app-quick-actions {
+.ios-curve-wrap svg {
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+
+/* Two Minimal Apple Capsule Actions */
+.ios-actions {
   display: grid;
-  grid-template-columns: repeat(4, 1fr);
+  grid-template-columns: 1fr 1fr;
   gap: var(--space-2);
-  text-align: center;
+  margin-bottom: var(--space-5);
   flex-shrink: 0;
 }
 
-.quick-action-item {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: var(--space-1);
-}
-
-.action-circle {
-  width: var(--control-md);
+.ios-action-primary,
+.ios-action-secondary {
   height: var(--control-md);
   border-radius: var(--radius-pill);
-  display: grid;
-  place-items: center;
+  font-size: var(--text-xs);
+  font-weight: 600;
+  cursor: pointer;
+  border: 0;
+  transition: opacity 150ms var(--ease-standard);
 }
 
-.bg-green {
-  background: var(--up-soft-bg);
-  color: var(--up-base);
-  border: var(--hairline-width) solid color-mix(in oklab, var(--up-base) 32%, transparent);
+.ios-action-primary {
+  background: var(--text-primary);
+  color: var(--bg-void);
 }
 
-.bg-purple {
-  background: color-mix(in oklab, var(--aurora-violet) 16%, transparent);
-  color: var(--aurora-violet);
-  border: var(--hairline-width) solid color-mix(in oklab, var(--aurora-violet) 32%, transparent);
+.ios-action-secondary {
+  background: var(--bg-elevated-2);
+  color: var(--text-primary);
+  border: var(--hairline-width) solid var(--border-default);
 }
 
-.bg-blue {
-  background: color-mix(in oklab, var(--aurora-cyan) 14%, transparent);
-  color: var(--aurora-cyan);
-  border: var(--hairline-width) solid color-mix(in oklab, var(--aurora-cyan) 32%, transparent);
+.ios-action-primary:hover,
+.ios-action-secondary:hover {
+  opacity: 0.88;
 }
 
-.bg-yellow {
-  background: color-mix(in oklab, var(--color-warning) 16%, transparent);
-  color: var(--color-warning);
-  border: var(--hairline-width) solid color-mix(in oklab, var(--color-warning) 32%, transparent);
-}
-
-.quick-action-item span {
-  font-size: var(--text-2xs);
-  color: var(--text-secondary);
-  font-weight: 500;
-}
-
-/* Allocation Bar */
-.okx-app-allocation {
-  background: var(--bg-elevated-1);
-  border: var(--hairline-width) solid var(--border-subtle);
-  border-radius: var(--radius-sm);
-  padding: var(--space-2) var(--space-3);
-  flex-shrink: 0;
-}
-
-.alloc-head {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  font-size: var(--text-2xs);
-  color: var(--text-tertiary);
-  margin-bottom: var(--space-2);
-}
-
-.alloc-bar {
-  display: flex;
-  height: 4px;
-  border-radius: var(--radius-2xs);
-  overflow: hidden;
-  gap: var(--space-half);
-  margin-bottom: var(--space-2);
-}
-
-.bar-funding {
-  background: var(--aurora-cyan);
-}
-
-.bar-trading {
-  background: var(--aurora-violet);
-}
-
-.bar-earn {
-  background: var(--up-base);
-}
-
-.alloc-legend {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  font-size: var(--text-2xs);
-  color: var(--text-secondary);
-}
-
-.alloc-legend span {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--space-1);
-}
-
-.alloc-legend i {
-  display: inline-block;
-  width: 6px;
-  height: 6px;
-  border-radius: var(--radius-pill);
-}
-
-.dot-funding {
-  background: var(--aurora-cyan);
-}
-
-.dot-trading {
-  background: var(--aurora-violet);
-}
-
-.dot-earn {
-  background: var(--up-base);
-}
-
-/* Fixed-Height Markets Watchlist in App */
-.okx-app-markets {
+/* Clean 3-Row Fixed-Height Watchlist */
+.ios-watchlist {
   display: flex;
   flex-direction: column;
-  gap: var(--space-2);
   flex: 1;
   min-height: 0;
 }
 
-.markets-head {
+.ios-watchlist-head {
   display: flex;
   align-items: center;
   justify-content: space-between;
   font-size: var(--text-2xs);
+  font-weight: 600;
   color: var(--text-tertiary);
-  padding: var(--space-0) var(--space-1);
+  padding-bottom: var(--space-2);
+  border-bottom: var(--hairline-width) solid var(--border-subtle);
 }
 
-.app-market-list {
+.ios-watchlist-rows {
   display: flex;
   flex-direction: column;
-  gap: var(--space-2);
 }
 
-.app-market-row {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) auto auto;
+.ios-market-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  height: 52px;
+  border-bottom: var(--hairline-width) solid var(--border-subtle);
+}
+
+.ios-market-row:last-child {
+  border-bottom: 0;
+}
+
+.ios-m-asset {
+  display: inline-flex;
   align-items: center;
   gap: var(--space-2);
-  height: 44px;
-  padding: var(--space-0) var(--space-2);
-  background: var(--bg-elevated-1);
-  border: var(--hairline-width) solid var(--border-subtle);
-  border-radius: var(--radius-xs);
-  font-size: var(--text-xs);
-}
-
-.app-market-row .m-left {
-  display: flex;
-  align-items: baseline;
-  gap: var(--space-half);
   min-width: 0;
 }
 
-.app-market-row .m-left strong {
-  font-size: var(--text-xs);
+.ios-m-asset div {
+  display: flex;
+  flex-direction: column;
+  line-height: 1.25;
+}
+
+.ios-m-asset strong {
+  font-size: var(--text-sm);
+  font-weight: 600;
   color: var(--text-primary);
 }
 
-.app-market-row .m-left small {
+.ios-m-asset small {
   font-size: var(--text-2xs);
   color: var(--text-tertiary);
 }
 
-.app-market-row .m-mid {
+.ios-m-quote {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: var(--space-half);
+}
+
+.ios-m-price {
   font-size: var(--text-xs);
-  color: var(--text-primary);
   font-weight: 600;
-  text-align: right;
+  color: var(--text-primary);
   font-variant-numeric: tabular-nums;
 }
 
-.app-market-row .m-badge {
-  min-width: 58px;
-  text-align: right;
+.ios-m-change {
   font-size: var(--text-2xs);
   font-weight: 600;
-  padding: var(--space-half) var(--space-2);
-  border-radius: var(--radius-xs);
   font-variant-numeric: tabular-nums;
 }
 
-.app-market-row .m-badge.positive {
-  background: var(--up-soft-bg);
+.ios-m-change.positive {
   color: var(--up-base);
 }
 
-.app-market-row .m-badge.negative {
-  background: var(--down-soft-bg);
+.ios-m-change.negative {
   color: var(--down-base);
 }
 
-/* Skeleton Placeholder Rows (Same Exact 44px Height) */
-.app-skel-bar {
+.ios-skel {
   display: block;
   height: 12px;
   border-radius: var(--radius-xs);
-  background: var(--bg-elevated-3);
+  background: var(--bg-elevated-2);
 }
 
-.app-skel-bar.w-left {
-  width: 64px;
+.ios-skel.w-left {
+  width: 84px;
 }
 
-.app-skel-bar.w-mid {
-  width: 72px;
+.ios-skel.w-right {
+  width: 68px;
 }
 
-.app-skel-bar.w-right {
-  width: 54px;
-}
-
-/* App Bottom Tabbar & Home Indicator */
-.okx-app-footer {
-  margin-top: auto;
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-2);
+/* Home Indicator */
+.ios-home-indicator {
+  margin: auto auto var(--space-1);
+  width: 112px;
+  height: 4px;
+  border-radius: var(--radius-pill);
+  background: rgba(255, 255, 255, 0.28);
   flex-shrink: 0;
 }
 
-.okx-app-tabbar {
-  display: flex;
-  align-items: center;
-  justify-content: space-around;
-  padding-top: var(--space-2);
-  border-top: var(--hairline-width) solid var(--border-subtle);
-  font-size: var(--text-2xs);
-  color: var(--text-tertiary);
-}
-
-.tab-item.active {
-  color: var(--aurora-cyan);
-  font-weight: 600;
-}
-
-.tab-item.tab-trade-center {
-  color: var(--text-primary);
-  font-weight: 700;
-  padding: var(--space-half) var(--space-2);
-  background: var(--bg-elevated-3);
-  border-radius: var(--radius-xs);
-}
-
-.okx-phone-home-indicator {
-  width: 108px;
-  height: 4px;
-  margin: var(--space-0) auto;
-  border-radius: var(--radius-pill);
-  background: var(--border-strong);
-}
-
 /* --------------------------------------------------------------------------
-   Solid Opaque Download App QR Modal (per DESIGN.md)
+   Solid Opaque Download App QR Modal
    -------------------------------------------------------------------------- */
 .okx-qr-modal-backdrop {
   position: fixed;
@@ -984,8 +815,8 @@
     justify-items: center;
   }
 
-  .okx-phone-wrapper {
-    width: 296px;
+  .iphone-stage {
+    width: 292px;
     height: 600px;
   }
 }
