@@ -1,4 +1,4 @@
-import { Search, X } from "lucide-react"
+import { CheckCheck, Inbox, Mail, Search, X } from "lucide-react"
 import { useEffect, useEffectEvent, useMemo, useRef, useState } from "react"
 import {
   loadAnnouncements,
@@ -6,7 +6,7 @@ import {
   markAnnouncementRead,
 } from "../../api/endpoints"
 import type { ApiAnnouncement } from "../../api/types"
-import { Button, Panel, StateView } from "../../components/ui/Primitives"
+import { Button, StateView } from "../../components/ui/Primitives"
 import { t, useLocale } from "../../i18n"
 import { contentLocale } from "../../i18n/locales"
 import { useSession } from "../../state/session"
@@ -211,12 +211,21 @@ function AnnouncementCenter({
     selected && visible.some((item) => item.announcementId === selected.announcementId)
       ? selected
       : (visible[0] ?? null)
+  const hasAnnouncements = (page?.announcements.length ?? 0) > 0
+  const unreadCount = page?.unreadCount ?? 0
+
   return (
     <div className="container section announcements-page">
-      <div className="page-heading announcements-hero">
+      <div className="announcements-header">
         <h1>{t("Announcements")}</h1>
+        {authenticated && unreadCount > 0 ? (
+          <span className="announcement-unread-pill mono" role="status">
+            {unreadCount} {t("Unread")}
+          </span>
+        ) : null}
       </div>
-      <Panel>
+
+      <div className="announcement-surface">
         <div className="announcement-controls">
           <fieldset className="announcement-filter-pills" aria-label={t("Category")}>
             {CATEGORIES.map((cat) => (
@@ -231,52 +240,59 @@ function AnnouncementCenter({
               </button>
             ))}
           </fieldset>
-          <div className="announcement-search">
-            <Search size={15} aria-hidden="true" />
-            <input
-              type="search"
-              value={searchQuery}
-              onChange={(event) => setSearchQuery(event.target.value)}
-              placeholder={t("Search announcements…")}
-              aria-label={t("Search announcements…")}
-            />
-            {searchQuery ? (
-              <button
-                type="button"
-                className="announcement-search-clear"
-                aria-label={t("Clear")}
-                onClick={() => setSearchQuery("")}
-              >
-                <X size={14} />
-              </button>
+
+          <div className="announcement-controls-right">
+            <div className="announcement-search">
+              <Search size={15} className="announcement-search-icon" aria-hidden="true" />
+              <input
+                type="search"
+                value={searchQuery}
+                onChange={(event) => setSearchQuery(event.target.value)}
+                placeholder={t("Search announcements…")}
+                aria-label={t("Search announcements…")}
+              />
+              {searchQuery ? (
+                <button
+                  type="button"
+                  className="announcement-search-clear"
+                  aria-label={t("Clear")}
+                  onClick={() => setSearchQuery("")}
+                >
+                  <X size={14} aria-hidden="true" />
+                </button>
+              ) : null}
+            </div>
+
+            {authenticated && (hasAnnouncements || unreadOnly) ? (
+              <div className="announcement-icon-actions">
+                <button
+                  type="button"
+                  className={`announcement-icon-btn ${unreadOnly ? "active" : ""}`}
+                  disabled={mutating || initialLoading}
+                  aria-pressed={unreadOnly}
+                  aria-label={unreadOnly ? t("Show all") : t("Unread only")}
+                  title={unreadOnly ? t("Show all") : t("Unread only")}
+                  onClick={() => setUnreadOnly((value) => !value)}
+                >
+                  <Mail size={16} aria-hidden="true" />
+                  {unreadCount > 0 ? (
+                    <span className="announcement-icon-dot" aria-hidden="true" />
+                  ) : null}
+                </button>
+                <button
+                  type="button"
+                  className="announcement-icon-btn"
+                  disabled={mutating || initialLoading || unreadCount === 0}
+                  aria-label={t("Mark all read")}
+                  title={t("Mark all read")}
+                  onClick={() => void markAll()}
+                >
+                  <CheckCheck size={16} aria-hidden="true" />
+                </button>
+              </div>
             ) : null}
           </div>
         </div>
-        {authenticated ? (
-          <div className="announcement-toolbar">
-            <span role="status">
-              {t("Unread")}: {page?.unreadCount ?? "—"}
-            </span>
-            <div>
-              <Button
-                tone="outline"
-                disabled={mutating || initialLoading}
-                aria-pressed={unreadOnly}
-                onClick={() => setUnreadOnly((value) => !value)}
-              >
-                {unreadOnly ? t("Show all") : t("Unread only")}
-              </Button>
-              <Button
-                tone="outline"
-                onClick={() => void markAll()}
-                loading={allBusy}
-                disabled={mutating || initialLoading || !page?.unreadCount}
-              >
-                {t("Mark all read")}
-              </Button>
-            </div>
-          </div>
-        ) : null}
         {notice ? (
           <p className="content-notice" role="status">
             {notice}
@@ -297,14 +313,16 @@ function AnnouncementCenter({
         ) : (
           <>
             {visible.length === 0 ? (
-              <StateView
-                kind="empty"
-                message={
-                  unreadOnly
-                    ? "No unread announcements on this page."
-                    : "No announcements match the current filter."
-                }
-              />
+              <div className="announcement-empty-state">
+                <span className="announcement-empty-icon" aria-hidden="true">
+                  <Inbox size={24} />
+                </span>
+                <p>
+                  {unreadOnly
+                    ? t("No unread announcements on this page.")
+                    : t("No announcements match the current filter.")}
+                </p>
+              </div>
             ) : (
               <div className="announcement-layout">
                 <ul
@@ -422,7 +440,7 @@ function AnnouncementCenter({
             ) : null}
           </>
         )}
-      </Panel>
+      </div>
     </div>
   )
 }
