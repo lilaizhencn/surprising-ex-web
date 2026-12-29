@@ -79,6 +79,8 @@
     ]
   },
   "spacing": {
+    "0": 0,
+    "half": 2,
     "1": 4,
     "2": 8,
     "3": 12,
@@ -89,6 +91,27 @@
     "10": 40,
     "12": 48,
     "16": 64
+  },
+  "controls": {
+    "sm": 28,
+    "md": 36,
+    "lg": 44,
+    "touchMinIos": 44,
+    "touchMinAndroid": 48
+  },
+  "breakpoints": {
+    "web": {
+      "sm": 0,
+      "md": 672,
+      "lg": 1056,
+      "xlg": 1312,
+      "max": 1584
+    },
+    "client": {
+      "compact": 600,
+      "medium": 840,
+      "expanded": 1200
+    }
   },
   "radius": {
     "2xs": 2,
