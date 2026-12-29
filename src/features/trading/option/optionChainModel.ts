@@ -52,7 +52,7 @@ export interface PayoffPoint {
 }
 
 export function isInverseOption(market: Market | null | undefined): boolean {
-  if (!market || market.productLine !== "OPTION") return false
+  if (market?.productLine !== "OPTION") return false
   const settle = (market.settleAsset ?? market.quoteAsset).toUpperCase()
   return settle === market.baseAsset.toUpperCase() && settle !== market.quoteAsset.toUpperCase()
 }
