@@ -26,6 +26,8 @@ import { formatPercent } from "../../lib/format"
 import { type Market, PRODUCT_LINES } from "../../types/domain"
 import "./HomePage.css"
 
+const PHONE_SKELETON_SLOTS = [0, 1, 2] as const
+
 export function HomePage() {
   const [loaded, setLoaded] = useState(false)
   const [markets, setMarkets] = useState<readonly Market[]>([])
@@ -64,6 +66,15 @@ export function HomePage() {
     }
   }, [])
 
+  useEffect(() => {
+    if (!showQrModal) return
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === "Escape") setShowQrModal(false)
+    }
+    window.addEventListener("keydown", onKeyDown)
+    return () => window.removeEventListener("keydown", onKeyDown)
+  }, [showQrModal])
+
   const source =
     markets.length > 0
       ? markets
@@ -90,14 +101,20 @@ export function HomePage() {
 
   return (
     <div className="home-page">
-      {/* OKX-Style Hero Section with App Mockup */}
+      {/* Institutional Hero Section with Fixed-Ratio App Showcase */}
       <section className="okx-hero container">
-        <div className="okx-hero-glow-left" />
-        <div className="okx-hero-glow-right" />
-
         <div className="okx-hero-content">
-          {/* Left Column: Headlines, Email Input, Action Buttons, Trust Badges */}
+          {/* Left Column: Headlines, Email Input, Action Buttons, Product Shortcuts, Trust Badges */}
           <div className="okx-hero-left">
+            <div className="okx-badge-pill">
+              <span className="okx-badge-dot" aria-hidden="true" />
+              <span>{t("Ultra-low Latency")}</span>
+              <span className="okx-badge-sep" aria-hidden="true">
+                ·
+              </span>
+              <span className="mono">&lt; 50µs</span>
+            </div>
+
             <h1 className="okx-hero-title">
               {t("Faster, better, stronger than your average crypto exchange")}
             </h1>
@@ -133,43 +150,68 @@ export function HomePage() {
               <div className="okx-cta-secondary">
                 <button
                   type="button"
-                  className="okx-btn-download"
-                  onClick={() => setShowQrModal(true)}
-                >
-                  <QrCode size={17} />
-                  <span>{t("Download app")}</span>
-                </button>
-                <button
-                  type="button"
                   className="okx-btn-trade"
                   onClick={() => {
                     navigateInApplication("/trade/usd-perpetual")
                   }}
                 >
                   <span>{t("Start Trading")}</span>
-                  <ArrowRight size={15} />
+                  <ArrowRight size={15} aria-hidden="true" />
+                </button>
+                <button
+                  type="button"
+                  className="okx-btn-download"
+                  onClick={() => setShowQrModal(true)}
+                >
+                  <QrCode size={16} aria-hidden="true" />
+                  <span>{t("Download app")}</span>
                 </button>
               </div>
             </div>
 
+            {/* Product Line Quick Entry */}
+            <nav className="okx-product-strip" aria-label={t("Markets")}>
+              <button
+                type="button"
+                className="okx-product-chip"
+                onClick={() => navigateInApplication("/trade/spot")}
+              >
+                {t("Spot")}
+              </button>
+              <button
+                type="button"
+                className="okx-product-chip"
+                onClick={() => navigateInApplication("/trade/usd-perpetual")}
+              >
+                {t("Perpetual")}
+              </button>
+              <button
+                type="button"
+                className="okx-product-chip"
+                onClick={() => navigateInApplication("/trade/option")}
+              >
+                {t("Options")}
+              </button>
+            </nav>
+
             {/* Trust and Performance Row */}
             <div className="okx-trust-row">
               <div className="okx-trust-item">
-                <ShieldCheck size={20} className="okx-trust-icon" />
+                <ShieldCheck size={18} className="okx-trust-icon" aria-hidden="true" />
                 <div>
-                  <strong>100%</strong>
+                  <strong className="mono">100%</strong>
                   <span>{t("Proof of Reserves")}</span>
                 </div>
               </div>
               <div className="okx-trust-item">
-                <Zap size={20} className="okx-trust-icon" />
+                <Zap size={18} className="okx-trust-icon" aria-hidden="true" />
                 <div>
-                  <strong>&lt; 50µs</strong>
+                  <strong className="mono">&lt; 50µs</strong>
                   <span>{t("Ultra-low Latency")}</span>
                 </div>
               </div>
               <div className="okx-trust-item">
-                <Lock size={20} className="okx-trust-icon" />
+                <Lock size={18} className="okx-trust-icon" aria-hidden="true" />
                 <div>
                   <strong>Multi-Sig</strong>
                   <span>{t("Cold Custody")}</span>
@@ -178,13 +220,17 @@ export function HomePage() {
             </div>
           </div>
 
-          {/* Right Column: High-Fidelity App Phone Showcase */}
+          {/* Right Column: Fixed-Ratio iPhone Pro App Showcase (Zero CLS) */}
           <div className="okx-hero-right">
             <div className="okx-phone-wrapper">
-              <div className="okx-phone-glow" />
               <div className="okx-phone-frame">
+                {/* Hardware Side Buttons */}
+                <span className="okx-phone-btn-vol-up" aria-hidden="true" />
+                <span className="okx-phone-btn-vol-down" aria-hidden="true" />
+                <span className="okx-phone-btn-power" aria-hidden="true" />
+
                 {/* Dynamic Island */}
-                <div className="okx-phone-island">
+                <div className="okx-phone-island" aria-hidden="true">
                   <div className="okx-island-camera" />
                   <div className="okx-island-sensor" />
                 </div>
@@ -193,10 +239,10 @@ export function HomePage() {
                 <div className="okx-phone-screen">
                   {/* Status Bar */}
                   <div className="okx-app-status-bar">
-                    <span className="okx-app-time">09:41</span>
+                    <span className="okx-app-time mono">09:41</span>
                     <div className="okx-app-status-icons">
-                      <span className="okx-app-signal">5G</span>
-                      <div className="okx-app-battery">
+                      <span className="okx-app-signal mono">5G</span>
+                      <div className="okx-app-battery" aria-hidden="true">
                         <span className="okx-battery-fill" />
                       </div>
                     </div>
@@ -206,14 +252,16 @@ export function HomePage() {
                   <div className="okx-app-header">
                     <div className="okx-app-user-pill">
                       <AeternMark size={22} />
-                      <span className="okx-app-verified">✓</span>
+                      <span className="okx-app-verified" aria-hidden="true">
+                        ✓
+                      </span>
                     </div>
                     <div className="okx-app-mode-switch">
                       <span className="active">{t("Exchange")}</span>
                       <span>{t("Web3")}</span>
                     </div>
                     <div className="okx-app-header-icons">
-                      <ShieldCheck size={14} />
+                      <ShieldCheck size={14} aria-hidden="true" />
                     </div>
                   </div>
 
@@ -221,24 +269,24 @@ export function HomePage() {
                   <div className="okx-app-asset-card">
                     <div className="okx-app-asset-label">
                       <span>{t("Est total value")}</span>
-                      <span className="okx-eye-icon">USD</span>
+                      <span className="okx-eye-icon mono">USD</span>
                     </div>
                     <div className="okx-app-asset-val">
-                      <span className="val-main">$89,642.50</span>
-                      <span className="val-currency">USD</span>
+                      <span className="val-main mono">$89,642.50</span>
+                      <span className="val-currency mono">USD</span>
                     </div>
                     <div className="okx-app-asset-change">
-                      <span className="change-text">Today +$3,421.80 (+3.98%)</span>
+                      <span className="change-text mono">+$3,421.80 (+3.98%)</span>
                       <svg className="spark-svg" viewBox="0 0 70 18" aria-hidden="true">
                         <path
                           d="M 0,14 Q 18,16 32,8 T 52,6 T 70,2"
                           fill="none"
-                          stroke="#00E08F"
-                          strokeWidth="2"
+                          stroke="var(--up-base)"
+                          strokeWidth="1.75"
                         />
                         <path
                           d="M 0,14 Q 18,16 32,8 T 52,6 T 70,2 L 70,18 L 0,18 Z"
-                          fill="rgba(0, 224, 143, 0.12)"
+                          fill="var(--up-soft-bg)"
                         />
                       </svg>
                     </div>
@@ -248,25 +296,25 @@ export function HomePage() {
                   <div className="okx-app-quick-actions">
                     <div className="quick-action-item">
                       <div className="action-circle bg-green">
-                        <ArrowDownLeft size={16} />
+                        <ArrowDownLeft size={15} aria-hidden="true" />
                       </div>
                       <span>{t("Deposit")}</span>
                     </div>
                     <div className="quick-action-item">
                       <div className="action-circle bg-purple">
-                        <ArrowUpRight size={16} />
+                        <ArrowUpRight size={15} aria-hidden="true" />
                       </div>
                       <span>{t("Withdraw")}</span>
                     </div>
                     <div className="quick-action-item">
                       <div className="action-circle bg-blue">
-                        <Repeat size={16} />
+                        <Repeat size={15} aria-hidden="true" />
                       </div>
                       <span>{t("Transfer")}</span>
                     </div>
                     <div className="quick-action-item">
                       <div className="action-circle bg-yellow">
-                        <Clock size={16} />
+                        <Clock size={15} aria-hidden="true" />
                       </div>
                       <span>{t("History")}</span>
                     </div>
@@ -276,7 +324,9 @@ export function HomePage() {
                   <div className="okx-app-allocation">
                     <div className="alloc-head">
                       <span>{t("Allocation")}</span>
-                      <span className="alloc-more">›</span>
+                      <span className="alloc-more" aria-hidden="true">
+                        ›
+                      </span>
                     </div>
                     <div className="alloc-bar">
                       <span className="bar-funding" style={{ width: "45%" }} />
@@ -296,46 +346,56 @@ export function HomePage() {
                     </div>
                   </div>
 
-                  {/* Real-time Watchlist in App */}
+                  {/* Fixed-Height Real-time Watchlist in App (Prevents Layout Shift) */}
                   <div className="okx-app-markets">
                     <div className="markets-head">
                       <span>{t("Hot Markets")}</span>
                       <span className="market-more">{t("24h Change")}</span>
                     </div>
                     <div className="app-market-list">
-                      {displayed.map((item) => (
-                        <div key={item.symbol} className="app-market-row">
-                          <div className="m-left">
-                            <strong>{item.baseAsset}</strong>
-                            <small>/{item.quoteAsset}</small>
-                          </div>
-                          <div className="m-mid mono">
-                            <Price
-                              value={item.price}
-                              prefix="$"
-                              pricePrecision={item.pricePrecision}
-                            />
-                            {item.priceSource === "mark" && <small>{t("Mark price")}</small>}
-                          </div>
-                          <div
-                            className={`m-badge ${
-                              (item.change24h ?? 0) >= 0 ? "positive" : "negative"
-                            }`}
-                          >
-                            {formatPercent(item.change24h)}
-                          </div>
-                        </div>
-                      ))}
+                      {displayed.length > 0
+                        ? displayed.map((item) => (
+                            <div key={item.symbol} className="app-market-row">
+                              <div className="m-left">
+                                <strong>{item.baseAsset}</strong>
+                                <small>/{item.quoteAsset}</small>
+                              </div>
+                              <div className="m-mid mono">
+                                <Price
+                                  value={item.price}
+                                  prefix="$"
+                                  pricePrecision={item.pricePrecision}
+                                />
+                              </div>
+                              <div
+                                className={`m-badge mono ${
+                                  (item.change24h ?? 0) >= 0 ? "positive" : "negative"
+                                }`}
+                              >
+                                {formatPercent(item.change24h)}
+                              </div>
+                            </div>
+                          ))
+                        : PHONE_SKELETON_SLOTS.map((slot) => (
+                            <div key={slot} className="app-market-row skeleton" aria-hidden="true">
+                              <span className="app-skel-bar w-left" />
+                              <span className="app-skel-bar w-mid" />
+                              <span className="app-skel-bar w-right" />
+                            </div>
+                          ))}
                     </div>
                   </div>
 
-                  {/* App Tabbar */}
-                  <div className="okx-app-tabbar">
-                    <span className="tab-item active">{t("Home")}</span>
-                    <span className="tab-item">{t("Markets")}</span>
-                    <span className="tab-item tab-trade-center">{t("Trade")}</span>
-                    <span className="tab-item">{t("Futures")}</span>
-                    <span className="tab-item">{t("Assets")}</span>
+                  {/* App Tabbar + iOS Home Indicator */}
+                  <div className="okx-app-footer">
+                    <div className="okx-app-tabbar">
+                      <span className="tab-item active">{t("Home")}</span>
+                      <span className="tab-item">{t("Markets")}</span>
+                      <span className="tab-item tab-trade-center">{t("Trade")}</span>
+                      <span className="tab-item">{t("Futures")}</span>
+                      <span className="tab-item">{t("Assets")}</span>
+                    </div>
+                    <div className="okx-phone-home-indicator" aria-hidden="true" />
                   </div>
                 </div>
               </div>
@@ -344,7 +404,7 @@ export function HomePage() {
         </div>
       </section>
 
-      {/* QR Code Download App Modal */}
+      {/* Solid Opaque QR Code Download App Modal */}
       {showQrModal ? (
         <div className="okx-qr-modal-backdrop">
           <button
@@ -365,7 +425,7 @@ export function HomePage() {
               onClick={() => setShowQrModal(false)}
               aria-label={t("Close")}
             >
-              <X size={18} />
+              <X size={18} aria-hidden="true" />
             </button>
             <h3>{t("Download AETERN App")}</h3>
             <p>
@@ -374,7 +434,6 @@ export function HomePage() {
               )}
             </p>
             <div className="okx-qr-code-box">
-              {/* High precision SVG QR Code pattern */}
               <svg
                 width="160"
                 height="160"
@@ -436,12 +495,12 @@ export function HomePage() {
         </div>
       ) : null}
 
-      {/* Second Section: Top Assets / Build Your Portfolio */}
+      {/* Second Section: Top Assets */}
       <section className="section container">
         <div className="section-title">
           <div>
             <h2>{t("Top Assets")}</h2>
-            <p style={{ color: "#8C8CA0", fontSize: "14px", marginTop: "4px" }}>
+            <p className="home-section-subtitle">
               {t("Trade with deep liquidity, tight spreads, and instant execution.")}
             </p>
           </div>
@@ -457,10 +516,9 @@ export function HomePage() {
           <div className="grid-3">
             {displayed.map((market) => (
               <a
-                className="panel asset-card"
+                className="panel asset-card home-asset-link"
                 key={market.symbol}
                 href="/trade/usd-perpetual"
-                style={{ cursor: "pointer", textDecoration: "none", color: "inherit" }}
               >
                 <div className="asset-card-head">
                   <div className="market-name">
@@ -502,7 +560,7 @@ export function HomePage() {
         </div>
         <div className="grade-grid">
           <Panel>
-            <ShieldCheck size={26} />
+            <ShieldCheck size={24} className="home-grade-icon" aria-hidden="true" />
             <h3>{t("Security First Architecture")}</h3>
             <p>
               {t(
@@ -511,7 +569,7 @@ export function HomePage() {
             </p>
           </Panel>
           <Panel>
-            <Zap size={26} />
+            <Zap size={24} className="home-grade-icon" aria-hidden="true" />
             <h3>{t("Professional Efficiency")}</h3>
             <p>
               {t(
@@ -520,7 +578,7 @@ export function HomePage() {
             </p>
           </Panel>
           <Panel className="grade-wide">
-            <Globe2 size={26} />
+            <Globe2 size={24} className="home-grade-icon" aria-hidden="true" />
             <h3>{t("Global Accessibility")}</h3>
             <p>
               {t(
