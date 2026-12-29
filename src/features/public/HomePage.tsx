@@ -1,4 +1,4 @@
-import { ArrowRight, Globe2, Lock, QrCode, ShieldCheck, X, Zap } from "lucide-react"
+import { ArrowRight, Globe2, QrCode, ShieldCheck, Sparkles, X } from "lucide-react"
 import { useEffect, useState } from "react"
 import { loadMarkets } from "../../api/endpoints"
 import { mapMarket } from "../../api/mappers"
@@ -96,20 +96,14 @@ export function HomePage() {
           <div className="okx-hero-left">
             <div className="okx-badge-pill">
               <span className="okx-badge-dot" aria-hidden="true" />
-              <span>{t("Ultra-low Latency")}</span>
-              <span className="okx-badge-sep" aria-hidden="true">
-                ·
-              </span>
-              <span className="mono">&lt; 50µs</span>
+              <span>{t("Open Financial Network")}</span>
             </div>
 
-            <h1 className="okx-hero-title">
-              {t("Faster, better, stronger than your average crypto exchange")}
-            </h1>
+            <h1 className="okx-hero-title">{t("Build the future of global finance")}</h1>
 
             <p className="okx-hero-subtitle">
               {t(
-                "Institutional-grade deterministic matching engine, multi-sig custody, and sub-50µs execution latency designed for high-frequency traders and global institutions.",
+                "A borderless financial ecosystem built on trust, clarity, and enduring liquidity — empowering every investor to participate in the digital economy.",
               )}
             </p>
 
@@ -182,27 +176,24 @@ export function HomePage() {
               </button>
             </nav>
 
-            {/* Trust and Performance Row */}
+            {/* Vision Pillars Row */}
             <div className="okx-trust-row">
               <div className="okx-trust-item">
-                <ShieldCheck size={18} className="okx-trust-icon" aria-hidden="true" />
                 <div>
                   <strong className="mono">100%</strong>
-                  <span>{t("Proof of Reserves")}</span>
+                  <span>{t("Transparent Reserves")}</span>
                 </div>
               </div>
               <div className="okx-trust-item">
-                <Zap size={18} className="okx-trust-icon" aria-hidden="true" />
                 <div>
-                  <strong className="mono">&lt; 50µs</strong>
-                  <span>{t("Ultra-low Latency")}</span>
+                  <strong className="mono">24/7</strong>
+                  <span>{t("Global Liquidity")}</span>
                 </div>
               </div>
               <div className="okx-trust-item">
-                <Lock size={18} className="okx-trust-icon" aria-hidden="true" />
                 <div>
-                  <strong>Multi-Sig</strong>
-                  <span>{t("Cold Custody")}</span>
+                  <strong className="mono">120+</strong>
+                  <span>{t("Countries & Regions")}</span>
                 </div>
               </div>
             </div>
@@ -415,11 +406,7 @@ export function HomePage() {
               <X size={18} aria-hidden="true" />
             </button>
             <h3>{t("Download AETERN App")}</h3>
-            <p>
-              {t(
-                "Scan the QR code to trade crypto anywhere, anytime with institutional-grade speed.",
-              )}
-            </p>
+            <p>{t("Scan the QR code to carry global markets with you, wherever you are.")}</p>
             <div className="okx-qr-code-box">
               <svg
                 width="160"
@@ -535,36 +522,45 @@ export function HomePage() {
         )}
       </section>
 
-      {/* Third Section: Institutional Grade Security & Architecture */}
+      {/* Third Section: Platform Vision */}
       <section className="section container">
         <div className="section-title">
-          <h2>{t("Institutional Grade")}</h2>
+          <h2>{t("Our Vision")}</h2>
         </div>
-        <div className="grade-grid">
-          <Panel>
-            <ShieldCheck size={24} className="home-grade-icon" aria-hidden="true" />
-            <h3>{t("Security First Architecture")}</h3>
+        <div className="vision-grid">
+          <Panel className="vision-card">
+            <div className="vision-card-head">
+              <span className="vision-index mono">01</span>
+              <ShieldCheck size={20} className="vision-icon" aria-hidden="true" />
+            </div>
+            <h3>{t("Built on Trust")}</h3>
             <p>
               {t(
-                "Multi-signature cold storage, rigorous testing, and anomaly detection keep the account state explicit.",
+                "Financial freedom begins with certainty. Every asset is safeguarded with verifiable transparency so you can focus on long-term conviction.",
               )}
             </p>
           </Panel>
-          <Panel>
-            <Zap size={24} className="home-grade-icon" aria-hidden="true" />
-            <h3>{t("Professional Efficiency")}</h3>
+          <Panel className="vision-card">
+            <div className="vision-card-head">
+              <span className="vision-index mono">02</span>
+              <Sparkles size={20} className="vision-icon" aria-hidden="true" />
+            </div>
+            <h3>{t("Designed for Clarity")}</h3>
             <p>
               {t(
-                "Structured market data and precise order state help traders act without losing context.",
+                "Markets move fast, yet decisions should feel calm. We distill complex global markets into an intuitive experience built for every generation of investors.",
               )}
             </p>
           </Panel>
-          <Panel className="grade-wide">
-            <Globe2 size={24} className="home-grade-icon" aria-hidden="true" />
-            <h3>{t("Global Accessibility")}</h3>
+          <Panel className="vision-card">
+            <div className="vision-card-head">
+              <span className="vision-index mono">03</span>
+              <Globe2 size={20} className="vision-icon" aria-hidden="true" />
+            </div>
+            <h3>{t("A Borderless Tomorrow")}</h3>
             <p>
               {t(
-                "One clear interface for public market reading, trading products, and account operations.",
+                "Capital and opportunity should know no boundaries. We are building an open financial network that connects global markets seamlessly, around the clock.",
               )}
             </p>
           </Panel>

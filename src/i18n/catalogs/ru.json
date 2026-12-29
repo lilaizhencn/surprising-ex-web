@@ -2230,5 +2230,19 @@
   "Deposit details": "Deposit details",
   "Switch back to the main account to withdraw on-chain. Sub-accounts cannot withdraw directly.": "Switch back to the main account to withdraw on-chain. Sub-accounts cannot withdraw directly.",
   "Close secret dialog?": "Close secret dialog?",
-  "Public channels: marketList (one product-line quote list; derivatives use the mark as price), depth, trades, bookTicker, candles (also pass period), index, mark, funding and openInterest. Private channels: accountState, orders, triggerOrders, executionReports, positions, accountRisk and positionRisk. Availability follows the product. Private subscriptions bind to the authenticated user; API Keys cannot use C2C commands. Existing JWT clients continue using authenticate with token.": "Public channels: marketList (one product-line quote list; derivatives use the mark as price), depth, trades, bookTicker, candles (also pass period), index, mark, funding and openInterest. Private channels: accountState, orders, triggerOrders, executionReports, positions, accountRisk and positionRisk. Availability follows the product. Private subscriptions bind to the authenticated user; API Keys cannot use C2C commands. Existing JWT clients continue using authenticate with token."
+  "Public channels: marketList (one product-line quote list; derivatives use the mark as price), depth, trades, bookTicker, candles (also pass period), index, mark, funding and openInterest. Private channels: accountState, orders, triggerOrders, executionReports, positions, accountRisk and positionRisk. Availability follows the product. Private subscriptions bind to the authenticated user; API Keys cannot use C2C commands. Existing JWT clients continue using authenticate with token.": "Public channels: marketList (one product-line quote list; derivatives use the mark as price), depth, trades, bookTicker, candles (also pass period), index, mark, funding and openInterest. Private channels: accountState, orders, triggerOrders, executionReports, positions, accountRisk and positionRisk. Availability follows the product. Private subscriptions bind to the authenticated user; API Keys cannot use C2C commands. Existing JWT clients continue using authenticate with token.",
+  "Open Financial Network": "Open Financial Network",
+  "Build the future of global finance": "Build the future of global finance",
+  "A borderless financial ecosystem built on trust, clarity, and enduring liquidity — empowering every investor to participate in the digital economy.": "A borderless financial ecosystem built on trust, clarity, and enduring liquidity — empowering every investor to participate in the digital economy.",
+  "Transparent Reserves": "Transparent Reserves",
+  "Global Liquidity": "Global Liquidity",
+  "Countries & Regions": "Countries & Regions",
+  "Scan the QR code to carry global markets with you, wherever you are.": "Scan the QR code to carry global markets with you, wherever you are.",
+  "Our Vision": "Our Vision",
+  "Built on Trust": "Built on Trust",
+  "Financial freedom begins with certainty. Every asset is safeguarded with verifiable transparency so you can focus on long-term conviction.": "Financial freedom begins with certainty. Every asset is safeguarded with verifiable transparency so you can focus on long-term conviction.",
+  "Designed for Clarity": "Designed for Clarity",
+  "Markets move fast, yet decisions should feel calm. We distill complex global markets into an intuitive experience built for every generation of investors.": "Markets move fast, yet decisions should feel calm. We distill complex global markets into an intuitive experience built for every generation of investors.",
+  "A Borderless Tomorrow": "A Borderless Tomorrow",
+  "Capital and opportunity should know no boundaries. We are building an open financial network that connects global markets seamlessly, around the clock.": "Capital and opportunity should know no boundaries. We are building an open financial network that connects global markets seamlessly, around the clock."
 }

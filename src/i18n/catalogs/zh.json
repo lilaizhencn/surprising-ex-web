@@ -2230,5 +2230,19 @@
   "Deposit details": "充值详情",
   "Switch back to the main account to withdraw on-chain. Sub-accounts cannot withdraw directly.": "请切换回主账户发起链上提现，子账户不支持直接提现。",
   "Close secret dialog?": "确认关闭密钥弹窗？",
-  "Public channels: marketList (one product-line quote list; derivatives use the mark as price), depth, trades, bookTicker, candles (also pass period), index, mark, funding and openInterest. Private channels: accountState, orders, triggerOrders, executionReports, positions, accountRisk and positionRisk. Availability follows the product. Private subscriptions bind to the authenticated user; API Keys cannot use C2C commands. Existing JWT clients continue using authenticate with token.": "公共频道：marketList（按产品线推送行情列表，衍生品以标记价格为准）、depth、trades、bookTicker、candles（需传 period）、index、mark、funding 与 openInterest。私有频道：accountState、orders、triggerOrders、executionReports、positions、accountRisk 与 positionRisk。具体可用性随产品线而定；私有订阅自动绑定已鉴权用户，API Key 不支持 C2C 指令；现有 JWT 客户端继续使用 token 鉴权。"
+  "Public channels: marketList (one product-line quote list; derivatives use the mark as price), depth, trades, bookTicker, candles (also pass period), index, mark, funding and openInterest. Private channels: accountState, orders, triggerOrders, executionReports, positions, accountRisk and positionRisk. Availability follows the product. Private subscriptions bind to the authenticated user; API Keys cannot use C2C commands. Existing JWT clients continue using authenticate with token.": "公共频道：marketList（按产品线推送行情列表，衍生品以标记价格为准）、depth、trades、bookTicker、candles（需传 period）、index、mark、funding 与 openInterest。私有频道：accountState、orders、triggerOrders、executionReports、positions、accountRisk 与 positionRisk。具体可用性随产品线而定；私有订阅自动绑定已鉴权用户，API Key 不支持 C2C 指令；现有 JWT 客户端继续使用 token 鉴权。",
+  "Open Financial Network": "全球开放金融网络",
+  "Build the future of global finance": "连接下一代全球开放金融",
+  "A borderless financial ecosystem built on trust, clarity, and enduring liquidity — empowering every investor to participate in the digital economy.": "以透明、信任与长久流动性为基石，让全球每一位参与者都能平等、从容地进入数字经济时代。",
+  "Transparent Reserves": "透明公开储备",
+  "Global Liquidity": "全天候全球流动",
+  "Countries & Regions": "覆盖国家与地区",
+  "Scan the QR code to carry global markets with you, wherever you are.": "扫码下载客户端，随时随地从容掌控全球市场。",
+  "Our Vision": "平台愿景",
+  "Built on Trust": "信任为本",
+  "Financial freedom begins with certainty. Every asset is safeguarded with verifiable transparency so you can focus on long-term conviction.": "金融自由始于确定性。我们以可验证的透明度守护每一份托付，让你专注于长期价值。",
+  "Designed for Clarity": "化繁为简",
+  "Markets move fast, yet decisions should feel calm. We distill complex global markets into an intuitive experience built for every generation of investors.": "市场瞬息万变，决策理应从容。我们将复杂的全球市场化繁为简，为每一代投资者打造清晰直觉的体验。",
+  "A Borderless Tomorrow": "无界未来",
+  "Capital and opportunity should know no boundaries. We are building an open financial network that connects global markets seamlessly, around the clock.": "资本与机遇不应受限于边界。我们致力于构建全天候无缝互联的开放金融网络，连接世界每一个角落。"
 }
