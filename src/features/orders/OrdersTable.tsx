@@ -92,7 +92,7 @@ export function OrderTable({
             <th>{t("Status")}</th>
             <th>{t("Created")}</th>
             <th>{t("Updated")}</th>
-            {canCancel ? <th /> : null}
+            {canCancel ? <th>{t("Action")}</th> : null}
           </tr>
         </thead>
         <tbody>
@@ -134,13 +134,29 @@ function OrderRow({
   const { confirm, dialog } = useConfirmDialog()
   const [busy, setBusy] = useState(false)
   const orderId = text(row, "orderId")
+  const side = text(row, "side").toUpperCase()
+  const statusRaw = text(row, "status").toUpperCase()
+  const statusTone =
+    statusRaw === "FILLED"
+      ? "positive"
+      : statusRaw === "PARTIALLY_FILLED"
+        ? "warning"
+        : statusRaw === "ACCEPTED" || statusRaw === "OPEN"
+          ? "info"
+          : "neutral"
   return (
     <tr>
       <td className="mono">{orderId || "—"}</td>
-      <td>{text(row, "symbol") || "—"}</td>
       <td>
-        {t(text(row, "side") === "BUY" ? "Buy" : "Sell")} /{" "}
-        {t(text(row, "orderType") === "MARKET" ? "Market" : "Limit")}
+        <strong>{text(row, "symbol") || "—"}</strong>
+      </td>
+      <td>
+        <span className={`order-side-pill ${side === "BUY" ? "buy" : "sell"}`}>
+          {t(side === "BUY" ? "Buy" : "Sell")}
+        </span>{" "}
+        <span className="order-type-label">
+          {t(text(row, "orderType") === "MARKET" ? "Market" : "Limit")}
+        </span>
       </td>
       <td className="mono">{text(row, "displayPrice")}</td>
       <td className="mono">{text(row, "displayAveragePrice")}</td>
@@ -150,9 +166,13 @@ function OrderRow({
         {t(")")}
       </td>
       <td className="mono">{text(row, "displayFees")}</td>
-      <td>{t(statusLabels[text(row, "status")] ?? text(row, "status"))}</td>
-      <td>{text(row, "displayCreatedAt")}</td>
-      <td>{text(row, "displayUpdatedAt")}</td>
+      <td>
+        <span className={`order-status-pill tone-${statusTone}`}>
+          {t(statusLabels[statusRaw] ?? statusRaw)}
+        </span>
+      </td>
+      <td className="mono">{text(row, "displayCreatedAt")}</td>
+      <td className="mono">{text(row, "displayUpdatedAt")}</td>
       {canCancel ? (
         <td>
           <div style={{ display: "inline-flex", alignItems: "center", gap: "6px" }}>

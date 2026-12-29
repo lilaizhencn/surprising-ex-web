@@ -1,3 +1,4 @@
+import { ArrowDownLeft, ArrowUpRight, Inbox, RotateCcw, Search } from "lucide-react"
 import { useEffect, useRef, useState } from "react"
 import {
   loadAccountLedgerPage,
@@ -23,6 +24,7 @@ import { PRODUCT_LINES, type ProductLine } from "../../types/domain"
 import { OrderHistoryTable } from "../orders/OrderHistoryTable"
 import { TradeFillTable } from "../orders/TradeFillTable"
 import { units } from "../trading/TradingAccountTables"
+import "./LedgerPage.css"
 
 type Category =
   | "funding-ledger"
@@ -87,6 +89,9 @@ export function LedgerPage() {
   const [status, setStatus] = useState("")
   const [from, setFrom] = useState("")
   const [to, setTo] = useState("")
+  const [activePreset, setActivePreset] = useState<"today" | "1" | "7" | "30" | "90" | "all" | "">(
+    "all",
+  )
   const queryScope = JSON.stringify([
     currentAccountUserId(session),
     session?.sessionKey,
@@ -211,7 +216,6 @@ export function LedgerPage() {
     let active = true
     setLoading(true)
     setError("")
-    setRecords({ scope: queryScope, rows: [], nextCursor: null })
     void fetchPage()
       .then(
         (page) => {
@@ -291,12 +295,20 @@ export function LedgerPage() {
     return true
   })
   const referenceTypes = [
-    ...new Set(rows.map((row) => String(row.referenceType ?? "")).filter(Boolean)),
+    ...new Set([
+      ...STANDARD_REFERENCE_TYPES,
+      ...rows.map((row) => String(row.referenceType ?? "")).filter(Boolean),
+    ]),
   ]
   const statuses =
     category === "order"
       ? ["FILLED", "CANCELED", "REJECTED"]
-      : [...new Set(rows.map((row) => String(row.status ?? "")).filter(Boolean))]
+      : [
+          ...new Set([
+            ...(STANDARD_STATUSES[category] ?? []),
+            ...rows.map((row) => String(row.status ?? "")).filter(Boolean),
+          ]),
+        ]
   const showReferenceType = ["funding-ledger", "product-ledger"].includes(category)
   const showStatus =
     ["transfer", "deposit", "withdrawal", "external-transfer", "order", "trade"].includes(
@@ -306,15 +318,42 @@ export function LedgerPage() {
     if (!showReferenceType) return
     setReferenceOptions((current) => [...new Set([...current, ...referenceTypes])])
   }, [showReferenceType, referenceTypes.join("|")])
+  const applyPreset = (preset: "today" | "1" | "7" | "30" | "90" | "all") => {
+    setActivePreset(preset)
+    if (preset === "all") {
+      setFrom("")
+      setTo("")
+      return
+    }
+    const today = todayDate()
+    if (preset === "today") {
+      setFrom(today)
+      setTo(today)
+      return
+    }
+    const days = Number(preset)
+    const end = new Date()
+    const start = new Date(end.getTime() - days * 86_400_000)
+    setFrom(start.toISOString().slice(0, 10))
+    setTo(today)
+  }
+  const resetFilters = () => {
+    setAsset("")
+    setInstrumentId("")
+    setReferenceType("")
+    setStatus("")
+    setFrom("")
+    setTo("")
+    setActivePreset("all")
+  }
+  const showBalanceAfter =
+    settlementCash || category === "funding-ledger" || category === "product-ledger"
+  const columnCount =
+    5 + (showStatus ? 1 : 0) + (settlementCash ? 1 : 0) + (showBalanceAfter ? 1 : 0)
   return (
-    <div className="account-content">
-      <div className="page-heading">
-        <div>
-          <h1>{t("Ledger")}</h1>
-        </div>
-      </div>
-      <Panel>
-        <div className="ledger-filters">
+    <div className="account-content ledger-page">
+      <Panel className="ledger-filter-panel">
+        <div className="ledger-filters-grid">
           <Field label={t("Record type")}>
             <DropdownSelect
               aria-label={t("Record type")}
@@ -468,7 +507,10 @@ export function LedgerPage() {
             <DatePicker
               label={t("From")}
               value={from}
-              onChange={setFrom}
+              onChange={(next) => {
+                setFrom(next)
+                setActivePreset("")
+              }}
               min="2000-01-01"
               max={todayDate()}
             />
@@ -477,39 +519,47 @@ export function LedgerPage() {
             <DatePicker
               label={t("To")}
               value={to}
-              onChange={setTo}
+              onChange={(next) => {
+                setTo(next)
+                setActivePreset("")
+              }}
               min="2000-01-01"
               max={todayDate()}
             />
           </Field>
-          <div className="ledger-filter-actions">
-            <div className="ledger-presets">
-              {[
-                { label: "24H", days: 1 },
-                { label: "7D", days: 7 },
-                { label: "30D", days: 30 },
-                { label: t("All"), days: 0 },
-              ].map((preset) => (
-                <Button
-                  key={preset.label}
-                  tone="outline"
-                  onClick={() => {
-                    if (preset.days === 0) {
-                      setFrom("")
-                      setTo("")
-                      return
-                    }
-                    const end = new Date()
-                    const start = new Date(end.getTime() - preset.days * 86_400_000)
-                    setFrom(start.toISOString().slice(0, 10))
-                    setTo(end.toISOString().slice(0, 10))
-                  }}
-                >
-                  {preset.label}
-                </Button>
-              ))}
-            </div>
-            <Button loading={loading} onClick={() => setRevision((value) => value + 1)}>
+        </div>
+        <div className="ledger-time-bar">
+          <fieldset className="ledger-time-presets" aria-label={t("Time range")}>
+            {(
+              [
+                { id: "today", label: t("Today") },
+                { id: "1", label: "24H" },
+                { id: "7", label: "7D" },
+                { id: "30", label: "30D" },
+                { id: "90", label: "90D" },
+                { id: "all", label: t("All") },
+              ] as const
+            ).map((preset) => (
+              <button
+                key={preset.id}
+                type="button"
+                className={`ledger-preset-btn${activePreset === preset.id ? " active" : ""}`}
+                onClick={() => applyPreset(preset.id)}
+              >
+                {preset.label}
+              </button>
+            ))}
+          </fieldset>
+          <div className="ledger-time-actions">
+            <button type="button" className="ledger-reset-btn" onClick={resetFilters}>
+              <RotateCcw size={13} aria-hidden="true" /> {t("Reset")}
+            </button>
+            <Button
+              className="ledger-search-btn"
+              loading={loading}
+              onClick={() => setRevision((value) => value + 1)}
+            >
+              <Search size={14} aria-hidden="true" />
               {t("Search")}
             </Button>
           </div>
@@ -520,90 +570,186 @@ export function LedgerPage() {
           <StateView kind="error" message={error} retry={() => setRevision((value) => value + 1)} />
         </Panel>
       ) : null}
-      {loading ? (
-        <Panel>
-          <StateView kind="loading" message={t("Loading records")} />
-        </Panel>
-      ) : visible.length ? (
-        category === "order" ? (
-          <OrderHistoryTable
-            rows={visible}
-            markets={Object.fromEntries(
-              markets.map((market) => [`${market.productLine}:${market.instrumentId}`, market]),
-            )}
-            scales={assetScales}
-            productLine={line}
-          />
-        ) : category === "trade" ? (
-          <TradeFillTable
-            rows={visible}
-            markets={Object.fromEntries(
-              markets.map((market) => [`${market.productLine}:${market.instrumentId}`, market]),
-            )}
-            scales={assetScales}
-          />
-        ) : (
+      {category === "order" && visible.length > 0 ? (
+        <OrderHistoryTable
+          rows={visible}
+          markets={Object.fromEntries(
+            markets.map((market) => [`${market.productLine}:${market.instrumentId}`, market]),
+          )}
+          scales={assetScales}
+          productLine={line}
+        />
+      ) : category === "trade" && visible.length > 0 ? (
+        <TradeFillTable
+          rows={visible}
+          markets={Object.fromEntries(
+            markets.map((market) => [`${market.productLine}:${market.instrumentId}`, market]),
+          )}
+          scales={assetScales}
+        />
+      ) : (
+        <Panel
+          className={`ledger-table-panel${loading && visible.length > 0 ? " is-refreshing" : ""}`}
+        >
           <div className={settlementCash ? "table-wrap delivery-ledger-table" : "table-wrap"}>
             <table className="data-table">
               <thead>
                 <tr>
                   <th>{t("Time")}</th>
-                  <th>{t("Type")}</th>
+                  <th>{t("Direction / Type")}</th>
                   <th>{t("Asset")}</th>
                   <th>{t("Amount")}</th>
+                  {showBalanceAfter ? <th>{t("Balance after")}</th> : null}
                   {showStatus ? <th>{t("Status")}</th> : null}
                   {settlementCash ? <th>{t("Instrument ID")}</th> : null}
-                  {settlementCash ? <th>{t("Balance after")}</th> : null}
                   <th>{t("Reference")}</th>
                 </tr>
               </thead>
               <tbody>
-                {visible.map((row, index) => (
-                  <tr
-                    key={String(
-                      row.entryId ??
-                        row.transferId ??
-                        row.paymentId ??
-                        row.orderId ??
-                        row.id ??
-                        index,
-                    )}
-                  >
-                    <td>{formatDate(row.createdAt ?? row.updatedAt)}</td>
-                    <td>
-                      {t(referenceTypeLabel(String(row.referenceType ?? row.reason ?? category)))}
-                    </td>
-                    <td>{String(row.asset ?? row.currency ?? "—")}</td>
-                    <td className="mono">
-                      {row.amountUnits != null
-                        ? units(row.amountUnits, String(row.asset ?? ""), assetScales)
-                        : String(row.amount ?? row.quantitySteps ?? "—")}
-                    </td>
-                    {showStatus ? <td>{t(statusLabel(String(row.status ?? "")))}</td> : null}
-                    {settlementCash ? (
-                      <td className="mono">{String(row.instrumentId ?? "—")}</td>
-                    ) : null}
-                    {settlementCash ? (
-                      <td className="mono">
-                        {units(row.balanceAfterUnits, String(row.asset ?? ""), assetScales)}
-                      </td>
-                    ) : null}
-                    <td className="mono">
-                      {String(
-                        row.referenceId ??
-                          row.transactionId ??
-                          row.instrumentId ??
-                          row.orderId ??
-                          "—",
-                      )}
+                {loading && visible.length === 0 ? (
+                  [0, 1, 2, 3, 4].map((idx) => (
+                    <tr key={idx}>
+                      {Array.from({ length: columnCount }, (_, c) => (
+                        <td key={c}>
+                          <span
+                            className="ledger-skeleton-bar"
+                            style={{ width: `${48 + ((idx * 17 + c * 19) % 42)}%` }}
+                          />
+                        </td>
+                      ))}
+                    </tr>
+                  ))
+                ) : visible.length === 0 ? (
+                  <tr>
+                    <td colSpan={columnCount} className="ledger-empty-cell">
+                      <span className="ledger-empty-icon-circle" aria-hidden="true">
+                        <Inbox size={22} />
+                      </span>
                     </td>
                   </tr>
-                ))}
+                ) : (
+                  visible.map((row, index) => {
+                    const assetCode = String(row.asset ?? row.currency ?? "")
+                    const formattedAmt =
+                      row.amountUnits != null
+                        ? units(row.amountUnits, assetCode, assetScales)
+                        : String(row.amount ?? row.quantitySteps ?? "—")
+                    const numericAmt = Number(formattedAmt.replace(/[^0-9.-]/g, ""))
+                    const isOutflow =
+                      numericAmt < 0 ||
+                      String(row.referenceType ?? category)
+                        .toUpperCase()
+                        .includes("WITHDRAW") ||
+                      String(row.referenceType ?? "")
+                        .toUpperCase()
+                        .includes("OUT")
+                    const isInflow =
+                      !isOutflow &&
+                      (numericAmt > 0 ||
+                        String(row.referenceType ?? category)
+                          .toUpperCase()
+                          .includes("DEPOSIT") ||
+                        String(row.referenceType ?? "")
+                          .toUpperCase()
+                          .includes("IN"))
+                    const signedDisplay =
+                      formattedAmt === "—"
+                        ? "—"
+                        : isOutflow && !formattedAmt.startsWith("-")
+                          ? `-${formattedAmt}`
+                          : isInflow &&
+                              !formattedAmt.startsWith("+") &&
+                              !formattedAmt.startsWith("-")
+                            ? `+${formattedAmt}`
+                            : formattedAmt
+                    const statusRaw = String(row.status ?? "").toUpperCase()
+                    const statusTone = [
+                      "COMPLETED",
+                      "SUCCESS",
+                      "CONFIRMED",
+                      "FILLED",
+                      "PAID",
+                    ].includes(statusRaw)
+                      ? "positive"
+                      : ["PENDING", "PROCESSING", "TRIGGERING"].includes(statusRaw)
+                        ? "warning"
+                        : ["FAILED", "REJECTED"].includes(statusRaw)
+                          ? "negative"
+                          : "neutral"
+                    return (
+                      <tr
+                        key={String(
+                          row.entryId ??
+                            row.transferId ??
+                            row.paymentId ??
+                            row.orderId ??
+                            row.id ??
+                            index,
+                        )}
+                      >
+                        <td className="mono">{formatDate(row.createdAt ?? row.updatedAt)}</td>
+                        <td>
+                          <span
+                            className={`ledger-dir-pill ${isInflow ? "inflow" : isOutflow ? "outflow" : "neutral"}`}
+                          >
+                            {isInflow ? (
+                              <ArrowDownLeft size={12} aria-hidden="true" />
+                            ) : isOutflow ? (
+                              <ArrowUpRight size={12} aria-hidden="true" />
+                            ) : null}
+                            {t(
+                              referenceTypeLabel(
+                                String(row.referenceType ?? row.reason ?? category),
+                              ),
+                            )}
+                          </span>
+                        </td>
+                        <td>
+                          <span className="ledger-asset-cell">
+                            {assetCode ? <AssetIcon asset={assetCode} /> : null}
+                            <strong>{assetCode || "—"}</strong>
+                          </span>
+                        </td>
+                        <td
+                          className={`mono ${isInflow ? "ledger-amount-pos" : isOutflow ? "ledger-amount-neg" : ""}`}
+                        >
+                          {signedDisplay}
+                        </td>
+                        {showBalanceAfter ? (
+                          <td className="mono">
+                            {row.balanceAfterUnits != null
+                              ? units(row.balanceAfterUnits, assetCode, assetScales)
+                              : "—"}
+                          </td>
+                        ) : null}
+                        {showStatus ? (
+                          <td>
+                            <span className={`ledger-status-pill ${statusTone}`}>
+                              {t(statusLabel(statusRaw))}
+                            </span>
+                          </td>
+                        ) : null}
+                        {settlementCash ? (
+                          <td className="mono">{String(row.instrumentId ?? "—")}</td>
+                        ) : null}
+                        <td className="mono">
+                          {String(
+                            row.referenceId ??
+                              row.transactionId ??
+                              row.instrumentId ??
+                              row.orderId ??
+                              "—",
+                          )}
+                        </td>
+                      </tr>
+                    )
+                  })
+                )}
               </tbody>
             </table>
           </div>
-        )
-      ) : null}
+        </Panel>
+      )}
       {!loading && settlementCash && visible.length ? (
         <div className="delivery-ledger-cards">
           {visible.map((row) => (
@@ -667,7 +813,31 @@ function statusLabel(value: string): string {
     .toLowerCase()
     .replace(/\b\w/g, (letter) => letter.toUpperCase())
 }
+const STANDARD_REFERENCE_TYPES = [
+  "DEPOSIT",
+  "WITHDRAWAL",
+  "TRANSFER_IN",
+  "TRANSFER_OUT",
+  "TRADE_FEE",
+  "FUNDING_FEE",
+  "REALIZED_PNL",
+  "LIQUIDATION",
+  "DELIVERY_SETTLEMENT",
+  "OPTION_EXERCISE",
+  "COMMISSION_PAYOUT",
+] as const
+
+const STANDARD_STATUSES: Partial<Record<Category, readonly string[]>> = {
+  transfer: ["COMPLETED", "PENDING", "FAILED"],
+  deposit: ["CONFIRMED", "PENDING", "FAILED"],
+  withdrawal: ["COMPLETED", "PENDING", "FAILED", "CANCELED"],
+  "external-transfer": ["COMPLETED", "CONFIRMED", "PENDING", "FAILED"],
+  trade: ["FILLED"],
+}
+
 function formatDate(value: unknown): string {
   const date = new Date(String(value ?? ""))
-  return Number.isFinite(date.getTime()) ? date.toLocaleString() : "—"
+  if (!Number.isFinite(date.getTime())) return "—"
+  const pad = (n: number) => String(n).padStart(2, "0")
+  return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())} ${pad(date.getHours())}:${pad(date.getMinutes())}:${pad(date.getSeconds())}`
 }

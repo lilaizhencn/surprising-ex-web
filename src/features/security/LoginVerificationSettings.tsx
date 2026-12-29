@@ -110,31 +110,33 @@ export function LoginVerificationSettings({
   }
   const renderSetting = (setting: Setting) => {
     const title = methodTitle(setting.type)
-    const description = methodDescription(setting.type)
+    const tone = setting.type === "EMAIL" ? "sky" : setting.type === "PHONE" ? "emerald" : "violet"
     return (
       <Panel key={setting.type} className="login-method-card">
-        <div className="login-method-heading">
-          {setting.type === "EMAIL" ? (
-            <Mail size={20} />
-          ) : setting.type === "PHONE" ? (
-            <Smartphone size={20} />
-          ) : (
-            <Fingerprint size={20} />
-          )}
-          <h3>{t(title)}</h3>
+        <div className="login-method-top">
+          <span className={`sec-icon-badge tone-${tone}`} aria-hidden="true">
+            {setting.type === "EMAIL" ? (
+              <Mail size={18} />
+            ) : setting.type === "PHONE" ? (
+              <Smartphone size={18} />
+            ) : (
+              <Fingerprint size={18} />
+            )}
+          </span>
+          <div className="login-method-info">
+            <h3>{t(title)}</h3>
+            <div className="login-method-badges">
+              <span className={`sec-status-pill ${setting.bound ? "tone-emerald" : "tone-muted"}`}>
+                {setting.bound ? (setting.destination ?? t("Bound")) : t("Not bound")}
+              </span>
+              <span
+                className={`sec-status-pill ${setting.enabled ? "tone-emerald" : "tone-muted"}`}
+              >
+                {t(setting.enabled ? "Enabled" : "Disabled")}
+              </span>
+            </div>
+          </div>
         </div>
-        <p className="login-method-description">{t(description)}</p>
-        <p
-          className="login-method-status"
-          style={{ display: "flex", alignItems: "center", gap: 8, flexWrap: "wrap" }}
-        >
-          <span className={`pill ${setting.bound ? "pill-positive" : "pill-muted"}`}>
-            {setting.bound ? (setting.destination ?? t("Bound")) : t("Not bound")}
-          </span>
-          <span className={`pill ${setting.enabled ? "pill-positive" : "pill-muted"}`}>
-            {t(setting.enabled ? "Enabled" : "Disabled")}
-          </span>
-        </p>
         <div className="login-method-actions">
           <Button tone="outline" disabled={busy} onClick={() => beginEdit(setting)}>
             {t(setting.enabled ? "Disable" : setting.bound ? "Enable" : "Bind")}
@@ -149,15 +151,10 @@ export function LoginVerificationSettings({
     )
   }
   return (
-    <section className="section-block">
-      <h2>{t("Authentication methods")}</h2>
-      <p className="muted">
-        {t(
-          primary?.passwordRequired
-            ? "Configure your password and login verification methods."
-            : "Configure your login verification methods.",
-        )}
-      </p>
+    <section className="section-block security-methods-section">
+      <div className="security-section-head">
+        <h2>{t("Authentication methods")}</h2>
+      </div>
       {error && !editing ? <p role="alert">{error}</p> : null}
       {primary?.reauthenticationRequired ? (
         <a className="route-link" href="/auth/login">
@@ -168,14 +165,17 @@ export function LoginVerificationSettings({
         {settings.filter((setting) => setting.type === "EMAIL").map(renderSetting)}
         {settingsLoaded && primary?.passwordRequired && onChangePassword ? (
           <Panel className="login-method-card">
-            <div className="login-method-heading">
-              <KeyRound size={20} />
-              <h3>{t("Login Password")}</h3>
+            <div className="login-method-top">
+              <span className="sec-icon-badge tone-amber" aria-hidden="true">
+                <KeyRound size={18} />
+              </span>
+              <div className="login-method-info">
+                <h3>{t("Login Password")}</h3>
+                <div className="login-method-badges">
+                  <span className="sec-status-pill tone-emerald">{t("Configured")}</span>
+                </div>
+              </div>
             </div>
-            <p className="login-method-description">
-              {t("Keep your account secure with a strong password.")}
-            </p>
-            <p className="login-method-status">{t("Configured")}</p>
             <div className="login-method-actions">
               <Button tone="outline" disabled={passwordActionDisabled} onClick={onChangePassword}>
                 {t("Change password")}
@@ -419,10 +419,4 @@ function methodTitle(method: Method): string {
   if (method === "EMAIL") return "Email login verification"
   if (method === "PHONE") return "SMS login verification"
   return "Google Authenticator"
-}
-
-function methodDescription(method: Method): string {
-  if (method === "EMAIL") return "Verify sign-ins with a code sent to your bound email."
-  if (method === "PHONE") return "Verify sign-ins with a code sent to your bound phone."
-  return "Use a time-based code from your authenticator app to verify sign-ins."
 }

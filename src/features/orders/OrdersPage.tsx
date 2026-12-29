@@ -1,4 +1,4 @@
-import { Download, RefreshCw } from "lucide-react"
+import { Ban, Inbox, Search, Timer, X } from "lucide-react"
 import { useEffect, useMemo, useRef, useState } from "react"
 import {
   cancelAllAfter,
@@ -16,6 +16,7 @@ import {
   loadTransferHistory,
 } from "../../api/endpoints"
 import { mapMarket } from "../../api/mappers"
+import { useConfirmDialog } from "../../components/ui/ConfirmDialog"
 import { DatePicker } from "../../components/ui/DatePicker"
 import { DropdownSelect } from "../../components/ui/DropdownSelect"
 import { AssetIcon, Button, Field, Panel, StateView } from "../../components/ui/Primitives"
@@ -42,7 +43,6 @@ import { OrderTable, RecordTable } from "./OrdersTable"
 import { TriggerTable } from "./OrdersTriggerTable"
 import {
   dateValue,
-  downloadCsv,
   inDateRange,
   type RecordRow,
   readError,
@@ -100,25 +100,46 @@ export function OrdersPage() {
     to,
     tab === "history" ? status : "",
   ])
+  const { confirm, dialog: confirmDialog } = useConfirmDialog()
   const [error, setError] = useState("")
   const [loading, setLoading] = useState(false)
   const [actionMessage, setActionMessage] = useState("")
-  const [countdown, setCountdown] = useState("0")
+  const [countdownSeconds, setCountdownSeconds] = useState("0")
+  const [timerPopoverOpen, setTimerPopoverOpen] = useState(false)
+  const timerWrapRef = useRef<HTMLDivElement>(null)
   const realtime = useRealtimeFeed(session, [], 100, true, productLine)
   const privateView = realtime.views[productLine]
 
-  const load = (more = false) => {
+  useEffect(() => {
+    if (!timerPopoverOpen) return
+    const onOutside = (event: PointerEvent) => {
+      if (event.target instanceof Node && !timerWrapRef.current?.contains(event.target)) {
+        setTimerPopoverOpen(false)
+      }
+    }
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key === "Escape") setTimerPopoverOpen(false)
+    }
+    document.addEventListener("pointerdown", onOutside)
+    document.addEventListener("keydown", onKey)
+    return () => {
+      document.removeEventListener("pointerdown", onOutside)
+      document.removeEventListener("keydown", onKey)
+    }
+  }, [timerPopoverOpen])
+
+  const load = (more = false, silent = false) => {
     if (!session) return
     if (more && (records.scope !== queryScope || !records.nextCursor || loading)) return
     const version = ++requestVersion.current
-    setError("")
+    if (!silent) setError("")
     if (tab === "open" || tab === "triggers") {
       realtime.refresh()
       setLoading(false)
       return
     }
-    setLoading(true)
-    if (!more) setRecords({ scope: queryScope, rows: [], nextCursor: null })
+    if (!silent) setLoading(true)
+    if (!more && !silent) setRecords({ scope: queryScope, rows: [], nextCursor: null })
     const task =
       tab === "fills"
         ? loadMyTrades(currentAccountUserId(session), instrumentId, productLine, {
@@ -194,6 +215,32 @@ export function OrdersPage() {
       ++requestVersion.current
     }
   }, [queryScope])
+
+  // WebSocket realtime sync: whenever private order/execution/trigger deltas arrive,
+  // automatically refresh History / Fills / Algo tabs in the background without flashing.
+  const wsOrderDigest = useMemo(() => {
+    const orderRows = privateView?.rows("order") ?? []
+    const triggerRows = privateView?.rows("trigger") ?? []
+    const orderSig = orderRows
+      .map((r) => `${r["orderId"]}:${r["status"]}:${r["executedQuantitySteps"]}`)
+      .join("|")
+    const triggerSig = triggerRows
+      .map((r) => `${r["triggerOrderId"] ?? r["orderId"]}:${r["status"]}`)
+      .join("|")
+    return `${orderSig}#${triggerSig}`
+  }, [privateView])
+  const prevWsDigestRef = useRef(wsOrderDigest)
+  useEffect(() => {
+    if (prevWsDigestRef.current === wsOrderDigest) return
+    const hadPrev = prevWsDigestRef.current !== "#"
+    prevWsDigestRef.current = wsOrderDigest
+    if (!hadPrev || !session) return
+    if (tab === "history" || tab === "fills" || tab === "algo") {
+      const timer = window.setTimeout(() => load(false, true), 350)
+      return () => window.clearTimeout(timer)
+    }
+    return undefined
+  }, [wsOrderDigest, tab, session])
   const liveRows: readonly RecordRow[] =
     tab === "open"
       ? (privateView?.rows("order") ?? [])
@@ -294,39 +341,27 @@ export function OrdersPage() {
   if (!session)
     return (
       <div className="account-content">
-        <div className="page-heading">
-          <div>
-            <h1>{t("Transaction History")}</h1>
-            <p>{t("Review orders, fills, ledger entries and internal transfers.")}</p>
-          </div>
-        </div>
         <Panel>
           <StateView kind="error" message="Sign in to view orders and fills." />
           <a className="route-link" href="/auth/login">
-            {" "}
-            {t("Go to login")}{" "}
+            {t("Go to login")}
           </a>
         </Panel>
       </div>
     )
   return (
-    <div className="account-content">
-      <div className="page-heading">
-        <div>
-          <h1>{t("Transaction History")}</h1>
-          <p>{t("Review orders, fills, ledger entries and internal transfers.")}</p>
-        </div>
-        <Button
-          tone="outline"
-          disabled={displayRows.length === 0}
-          onClick={() => downloadCsv(displayRows, tab)}
-        >
-          <Download size={16} /> {t("Export")}{" "}
-        </Button>
-      </div>
+    <div className="account-content orders-page">
       {actionMessage ? (
-        <div className="form-message" role="status">
-          {actionMessage}
+        <div className="form-message orders-action-banner" role="status">
+          <span>{actionMessage}</span>
+          <button
+            type="button"
+            className="orders-banner-close"
+            aria-label={t("Close")}
+            onClick={() => setActionMessage("")}
+          >
+            <X size={14} />
+          </button>
         </div>
       ) : null}
       {commandPending && (
@@ -397,83 +432,6 @@ export function OrdersPage() {
           </Button>
         </div>
       )}
-      <div className="history-actions">
-        <div className="inline-form">
-          <input
-            value={countdown}
-            onChange={(event) => setCountdown(event.target.value)}
-            inputMode="numeric"
-            aria-label={t("Cancel all after milliseconds")}
-          />
-          <Button
-            tone="outline"
-            disabled={commandPending || !session || tab !== "open"}
-            onClick={() => {
-              if (!session) return
-              const countdownMs = Math.max(0, Math.min(120000, Number(countdown) || 0))
-              void runBulkAction(
-                () =>
-                  cancelAllAfter(
-                    {
-                      userId: currentAccountUserId(session),
-                      instrumentId: instrumentId || null,
-                      countdownMs,
-                    },
-                    productLine,
-                  ),
-                `${t("Cancel timer set (ms)")}: ${countdownMs}`,
-              )
-            }}
-          >
-            {" "}
-            {t("Set cancel timer")}{" "}
-          </Button>
-        </div>
-        <Button
-          tone="outline"
-          disabled={!session || tab !== "algo"}
-          onClick={() => {
-            if (!session) return
-            void runBulkAction(
-              () =>
-                cancelOpenAlgoOrders(
-                  {
-                    userId: currentAccountUserId(session),
-                    instrumentId: instrumentId || null,
-                    limit: 1000,
-                  },
-                  productLine,
-                ),
-              t("Algo order batch cancellation requested."),
-            )
-          }}
-        >
-          {" "}
-          {t("Cancel open algo")}{" "}
-        </Button>
-        <Button
-          tone="outline"
-          disabled={!session || tab !== "triggers"}
-          onClick={() => {
-            if (!session) return
-            void runBulkAction(
-              () =>
-                cancelOpenTriggerOrders(
-                  {
-                    userId: currentAccountUserId(session),
-                    instrumentId: instrumentId || null,
-                    limit: 1000,
-                  },
-                  productLine,
-                ),
-              t("Trigger order batch cancellation requested."),
-            )
-          }}
-        >
-          {" "}
-          {t("Cancel open triggers")}{" "}
-        </Button>
-      </div>
       <Panel className="orders-filter-panel">
         <div className="orders-filter-grid">
           <Field label={t("Product line")}>
@@ -502,7 +460,7 @@ export function OrdersPage() {
                 searchable
                 searchPlaceholder={t("Search by asset name")}
                 noResultsLabel={t("No matches")}
-                maxMenuWidth={280}
+                maxMenuWidth={240}
                 renderOption={(option) => (
                   <span className="ledger-asset-option">
                     <AssetIcon asset={option.value} />
@@ -537,7 +495,7 @@ export function OrdersPage() {
                     value={market.instrumentId}
                     data-search={market.symbol}
                   >
-                    {`${market.symbol} · ${market.instrumentId}`}
+                    {market.symbol}
                   </option>
                 ))}
               </DropdownSelect>
@@ -602,89 +560,241 @@ export function OrdersPage() {
             </Field>
           ) : null}
           <div className="orders-filter-actions">
-            <Button tone="outline" onClick={() => load()}>
-              <RefreshCw size={16} />
-              {t("Refresh")}
+            <Button className="orders-search-btn" loading={loading} onClick={() => load()}>
+              <Search size={14} aria-hidden="true" />
+              {t("Search")}
             </Button>
           </div>
         </div>
       </Panel>
-      <div className="segment-control history-tabs orders-history-tabs">
-        <button
-          type="button"
-          className={tab === "open" ? "active" : ""}
-          onClick={() => setTab("open")}
-        >
-          {" "}
-          {t("Open orders")}{" "}
-        </button>
-        <button
-          type="button"
-          className={tab === "history" ? "active" : ""}
-          onClick={() => {
-            setStatus("ALL")
-            setTab("history")
-          }}
-        >
-          {" "}
-          {t("Order history")}{" "}
-        </button>
-        <button
-          type="button"
-          className={tab === "fills" ? "active" : ""}
-          onClick={() => setTab("fills")}
-        >
-          {" "}
-          {t("Fills")}{" "}
-        </button>
-        <button
-          type="button"
-          className={tab === "ledger" ? "active" : ""}
-          onClick={() => setTab("ledger")}
-        >
-          {" "}
-          {t("Account ledger")}{" "}
-        </button>
-        <button
-          type="button"
-          className={tab === "product-ledger" ? "active" : ""}
-          onClick={() => setTab("product-ledger")}
-        >
-          {" "}
-          {t("Product ledger")}{" "}
-        </button>
-        <button
-          type="button"
-          className={tab === "transfers" ? "active" : ""}
-          onClick={() => setTab("transfers")}
-        >
-          {" "}
-          {t("Transfers")}{" "}
-        </button>
-        <button
-          type="button"
-          className={tab === "algo" ? "active" : ""}
-          onClick={() => setTab("algo")}
-        >
-          {" "}
-          {t("Algo orders")}{" "}
-        </button>
-        <button
-          type="button"
-          className={tab === "triggers" ? "active" : ""}
-          onClick={() => setTab("triggers")}
-        >
-          {" "}
-          {t("Conditional orders")}{" "}
-        </button>
-        <button
-          type="button"
-          className={tab === "advanced" ? "active" : ""}
-          onClick={() => setTab("advanced")}
-        >
-          {" "}
-          {t("Advanced actions")}{" "}
-        </button>
+      <div className="orders-toolbar-row">
+        <div className="segment-control history-tabs orders-history-tabs">
+          <button
+            type="button"
+            className={tab === "open" ? "active" : ""}
+            onClick={() => setTab("open")}
+          >
+            {t("Open orders")}
+          </button>
+          <button
+            type="button"
+            className={tab === "history" ? "active" : ""}
+            onClick={() => {
+              setStatus("ALL")
+              setTab("history")
+            }}
+          >
+            {t("Order history")}
+          </button>
+          <button
+            type="button"
+            className={tab === "fills" ? "active" : ""}
+            onClick={() => setTab("fills")}
+          >
+            {t("Fills")}
+          </button>
+          <button
+            type="button"
+            className={tab === "triggers" ? "active" : ""}
+            onClick={() => setTab("triggers")}
+          >
+            {t("Conditional orders")}
+          </button>
+          <button
+            type="button"
+            className={tab === "algo" ? "active" : ""}
+            onClick={() => setTab("algo")}
+          >
+            {t("Algo orders")}
+          </button>
+          <button
+            type="button"
+            className={tab === "ledger" ? "active" : ""}
+            onClick={() => setTab("ledger")}
+          >
+            {t("Account ledger")}
+          </button>
+          <button
+            type="button"
+            className={tab === "product-ledger" ? "active" : ""}
+            onClick={() => setTab("product-ledger")}
+          >
+            {t("Product ledger")}
+          </button>
+          <button
+            type="button"
+            className={tab === "transfers" ? "active" : ""}
+            onClick={() => setTab("transfers")}
+          >
+            {t("Transfers")}
+          </button>
+          <button
+            type="button"
+            className={tab === "advanced" ? "active" : ""}
+            onClick={() => setTab("advanced")}
+          >
+            {t("Advanced actions")}
+          </button>
+        </div>
+        <div className="orders-context-actions">
+          {tab === "open" ? (
+            <div className="orders-timer-wrap" ref={timerWrapRef}>
+              <button
+                type="button"
+                className={`orders-tool-btn${timerPopoverOpen ? " open" : ""}`}
+                disabled={commandPending || !session}
+                onClick={() => setTimerPopoverOpen((open) => !open)}
+              >
+                <Timer size={14} aria-hidden="true" />
+                <span>{t("Disconnect protection")}</span>
+              </button>
+              {timerPopoverOpen ? (
+                <div
+                  className="orders-timer-popover"
+                  role="dialog"
+                  aria-label={t("Disconnect protection")}
+                >
+                  <div className="orders-timer-head">
+                    <strong>{t("Disconnect auto-cancel")}</strong>
+                    <button
+                      type="button"
+                      className="orders-banner-close"
+                      aria-label={t("Close")}
+                      onClick={() => setTimerPopoverOpen(false)}
+                    >
+                      <X size={14} />
+                    </button>
+                  </div>
+                  <p className="orders-timer-desc">
+                    {t(
+                      "Automatically cancel all open orders if the countdown is not renewed. Set to 0 to disable.",
+                    )}
+                  </p>
+                  <div className="orders-timer-presets">
+                    {[
+                      { label: t("Off"), value: "0" },
+                      { label: "30s", value: "30" },
+                      { label: "60s", value: "60" },
+                      { label: "120s", value: "120" },
+                    ].map((preset) => (
+                      <button
+                        key={preset.value}
+                        type="button"
+                        className={`orders-preset-chip${countdownSeconds === preset.value ? " active" : ""}`}
+                        onClick={() => setCountdownSeconds(preset.value)}
+                      >
+                        {preset.label}
+                      </button>
+                    ))}
+                  </div>
+                  <div className="orders-timer-input-row">
+                    <input
+                      value={countdownSeconds}
+                      onChange={(event) => setCountdownSeconds(event.target.value)}
+                      inputMode="numeric"
+                      aria-label={t("Countdown seconds")}
+                      placeholder="0 - 120"
+                    />
+                    <span className="orders-timer-unit">{t("sec")}</span>
+                    <Button
+                      className="orders-search-btn"
+                      onClick={() => {
+                        if (!session) return
+                        const sec = Math.max(0, Math.min(120, Number(countdownSeconds) || 0))
+                        const countdownMs = sec * 1000
+                        setTimerPopoverOpen(false)
+                        void runBulkAction(
+                          () =>
+                            cancelAllAfter(
+                              {
+                                userId: currentAccountUserId(session),
+                                instrumentId: instrumentId || null,
+                                countdownMs,
+                              },
+                              productLine,
+                            ),
+                          sec === 0
+                            ? t("Disconnect auto-cancel disabled.")
+                            : `${t("Disconnect auto-cancel set")}: ${sec}s`,
+                        )
+                      }}
+                    >
+                      {t("Apply")}
+                    </Button>
+                  </div>
+                </div>
+              ) : null}
+            </div>
+          ) : null}
+          {tab === "triggers" ? (
+            <button
+              type="button"
+              className="orders-tool-btn tone-danger"
+              disabled={!session || displayRows.length === 0}
+              onClick={() => {
+                if (!session) return
+                void confirm({
+                  title: t("Cancel all conditional orders?"),
+                  description: t(
+                    "All pending TP/SL and conditional orders in the selected scope will be canceled immediately.",
+                  ),
+                  confirmLabel: t("Cancel all"),
+                }).then((ok) => {
+                  if (!ok) return
+                  void runBulkAction(
+                    () =>
+                      cancelOpenTriggerOrders(
+                        {
+                          userId: currentAccountUserId(session),
+                          instrumentId: instrumentId || null,
+                          limit: 1000,
+                        },
+                        productLine,
+                      ),
+                    t("Trigger order batch cancellation requested."),
+                  )
+                })
+              }}
+            >
+              <Ban size={14} aria-hidden="true" />
+              <span>{t("Cancel open triggers")}</span>
+            </button>
+          ) : null}
+          {tab === "algo" ? (
+            <button
+              type="button"
+              className="orders-tool-btn tone-danger"
+              disabled={!session || displayRows.length === 0}
+              onClick={() => {
+                if (!session) return
+                void confirm({
+                  title: t("Cancel all algo orders?"),
+                  description: t(
+                    "All active TWAP and Iceberg algorithmic orders in the selected scope will be stopped.",
+                  ),
+                  confirmLabel: t("Cancel all"),
+                }).then((ok) => {
+                  if (!ok) return
+                  void runBulkAction(
+                    () =>
+                      cancelOpenAlgoOrders(
+                        {
+                          userId: currentAccountUserId(session),
+                          instrumentId: instrumentId || null,
+                          limit: 1000,
+                        },
+                        productLine,
+                      ),
+                    t("Algo order batch cancellation requested."),
+                  )
+                })
+              }}
+            >
+              <Ban size={14} aria-hidden="true" />
+              <span>{t("Cancel open algo")}</span>
+            </button>
+          ) : null}
+        </div>
       </div>
       <Panel>
         {tab === "advanced" ? (
@@ -705,26 +815,11 @@ export function OrdersPage() {
         ) : loading || snapshotPending ? (
           <StateView kind="loading" message="Loading order state" />
         ) : displayRows.length === 0 ? (
-          <StateView
-            kind="empty"
-            message={
-              tab === "open"
-                ? "No open orders returned by the trading service."
-                : tab === "history"
-                  ? "No historical orders returned by the trading service."
-                  : tab === "fills"
-                    ? "No private trade fills returned by the trading service."
-                    : tab === "ledger"
-                      ? "No account ledger entries returned by the account service."
-                      : tab === "product-ledger"
-                        ? "No product ledger entries returned by the account service."
-                        : tab === "transfers"
-                          ? "No transfer records returned by the account service."
-                          : tab === "algo"
-                            ? "No open algorithmic orders returned by the trading service."
-                            : "No open conditional orders returned by the trading service."
-            }
-          />
+          <div className="orders-empty-icon-box" aria-hidden="true">
+            <span className="orders-empty-icon-circle">
+              <Inbox size={22} />
+            </span>
+          </div>
         ) : tab === "ledger" || tab === "product-ledger" || tab === "transfers" ? (
           <RecordTable
             rows={displayRows}
@@ -782,6 +877,7 @@ export function OrdersPage() {
           {t("Load more")}
         </Button>
       ) : null}
+      {confirmDialog}
     </div>
   )
 }

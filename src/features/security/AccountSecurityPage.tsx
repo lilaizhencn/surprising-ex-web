@@ -1,4 +1,4 @@
-import { ShieldCheck } from "lucide-react"
+import { ArrowLeftRight, KeyRound, Lock, LogIn, ShieldAlert, ShieldCheck } from "lucide-react"
 import { useEffect, useRef, useState } from "react"
 import {
   changePassword,
@@ -33,6 +33,23 @@ export function AccountSecurityPage() {
     </div>
   )
 }
+function sceneVisual(sceneCode: string) {
+  const code = sceneCode.toUpperCase()
+  if (code.includes("WITHDRAW")) {
+    return { icon: <ShieldAlert size={16} />, tone: "amber" }
+  }
+  if (code.includes("LOGIN")) {
+    return { icon: <LogIn size={16} />, tone: "sky" }
+  }
+  if (code.includes("API")) {
+    return { icon: <KeyRound size={16} />, tone: "indigo" }
+  }
+  if (code.includes("TRANSFER")) {
+    return { icon: <ArrowLeftRight size={16} />, tone: "emerald" }
+  }
+  return { icon: <ShieldCheck size={16} />, tone: "violet" }
+}
+
 function AccountSecurityForUser() {
   const [scenes, setScenes] = useState<Scene[] | null>(null)
   const [mfa, setMfa] = useState<boolean | null>(null)
@@ -168,13 +185,6 @@ function AccountSecurityForUser() {
   }
   return (
     <div className="account-content security-tools-page">
-      <div className="page-heading">
-        <div>
-          <h1>{t("Account security")}</h1>
-          <p>{t("Review your bindings and change security settings with verification.")}</p>
-        </div>
-        <ShieldCheck size={28} aria-hidden="true" />
-      </div>
       {error ? (
         <Panel>
           <StateView kind="error" message={error} retry={refresh} />
@@ -200,50 +210,59 @@ function AccountSecurityForUser() {
         passwordActionDisabled={mfa === null || loading || writeBlocked || Boolean(busy)}
         onChangePassword={() => begin({ type: "password" })}
       />
-      <section className="section-block">
-        <div className="panel-heading">
+      <section className="section-block security-scenes-section">
+        <div className="security-section-head">
           <h2>{t("Security preferences")}</h2>
-          <Button tone="outline" loading={loading} disabled={Boolean(busy)} onClick={refresh}>
-            {t("Refresh")}
-          </Button>
         </div>
-        <p className="muted">{t("Choose when additional verification is required.")}</p>
-        {loading ? (
-          <Panel>
-            <div role="status" aria-busy="true">
-              <StateView kind="loading" message="Loading security settings" />
-              <span className="sr-only">{t("Loading security settings")}</span>
-            </div>
-          </Panel>
+        {loading && !scenes ? (
+          <div className="security-preference-list" aria-busy="true">
+            {[0, 1, 2, 3].map((idx) => (
+              <Panel className="security-preference-card is-skeleton" key={idx}>
+                <span className="security-skeleton-line" />
+              </Panel>
+            ))}
+          </div>
         ) : scenes?.length ? (
           <div className="security-preference-list">
             {scenes.map((scene) => {
               const required = ["WITHDRAWAL", "API_WITHDRAWAL"].includes(scene.sceneCode)
+              const visual = sceneVisual(scene.sceneCode)
               return (
                 <Panel className="security-preference-card" key={scene.sceneCode}>
-                  <div>
-                    <strong>{t(sceneLabel(scene.sceneCode))}</strong>
-                    <p>{t(required ? "Required" : scene.enabled ? "Enabled" : "Disabled")}</p>
+                  <div className="security-pref-main">
+                    <span className={`sec-icon-badge tone-${visual.tone}`} aria-hidden="true">
+                      {visual.icon}
+                    </span>
+                    <div className="security-pref-meta">
+                      <strong>{t(sceneLabel(scene.sceneCode))}</strong>
+                      <span
+                        className={`sec-status-pill ${required ? "tone-amber" : scene.enabled ? "tone-emerald" : "tone-muted"}`}
+                      >
+                        {t(required ? "Required" : scene.enabled ? "Enabled" : "Disabled")}
+                      </span>
+                    </div>
                   </div>
-                  <button
-                    type="button"
-                    className="security-toggle"
-                    role="switch"
-                    aria-checked={scene.enabled}
-                    aria-label={t(sceneLabel(scene.sceneCode))}
-                    disabled={required || mfa === null || writeBlocked || Boolean(busy)}
-                    onClick={() => begin({ type: "scene", scene })}
-                  >
-                    <span />
-                  </button>
+                  {required ? (
+                    <span className="sec-required-lock" title={t("Required")}>
+                      <Lock size={14} aria-hidden="true" />
+                    </span>
+                  ) : (
+                    <button
+                      type="button"
+                      className="security-toggle"
+                      role="switch"
+                      aria-checked={scene.enabled}
+                      aria-label={t(sceneLabel(scene.sceneCode))}
+                      disabled={mfa === null || writeBlocked || Boolean(busy)}
+                      onClick={() => begin({ type: "scene", scene })}
+                    >
+                      <span />
+                    </button>
+                  )}
                 </Panel>
               )
             })}
           </div>
-        ) : !error ? (
-          <Panel>
-            <StateView kind="empty" message="No security preferences are available." />
-          </Panel>
         ) : null}
       </section>
       {action ? (

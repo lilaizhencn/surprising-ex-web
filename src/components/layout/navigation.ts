@@ -37,13 +37,11 @@ export const assetNavigation = [
   { label: "Options", href: "/assets?account=options" },
   { label: "Ledger", href: "/assets/ledger" },
   { label: "Orders", href: "/orders" },
-  { label: "Sub-Accounts", href: "/sub-accounts" },
 ] as const
 
 export const securityNavigation = [
   { label: "Account security", href: "/security/account" },
   { label: "Device management", href: "/security/devices" },
-  { label: "Sub-Accounts", href: "/sub-accounts" },
 ] as const
 
 export const productLineLabels: Readonly<Record<ProductLine, string>> = {
