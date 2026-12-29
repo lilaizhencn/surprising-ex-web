@@ -151,188 +151,199 @@ export function C2cMarketTab({
   })
   return (
     <>
-      <div className="c2c-form-row">
-        <fieldset className="c2c-side-switch" aria-label={t("交易方向")}>
-          <button
-            type="button"
-            className="c2c-side-buy"
-            aria-pressed={side === "BUY"}
-            disabled={busy}
-            onClick={() => {
-              setSide("BUY")
-              clearOfferSelection()
-            }}
-          >
-            {t("我要买")}
-          </button>
-          <button
-            type="button"
-            className="c2c-side-sell"
-            aria-pressed={side === "SELL"}
-            disabled={busy}
-            onClick={() => {
-              setSide("SELL")
-              clearOfferSelection()
-            }}
-          >
-            {t("我要卖")}
-          </button>
-        </fieldset>
-        <div className="c2c-select-field c2c-market-field">
-          <span>{t("币种")}</span>
-          <DropdownSelect
-            aria-label={t("币种")}
-            value={market?.asset ?? ""}
-            onChange={(event) => {
-              const nextAsset = event.target.value
-              const currentFiat = market?.fiat ?? ""
-              const next =
-                catalog?.markets.find((m) => m.asset === nextAsset && m.fiat === currentFiat) ??
-                catalog?.markets.find((m) => m.asset === nextAsset)
-              if (next) {
-                setMarketId(next.marketId)
-                setMinAmount("")
-                setMaxAmount("")
-                setMethod("")
-                clearOfferSelection()
-              }
-            }}
-          >
-            {Array.from(new Set(catalog?.markets.map((m) => m.asset) ?? [])).map((asset) => (
-              <option key={asset} value={asset}>
-                {asset}
-              </option>
-            ))}
-          </DropdownSelect>
-        </div>
-        <div className="c2c-select-field c2c-market-field">
-          <span>{t("法币")}</span>
-          <DropdownSelect
-            aria-label={t("法币")}
-            value={market?.fiat ?? ""}
-            onChange={(event) => {
-              const nextFiat = event.target.value
-              const next = catalog?.markets.find(
-                (m) => m.asset === (market?.asset ?? "") && m.fiat === nextFiat,
-              )
-              if (next) {
-                setMarketId(next.marketId)
-                setMinAmount("")
-                setMaxAmount("")
-                setMethod("")
-                clearOfferSelection()
-              }
-            }}
-          >
-            {Array.from(
-              new Set(
-                (catalog?.markets ?? [])
-                  .filter((m) => !market || m.asset === market.asset)
-                  .map((m) => m.fiat),
-              ),
-            ).map((fiat) => (
-              <option key={fiat} value={fiat}>
-                {fiat}
-              </option>
-            ))}
-          </DropdownSelect>
-        </div>
-        <div className="c2c-select-field c2c-amount-range-field">
-          <span>
-            {market ? tf("法币金额筛选（{p0}）", { p0: market.fiat }) : t("法币金额筛选")}
-          </span>
-          <div className="c2c-amount-range">
-            <input
-              aria-label={t("最小金额")}
-              placeholder={t("最小金额")}
-              value={minAmount}
-              inputMode="decimal"
-              maxLength={40}
+      <div className="c2c-filter-bar">
+        <div className="c2c-filter-primary">
+          <div className="c2c-select-field c2c-side-field">
+            <span>{t("交易方向")}</span>
+            <fieldset className="c2c-side-switch" aria-label={t("交易方向")}>
+              <button
+                type="button"
+                className="c2c-side-buy"
+                aria-pressed={side === "BUY"}
+                disabled={busy}
+                onClick={() => {
+                  setSide("BUY")
+                  clearOfferSelection()
+                }}
+              >
+                {t("我要买")}
+              </button>
+              <button
+                type="button"
+                className="c2c-side-sell"
+                aria-pressed={side === "SELL"}
+                disabled={busy}
+                onClick={() => {
+                  setSide("SELL")
+                  clearOfferSelection()
+                }}
+              >
+                {t("我要卖")}
+              </button>
+            </fieldset>
+          </div>
+          <div className="c2c-select-field c2c-market-field">
+            <span>{t("币种")}</span>
+            <DropdownSelect
+              aria-label={t("币种")}
+              value={market?.asset ?? ""}
               onChange={(event) => {
-                setMinAmount(event.target.value)
-                clearOfferSelection()
+                const nextAsset = event.target.value
+                const currentFiat = market?.fiat ?? ""
+                const next =
+                  catalog?.markets.find((m) => m.asset === nextAsset && m.fiat === currentFiat) ??
+                  catalog?.markets.find((m) => m.asset === nextAsset)
+                if (next) {
+                  setMarketId(next.marketId)
+                  setMinAmount("")
+                  setMaxAmount("")
+                  setMethod("")
+                  clearOfferSelection()
+                }
               }}
-            />
-            <span className="c2c-range-sep" aria-hidden="true">
-              –
+            >
+              {Array.from(new Set(catalog?.markets.map((m) => m.asset) ?? [])).map((asset) => (
+                <option key={asset} value={asset}>
+                  {asset}
+                </option>
+              ))}
+            </DropdownSelect>
+          </div>
+          <div className="c2c-select-field c2c-market-field">
+            <span>{t("法币")}</span>
+            <DropdownSelect
+              aria-label={t("法币")}
+              value={market?.fiat ?? ""}
+              onChange={(event) => {
+                const nextFiat = event.target.value
+                const next = catalog?.markets.find(
+                  (m) => m.asset === (market?.asset ?? "") && m.fiat === nextFiat,
+                )
+                if (next) {
+                  setMarketId(next.marketId)
+                  setMinAmount("")
+                  setMaxAmount("")
+                  setMethod("")
+                  clearOfferSelection()
+                }
+              }}
+            >
+              {Array.from(
+                new Set(
+                  (catalog?.markets ?? [])
+                    .filter((m) => !market || m.asset === market.asset)
+                    .map((m) => m.fiat),
+                ),
+              ).map((fiat) => (
+                <option key={fiat} value={fiat}>
+                  {fiat}
+                </option>
+              ))}
+            </DropdownSelect>
+          </div>
+          <div className="c2c-select-field c2c-amount-range-field">
+            <span>
+              {market ? tf("法币金额筛选（{p0}）", { p0: market.fiat }) : t("法币金额筛选")}
             </span>
-            <input
-              aria-label={t("最大金额")}
-              placeholder={t("最大金额")}
-              value={maxAmount}
-              inputMode="decimal"
-              maxLength={40}
-              onChange={(event) => {
-                setMaxAmount(event.target.value)
-                clearOfferSelection()
-              }}
-            />
+            <div className="c2c-amount-range">
+              <input
+                aria-label={t("最小金额")}
+                placeholder={t("最小金额")}
+                value={minAmount}
+                inputMode="decimal"
+                maxLength={40}
+                onChange={(event) => {
+                  setMinAmount(event.target.value)
+                  clearOfferSelection()
+                }}
+              />
+              <span className="c2c-range-sep" aria-hidden="true">
+                –
+              </span>
+              <input
+                aria-label={t("最大金额")}
+                placeholder={t("最大金额")}
+                value={maxAmount}
+                inputMode="decimal"
+                maxLength={40}
+                onChange={(event) => {
+                  setMaxAmount(event.target.value)
+                  clearOfferSelection()
+                }}
+              />
+            </div>
           </div>
         </div>
-        <div className="c2c-select-field c2c-method-multi">
-          <span>{t("支付方式（可多选）")}</span>
-          <fieldset className="c2c-badge-filters" aria-label={t("支付方式")}>
+
+        <div className="c2c-filter-secondary">
+          <div className="c2c-method-row">
+            <span className="c2c-filter-inline-label">{t("支付方式")}</span>
+            <fieldset className="c2c-badge-filters" aria-label={t("支付方式")}>
+              <button
+                type="button"
+                className={`c2c-filter-pill ${selectedMethods.length === 0 ? "active" : ""}`}
+                aria-pressed={selectedMethods.length === 0}
+                onClick={() => {
+                  setSelectedMethods([])
+                  setMethod("")
+                  clearOfferSelection()
+                }}
+              >
+                {t("全部方式")}
+              </button>
+              {catalog?.paymentMethods
+                .filter((m) => !market || m.currencies.includes(market.fiat))
+                .map((m) => {
+                  const active = selectedMethods.includes(m.code)
+                  return (
+                    <button
+                      type="button"
+                      key={m.code}
+                      className={`c2c-filter-pill ${active ? "active" : ""}`}
+                      aria-pressed={active}
+                      onClick={() => {
+                        const next = active
+                          ? selectedMethods.filter((c) => c !== m.code)
+                          : [...selectedMethods, m.code]
+                        setSelectedMethods(next)
+                        setMethod(next.length === 1 ? (next[0] ?? "") : "")
+                        clearOfferSelection()
+                      }}
+                    >
+                      {t(m.label)}
+                    </button>
+                  )
+                })}
+            </fieldset>
+          </div>
+          <fieldset
+            className="c2c-badge-filters c2c-guarantee-filters"
+            aria-label={t("商户认证筛选")}
+          >
             <button
               type="button"
-              className={`c2c-filter-pill ${selectedMethods.length === 0 ? "active" : ""}`}
-              aria-pressed={selectedMethods.length === 0}
+              className={`c2c-filter-pill ${onlyPremium ? "active" : ""}`}
+              aria-pressed={onlyPremium}
               onClick={() => {
-                setSelectedMethods([])
-                setMethod("")
+                setOnlyPremium((v) => !v)
                 clearOfferSelection()
               }}
             >
-              {t("全部方式")}
+              {t("优质商户")}
             </button>
-            {catalog?.paymentMethods
-              .filter((m) => !market || m.currencies.includes(market.fiat))
-              .map((m) => {
-                const active = selectedMethods.includes(m.code)
-                return (
-                  <button
-                    type="button"
-                    key={m.code}
-                    className={`c2c-filter-pill ${active ? "active" : ""}`}
-                    aria-pressed={active}
-                    onClick={() => {
-                      const next = active
-                        ? selectedMethods.filter((c) => c !== m.code)
-                        : [...selectedMethods, m.code]
-                      setSelectedMethods(next)
-                      setMethod(next.length === 1 ? (next[0] ?? "") : "")
-                      clearOfferSelection()
-                    }}
-                  >
-                    {t(m.label)}
-                  </button>
-                )
-              })}
+            <button
+              type="button"
+              className={`c2c-filter-pill ${onlyFreezeGuarantee ? "active" : ""}`}
+              aria-pressed={onlyFreezeGuarantee}
+              onClick={() => {
+                setOnlyFreezeGuarantee((v) => !v)
+                clearOfferSelection()
+              }}
+            >
+              {t("冻结必赔")}
+            </button>
           </fieldset>
         </div>
-        <fieldset className="c2c-badge-filters" aria-label={t("商户认证筛选")}>
-          <button
-            type="button"
-            className={`c2c-filter-pill ${onlyPremium ? "active" : ""}`}
-            aria-pressed={onlyPremium}
-            onClick={() => {
-              setOnlyPremium((v) => !v)
-              clearOfferSelection()
-            }}
-          >
-            {t("优质商户")}
-          </button>
-          <button
-            type="button"
-            className={`c2c-filter-pill ${onlyFreezeGuarantee ? "active" : ""}`}
-            aria-pressed={onlyFreezeGuarantee}
-            onClick={() => {
-              setOnlyFreezeGuarantee((v) => !v)
-              clearOfferSelection()
-            }}
-          >
-            {t("冻结必赔")}
-          </button>
-        </fieldset>
       </div>
       <div className="c2c-offers">
         {adsLoading && ads.length === 0 ? (

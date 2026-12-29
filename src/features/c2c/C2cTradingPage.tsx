@@ -99,7 +99,7 @@ function C2cTradingHome({ owner }: { owner: string }) {
               if (!workspaceLock.current) setTab(key)
             }}
           >
-            <Icon size={17} aria-hidden="true" />
+            <Icon size={14} aria-hidden="true" />
             {t(title)}
           </button>
         ))}

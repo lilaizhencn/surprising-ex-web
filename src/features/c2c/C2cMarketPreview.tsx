@@ -89,11 +89,11 @@ export function C2cMarketPreview() {
     <div className="container section c2c-trading c2c-preview">
       <nav className="c2c-trading-tabs" aria-label={t("C2C 功能")}>
         <a href="/c2c" aria-current="page">
-          <ArrowLeftRight size={17} aria-hidden="true" />
+          <ArrowLeftRight size={14} aria-hidden="true" />
           {t("自选交易")}
         </a>
         <a href="/c2c/messages">
-          <MessageCircle size={17} aria-hidden="true" />
+          <MessageCircle size={14} aria-hidden="true" />
           {t("消息")}
         </a>
       </nav>
