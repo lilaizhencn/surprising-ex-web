@@ -22,6 +22,9 @@ export interface OptionExpiryGroup {
 }
 
 export interface OptionChainRow {
+  readonly rowKey: string
+  readonly expiryMs: number
+  readonly expiryLabel: string
   readonly strikeUnits: string
   readonly strike: number
   readonly call: Market | null
@@ -32,6 +35,7 @@ export interface OptionChainRow {
   readonly putItm: boolean
   readonly isAtmRow: boolean
   readonly showSpotDividerBefore: boolean
+  readonly showExpiryHeaderBefore: boolean
 }
 
 export interface OptionOrderMetrics {
@@ -193,7 +197,10 @@ export function buildOptionChainRows(params: {
     strikeMax,
     aroundCount,
   } = params
-  const byStrike = new Map<string, { strike: number; call: Market | null; put: Market | null }>()
+  const byStrike = new Map<
+    string,
+    { expiryMs: number; strike: number; call: Market | null; put: Market | null }
+  >()
   for (const market of markets) {
     if (market.productLine !== "OPTION" || market.baseAsset !== baseAsset) continue
     const ms = Date.parse(market.expiryTime ?? "")
@@ -202,14 +209,21 @@ export function buildOptionChainRows(params: {
     if (strike == null) continue
     if (strikeMin != null && strike < strikeMin) continue
     if (strikeMax != null && strike > strikeMax) continue
-    const key = `${market.strikePriceUnits}:${expiryKey === "ALL" ? ms : ""}`
-    const row = byStrike.get(key) ?? { strike, call: null, put: null }
+    const key = `${expiryKey === "ALL" ? ms : 0}:${market.strikePriceUnits}`
+    const row = byStrike.get(key) ?? {
+      expiryMs: Number.isFinite(ms) ? ms : 0,
+      strike,
+      call: null,
+      put: null,
+    }
     if (market.optionType === "CALL" && !row.call) row.call = market
     if (market.optionType === "PUT" && !row.put) row.put = market
     byStrike.set(key, row)
   }
 
-  let sorted = [...byStrike.entries()].sort((a, b) => a[1].strike - b[1].strike)
+  let sorted = [...byStrike.entries()].sort((a, b) =>
+    a[1].expiryMs !== b[1].expiryMs ? a[1].expiryMs - b[1].expiryMs : a[1].strike - b[1].strike,
+  )
 
   // Find ATM index closest to spotPrice
   let atmIndex = -1
@@ -230,20 +244,34 @@ export function buildOptionChainRows(params: {
     }
   }
 
-  let dividerPlaced = false
-  return sorted.map(([, item], idx) => {
+  const distinctExpiries = new Set(sorted.map(([, item]) => item.expiryMs)).size
+  const dividerPlacedForExpiry = new Set<number>()
+  let lastExpiryMs = -1
+  return sorted.map(([rowKey, item], idx) => {
     const callQuote = item.call ? (quotes[item.call.instrumentId] ?? null) : null
     const putQuote = item.put ? (quotes[item.put.instrumentId] ?? null) : null
     const refSpot =
       spotPrice ?? callQuote?.underlyingIndexPrice ?? putQuote?.underlyingIndexPrice ?? null
     const callItm = refSpot != null && item.strike < refSpot
     const putItm = refSpot != null && item.strike > refSpot
+    const showExpiryHeaderBefore =
+      expiryKey === "ALL" && distinctExpiries > 1 && item.expiryMs !== lastExpiryMs
+    const isFirstInExpiry = item.expiryMs !== lastExpiryMs
+    lastExpiryMs = item.expiryMs
     let showSpotDividerBefore = false
-    if (!dividerPlaced && refSpot != null && item.strike >= refSpot && idx > 0) {
+    if (
+      !dividerPlacedForExpiry.has(item.expiryMs) &&
+      refSpot != null &&
+      item.strike >= refSpot &&
+      !isFirstInExpiry
+    ) {
       showSpotDividerBefore = true
-      dividerPlaced = true
+      dividerPlacedForExpiry.add(item.expiryMs)
     }
     return {
+      rowKey,
+      expiryMs: item.expiryMs,
+      expiryLabel: item.expiryMs > 0 ? formatExpiryDate(item.expiryMs).label : "",
       strikeUnits: item.call?.strikePriceUnits ?? item.put?.strikePriceUnits ?? String(item.strike),
       strike: item.strike,
       call: item.call,
@@ -254,6 +282,7 @@ export function buildOptionChainRows(params: {
       putItm,
       isAtmRow: idx === atmIndex,
       showSpotDividerBefore,
+      showExpiryHeaderBefore,
     }
   })
 }

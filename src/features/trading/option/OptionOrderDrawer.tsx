@@ -3,6 +3,7 @@ import { useEffect, useMemo, useRef, useState } from "react"
 import type { OptionReference } from "../../../api/optionQuote"
 import type { ApiBalance, ApiOrderBook, AuthSession } from "../../../api/types"
 import { PriceChart } from "../../../components/trading/PriceChart"
+import { DropdownSelect } from "../../../components/ui/DropdownSelect"
 import { t } from "../../../i18n"
 import { currentAccountUserId } from "../../../state/session"
 import { type Candle, type Market, type OrderSide, PRODUCT_LINES } from "../../../types/domain"
@@ -76,7 +77,9 @@ export function OptionOrderDrawer({
   const [side, setSide] = useState<OrderSide>("BUY")
   const [price, setPrice] = useState("")
   const [quantity, setQuantity] = useState("1")
+  const [sliderPct, setSliderPct] = useState(0)
   const [tif, setTif] = useState<"GTC" | "IOC" | "FOK" | "GTX" | "GTD" | "DAY">("GTC")
+  const [gtdExpiry, setGtdExpiry] = useState("")
   const [reduceOnly, setReduceOnly] = useState(false)
   const [submitting, setSubmitting] = useState(false)
   const [now, setNow] = useState(Date.now)
@@ -201,6 +204,9 @@ export function OptionOrderDrawer({
           useBbo: false,
           bboPriceMode: "OPPONENT_1",
           spotTimeInForce: tif,
+          ...(tif === "GTD" && gtdExpiry && Number.isFinite(Date.parse(gtdExpiry))
+            ? { expireTimeEpochMs: Date.parse(gtdExpiry) }
+            : {}),
           triggerPrice: "",
           triggerType: "STOP_LOSS",
           triggerPriceSource: "MARK",
@@ -245,6 +251,8 @@ export function OptionOrderDrawer({
   }
 
   const applyPct = (pct: number) => {
+    setSliderPct(pct)
+    if (pct <= 0) return
     if (availableUsdt == null || availableUsdt <= 0 || validPrice == null || validPrice <= 0) return
     const unitCost =
       side === "BUY"
@@ -274,7 +282,12 @@ export function OptionOrderDrawer({
   }
 
   const isCall = market.optionType === "CALL"
-  const pricePrec = market.pricePrecision ?? 2
+  const pricePrec = market.pricePrecision ?? (inverse ? 4 : 2)
+  const moneyFmt = (val: number | null | undefined, digits = inverse ? 4 : 2) => {
+    if (val == null || !Number.isFinite(val)) return "—"
+    const formatted = val.toLocaleString(undefined, { maximumFractionDigits: digits })
+    return inverse ? `${formatted} ${settleAsset}` : `$${formatted}`
+  }
 
   return (
     <aside
@@ -307,10 +320,7 @@ export function OptionOrderDrawer({
         </div>
         <div className="option-order-meta mono">
           <span>
-            {t("Mark")}:{" "}
-            {markPrice != null
-              ? `$${markPrice.toLocaleString(undefined, { maximumFractionDigits: pricePrec })}`
-              : "—"}
+            {t("Mark")}: {moneyFmt(markPrice, pricePrec)}
           </span>
           <span>
             IV: {quote?.greeks ? `${(quote.greeks.impliedVolatility * 100).toFixed(1)}%` : "—"}
@@ -495,23 +505,45 @@ export function OptionOrderDrawer({
               inputMode="decimal"
               className="mono"
               value={quantity}
-              onChange={(e) => setQuantity(e.target.value)}
+              onChange={(e) => {
+                setQuantity(e.target.value)
+                setSliderPct(0)
+              }}
               placeholder="1"
             />
-            <div className="option-pct-bar">
-              {[25, 50, 75, 100].map((pct) => (
-                <button key={pct} type="button" onClick={() => applyPct(pct)}>
-                  {pct}%
-                </button>
-              ))}
+            <div className="option-slider-wrap">
+              <input
+                type="range"
+                min={0}
+                max={100}
+                step={5}
+                value={sliderPct}
+                aria-label={t("Order size percentage")}
+                className="option-qty-slider"
+                onChange={(e) => applyPct(Number(e.target.value))}
+              />
+              <div className="option-pct-bar">
+                {[0, 25, 50, 75, 100].map((pct) => (
+                  <button
+                    key={pct}
+                    type="button"
+                    className={sliderPct === pct && pct > 0 ? "active" : ""}
+                    onClick={() => applyPct(pct)}
+                  >
+                    {pct}%
+                  </button>
+                ))}
+              </div>
             </div>
           </label>
 
           <div className="option-advanced-row">
-            <label className="option-tif-select">
+            <div className="option-tif-select">
               <span>TIF</span>
-              <select
+              <DropdownSelect
                 value={tif}
+                aria-label={t("Time in force")}
+                minMenuWidth={140}
                 onChange={(e) =>
                   setTif(e.target.value as "GTC" | "IOC" | "FOK" | "GTX" | "GTD" | "DAY")
                 }
@@ -522,8 +554,8 @@ export function OptionOrderDrawer({
                 <option value="FOK">FOK</option>
                 <option value="GTD">GTD</option>
                 <option value="DAY">DAY</option>
-              </select>
-            </label>
+              </DropdownSelect>
+            </div>
             <label className="option-checkbox">
               <input
                 type="checkbox"
@@ -534,6 +566,17 @@ export function OptionOrderDrawer({
               <span>{t("Reduce-Only")}</span>
             </label>
           </div>
+          {tif === "GTD" ? (
+            <label className="option-field">
+              <span className="option-field-label">{t("Good Till Date (UTC)")}</span>
+              <input
+                type="datetime-local"
+                className="mono"
+                value={gtdExpiry}
+                onChange={(e) => setGtdExpiry(e.target.value)}
+              />
+            </label>
+          ) : null}
 
           <div className="option-cost-summary">
             <div>
@@ -610,21 +653,13 @@ export function OptionOrderDrawer({
               <div>
                 <small>{t("Max Profit")}</small>
                 <strong className="mono positive">
-                  {metrics.maxProfit === "UNLIMITED"
-                    ? t("Unlimited")
-                    : metrics.maxProfit != null
-                      ? `$${metrics.maxProfit.toLocaleString(undefined, { maximumFractionDigits: 2 })}`
-                      : "—"}
+                  {metrics.maxProfit === "UNLIMITED" ? t("Unlimited") : moneyFmt(metrics.maxProfit)}
                 </strong>
               </div>
               <div>
                 <small>{t("Max Loss")}</small>
                 <strong className="mono negative">
-                  {metrics.maxLoss === "UNLIMITED"
-                    ? t("Unlimited")
-                    : metrics.maxLoss != null
-                      ? `$${metrics.maxLoss.toLocaleString(undefined, { maximumFractionDigits: 2 })}`
-                      : "—"}
+                  {metrics.maxLoss === "UNLIMITED" ? t("Unlimited") : moneyFmt(metrics.maxLoss)}
                 </strong>
               </div>
               <div>
@@ -684,11 +719,11 @@ export function OptionOrderDrawer({
         {fatFingerInfo ? (
           <p>
             {t("Your limit price")}{" "}
-            <strong className="mono">${fatFingerInfo.inputPrice.toFixed(pricePrec)}</strong>{" "}
+            <strong className="mono">{moneyFmt(fatFingerInfo.inputPrice, pricePrec)}</strong>{" "}
             {t("deviates by")}{" "}
             <strong className="mono negative">{fatFingerInfo.deviationPct.toFixed(1)}%</strong>{" "}
             {t("from the current Mark Price")}{" "}
-            <strong className="mono">${fatFingerInfo.markPrice.toFixed(pricePrec)}</strong>.
+            <strong className="mono">{moneyFmt(fatFingerInfo.markPrice, pricePrec)}</strong>.
           </p>
         ) : null}
         <form method="dialog" className="option-dialog-actions">

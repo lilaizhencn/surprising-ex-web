@@ -1,4 +1,4 @@
-import { CircleHelp, SlidersHorizontal } from "lucide-react"
+import { CircleHelp, Columns3, SlidersHorizontal } from "lucide-react"
 import { Fragment, type ReactNode, useCallback, useEffect, useMemo, useRef, useState } from "react"
 import {
   canQueryOptionReference,
@@ -31,6 +31,7 @@ import { OptionTermTip } from "./OptionTermTip"
 import {
   buildOptionChainRows,
   computeBreakeven,
+  computeOptionOrderMetrics,
   formatCountdown,
   groupOptionExpiries,
   groupOptionUnderlyings,
@@ -148,7 +149,15 @@ export function OptionTradeWorkspace({
   const [settleMode, setSettleMode] = useState<OptionSettleMode>(() =>
     isInverseOption(current) ? "inverse" : "linear",
   )
-  const [sideFilter, setSideFilter] = useState<OptionSideFilter>("both")
+  const [sideFilter, setSideFilter] = useState<OptionSideFilter>(() =>
+    typeof window !== "undefined" && window.innerWidth < 672 ? "call" : "both",
+  )
+  const [proCols, setProCols] = useState({
+    qty: true,
+    mark: true,
+    deltaGamma: true,
+    vegaTheta: true,
+  })
   const [aroundCount, setAroundCount] = useState<number | null>(null)
   const [strikeMinText, setStrikeMinText] = useState("")
   const [strikeMaxText, setStrikeMaxText] = useState("")
@@ -582,6 +591,53 @@ export function OptionTradeWorkspace({
             <SlidersHorizontal size={14} aria-hidden="true" />
             <span>{t("Filters")}</span>
           </button>
+          {mode === "pro" ? (
+            <span className="option-col-settings-wrap">
+              <button
+                type="button"
+                className="option-filter-toggle"
+                popoverTarget="option-pro-columns-popover"
+              >
+                <Columns3 size={14} aria-hidden="true" />
+                <span>{t("Columns")}</span>
+              </button>
+              <div id="option-pro-columns-popover" popover="auto" className="option-col-popover">
+                <strong>{t("Visible Columns")}</strong>
+                <label>
+                  <input
+                    type="checkbox"
+                    checked={proCols.qty}
+                    onChange={(e) => setProCols((c) => ({ ...c, qty: e.target.checked }))}
+                  />
+                  <span>{t("Bid / Ask Qty")}</span>
+                </label>
+                <label>
+                  <input
+                    type="checkbox"
+                    checked={proCols.mark}
+                    onChange={(e) => setProCols((c) => ({ ...c, mark: e.target.checked }))}
+                  />
+                  <span>{t("Mark / IV")}</span>
+                </label>
+                <label>
+                  <input
+                    type="checkbox"
+                    checked={proCols.deltaGamma}
+                    onChange={(e) => setProCols((c) => ({ ...c, deltaGamma: e.target.checked }))}
+                  />
+                  <span>Delta / Gamma</span>
+                </label>
+                <label>
+                  <input
+                    type="checkbox"
+                    checked={proCols.vegaTheta}
+                    onChange={(e) => setProCols((c) => ({ ...c, vegaTheta: e.target.checked }))}
+                  />
+                  <span>Vega / Theta</span>
+                </label>
+              </div>
+            </span>
+          ) : null}
         </div>
       </div>
 
@@ -680,18 +736,19 @@ export function OptionTradeWorkspace({
                     {sideFilter !== "put" ? (
                       mode === "pro" ? (
                         <>
-                          <th>{t("Bid Qty")}</th>
+                          {proCols.qty ? <th>{t("Bid Qty")}</th> : null}
                           <th>{t("Bid / IV")}</th>
-                          <th>{t("Mark / IV")}</th>
+                          {proCols.mark ? <th>{t("Mark / IV")}</th> : null}
                           <th>{t("Ask / IV")}</th>
-                          <th>{t("Ask Qty")}</th>
-                          <th>Delta / Gamma</th>
-                          <th>Vega / Theta</th>
+                          {proCols.qty ? <th>{t("Ask Qty")}</th> : null}
+                          {proCols.deltaGamma ? <th>Delta / Gamma</th> : null}
+                          {proCols.vegaTheta ? <th>Vega / Theta</th> : null}
                         </>
                       ) : (
                         <>
                           <th>Theta</th>
                           <th>Delta</th>
+                          <th>{t("Sell BE / APR")}</th>
                           <th>{t("Buy Breakeven")}</th>
                           <th>{t("Bid / IV")}</th>
                           <th>{t("Ask / IV")}</th>
@@ -702,19 +759,20 @@ export function OptionTradeWorkspace({
                     {sideFilter !== "call" ? (
                       mode === "pro" ? (
                         <>
-                          <th>Vega / Theta</th>
-                          <th>Delta / Gamma</th>
-                          <th>{t("Bid Qty")}</th>
+                          {proCols.vegaTheta ? <th>Vega / Theta</th> : null}
+                          {proCols.deltaGamma ? <th>Delta / Gamma</th> : null}
+                          {proCols.qty ? <th>{t("Bid Qty")}</th> : null}
                           <th>{t("Bid / IV")}</th>
-                          <th>{t("Mark / IV")}</th>
+                          {proCols.mark ? <th>{t("Mark / IV")}</th> : null}
                           <th>{t("Ask / IV")}</th>
-                          <th>{t("Ask Qty")}</th>
+                          {proCols.qty ? <th>{t("Ask Qty")}</th> : null}
                         </>
                       ) : (
                         <>
                           <th>{t("Bid / IV")}</th>
                           <th>{t("Ask / IV")}</th>
                           <th>{t("Buy Breakeven")}</th>
+                          <th>{t("Sell BE / APR")}</th>
                           <th>Delta</th>
                           <th>Theta</th>
                         </>
@@ -750,6 +808,29 @@ export function OptionTradeWorkspace({
                       putAsk ?? putMark,
                       settleMode === "inverse",
                     )
+                    const rowDays = row.expiryMs > now ? (row.expiryMs - now) / 86_400_000 : 1
+                    const callSellMetrics = computeOptionOrderMetrics({
+                      optionType: "CALL",
+                      side: "SELL",
+                      strike: row.strike,
+                      spot: spotPrice,
+                      price: callBid ?? callMark,
+                      quantity: 1,
+                      takerFeeRatePpm: row.call?.takerFeeRatePpm ?? 300,
+                      daysRemaining: rowDays,
+                      inverse: settleMode === "inverse",
+                    })
+                    const putSellMetrics = computeOptionOrderMetrics({
+                      optionType: "PUT",
+                      side: "SELL",
+                      strike: row.strike,
+                      spot: spotPrice,
+                      price: putBid ?? putMark,
+                      quantity: 1,
+                      takerFeeRatePpm: row.put?.takerFeeRatePpm ?? 300,
+                      daysRemaining: rowDays,
+                      inverse: settleMode === "inverse",
+                    })
                     const callPos = row.call
                       ? (positionByInstrument.get(row.call.instrumentId) ?? 0)
                       : 0
@@ -758,13 +839,32 @@ export function OptionTradeWorkspace({
                       : 0
                     const callCls = `opt-call-cell ${row.callItm ? "itm-call" : ""} ${callSelected ? "selected" : ""}`
                     const putCls = `opt-put-cell ${row.putItm ? "itm-put" : ""} ${putSelected ? "selected" : ""}`
+                    const proSideCols =
+                      2 +
+                      (proCols.qty ? 2 : 0) +
+                      (proCols.mark ? 1 : 0) +
+                      (proCols.deltaGamma ? 1 : 0) +
+                      (proCols.vegaTheta ? 1 : 0)
+                    const sideCols = mode === "pro" ? proSideCols : 6
                     const colCount =
                       1 +
-                      (sideFilter !== "put" ? (mode === "pro" ? 7 : 5) : 0) +
-                      (sideFilter !== "call" ? (mode === "pro" ? 7 : 5) : 0)
+                      (sideFilter !== "put" ? sideCols : 0) +
+                      (sideFilter !== "call" ? sideCols : 0)
 
                     return (
-                      <Fragment key={row.strikeUnits}>
+                      <Fragment key={row.rowKey}>
+                        {row.showExpiryHeaderBefore ? (
+                          <tr className="option-expiry-group-row">
+                            <td colSpan={colCount}>
+                              <div className="option-expiry-group-bar mono">
+                                <strong>{row.expiryLabel}</strong>
+                                <span>
+                                  {t("Expires in")} {formatCountdown(row.expiryMs, now)}
+                                </span>
+                              </div>
+                            </td>
+                          </tr>
+                        ) : null}
                         {row.showSpotDividerBefore && spotPrice != null ? (
                           <tr className="option-spot-divider-row">
                             <td colSpan={colCount}>
@@ -781,18 +881,20 @@ export function OptionTradeWorkspace({
                           {sideFilter !== "put" ? (
                             mode === "pro" ? (
                               <>
-                                <ChainCell
-                                  className={callCls}
-                                  disabled={!row.call}
-                                  onSelect={() =>
-                                    row.call &&
-                                    selectOptionContract(row.call, "SELL", callBid ?? callMark)
-                                  }
-                                >
-                                  {callSelected && bestBidQtyCurrent != null
-                                    ? fmt(bestBidQtyCurrent, 2)
-                                    : "—"}
-                                </ChainCell>
+                                {proCols.qty ? (
+                                  <ChainCell
+                                    className={callCls}
+                                    disabled={!row.call}
+                                    onSelect={() =>
+                                      row.call &&
+                                      selectOptionContract(row.call, "SELL", callBid ?? callMark)
+                                    }
+                                  >
+                                    {callSelected && bestBidQtyCurrent != null
+                                      ? fmt(bestBidQtyCurrent, 2)
+                                      : "—"}
+                                  </ChainCell>
+                                ) : null}
                                 <ChainCell
                                   className={callCls}
                                   disabled={!row.call}
@@ -808,18 +910,21 @@ export function OptionTradeWorkspace({
                                     {callIv != null ? `${(callIv * 100).toFixed(1)}%` : "—"}
                                   </small>
                                 </ChainCell>
-                                <ChainCell
-                                  className={callCls}
-                                  disabled={!row.call}
-                                  onSelect={() =>
-                                    row.call && selectOptionContract(row.call, undefined, callMark)
-                                  }
-                                >
-                                  <span>{callMark != null ? fmt(callMark, callPrec) : "—"}</span>
-                                  <small className="muted">
-                                    {callIv != null ? `${(callIv * 100).toFixed(1)}%` : "—"}
-                                  </small>
-                                </ChainCell>
+                                {proCols.mark ? (
+                                  <ChainCell
+                                    className={callCls}
+                                    disabled={!row.call}
+                                    onSelect={() =>
+                                      row.call &&
+                                      selectOptionContract(row.call, undefined, callMark)
+                                    }
+                                  >
+                                    <span>{callMark != null ? fmt(callMark, callPrec) : "—"}</span>
+                                    <small className="muted">
+                                      {callIv != null ? `${(callIv * 100).toFixed(1)}%` : "—"}
+                                    </small>
+                                  </ChainCell>
+                                ) : null}
                                 <ChainCell
                                   className={callCls}
                                   disabled={!row.call}
@@ -835,42 +940,50 @@ export function OptionTradeWorkspace({
                                     {callIv != null ? `${(callIv * 100).toFixed(1)}%` : "—"}
                                   </small>
                                 </ChainCell>
-                                <ChainCell
-                                  className={callCls}
-                                  disabled={!row.call}
-                                  onSelect={() =>
-                                    row.call &&
-                                    selectOptionContract(row.call, "BUY", callAsk ?? callMark)
-                                  }
-                                >
-                                  {callSelected && bestAskQtyCurrent != null
-                                    ? fmt(bestAskQtyCurrent, 2)
-                                    : "—"}
-                                </ChainCell>
-                                <ChainCell
-                                  className={callCls}
-                                  disabled={!row.call}
-                                  onSelect={() =>
-                                    row.call && selectOptionContract(row.call, undefined, callMark)
-                                  }
-                                >
-                                  <span>{fmt(row.callQuote?.greeks?.forwardDelta, 4)}</span>
-                                  <small className="muted">
-                                    {fmt(row.callQuote?.greeks?.forwardGamma, 5)}
-                                  </small>
-                                </ChainCell>
-                                <ChainCell
-                                  className={callCls}
-                                  disabled={!row.call}
-                                  onSelect={() =>
-                                    row.call && selectOptionContract(row.call, undefined, callMark)
-                                  }
-                                >
-                                  <span>{fmt(row.callQuote?.greeks?.vegaPerVolPoint, 2)}</span>
-                                  <small className="muted">
-                                    {fmt(row.callQuote?.greeks?.thetaPerDay, 2)}
-                                  </small>
-                                </ChainCell>
+                                {proCols.qty ? (
+                                  <ChainCell
+                                    className={callCls}
+                                    disabled={!row.call}
+                                    onSelect={() =>
+                                      row.call &&
+                                      selectOptionContract(row.call, "BUY", callAsk ?? callMark)
+                                    }
+                                  >
+                                    {callSelected && bestAskQtyCurrent != null
+                                      ? fmt(bestAskQtyCurrent, 2)
+                                      : "—"}
+                                  </ChainCell>
+                                ) : null}
+                                {proCols.deltaGamma ? (
+                                  <ChainCell
+                                    className={callCls}
+                                    disabled={!row.call}
+                                    onSelect={() =>
+                                      row.call &&
+                                      selectOptionContract(row.call, undefined, callMark)
+                                    }
+                                  >
+                                    <span>{fmt(row.callQuote?.greeks?.forwardDelta, 4)}</span>
+                                    <small className="muted">
+                                      {fmt(row.callQuote?.greeks?.forwardGamma, 5)}
+                                    </small>
+                                  </ChainCell>
+                                ) : null}
+                                {proCols.vegaTheta ? (
+                                  <ChainCell
+                                    className={callCls}
+                                    disabled={!row.call}
+                                    onSelect={() =>
+                                      row.call &&
+                                      selectOptionContract(row.call, undefined, callMark)
+                                    }
+                                  >
+                                    <span>{fmt(row.callQuote?.greeks?.vegaPerVolPoint, 2)}</span>
+                                    <small className="muted">
+                                      {fmt(row.callQuote?.greeks?.thetaPerDay, 2)}
+                                    </small>
+                                  </ChainCell>
+                                ) : null}
                               </>
                             ) : (
                               <>
@@ -891,6 +1004,25 @@ export function OptionTradeWorkspace({
                                   }
                                 >
                                   {fmt(row.callQuote?.greeks?.forwardDelta, 4)}
+                                </ChainCell>
+                                <ChainCell
+                                  className={callCls}
+                                  disabled={!row.call}
+                                  onSelect={() =>
+                                    row.call &&
+                                    selectOptionContract(row.call, "SELL", callBid ?? callMark)
+                                  }
+                                >
+                                  <span>
+                                    {callSellMetrics.breakeven != null
+                                      ? fmt(callSellMetrics.breakeven, callPrec)
+                                      : "—"}
+                                  </span>
+                                  <small className="positive">
+                                    {callSellMetrics.annualYieldPct != null
+                                      ? `${callSellMetrics.annualYieldPct.toFixed(1)}%`
+                                      : "—"}
+                                  </small>
                                 </ChainCell>
                                 <ChainCell
                                   className={callCls}
@@ -969,42 +1101,48 @@ export function OptionTradeWorkspace({
                           {sideFilter !== "call" ? (
                             mode === "pro" ? (
                               <>
-                                <ChainCell
-                                  className={putCls}
-                                  disabled={!row.put}
-                                  onSelect={() =>
-                                    row.put && selectOptionContract(row.put, undefined, putMark)
-                                  }
-                                >
-                                  <span>{fmt(row.putQuote?.greeks?.vegaPerVolPoint, 2)}</span>
-                                  <small className="muted">
-                                    {fmt(row.putQuote?.greeks?.thetaPerDay, 2)}
-                                  </small>
-                                </ChainCell>
-                                <ChainCell
-                                  className={putCls}
-                                  disabled={!row.put}
-                                  onSelect={() =>
-                                    row.put && selectOptionContract(row.put, undefined, putMark)
-                                  }
-                                >
-                                  <span>{fmt(row.putQuote?.greeks?.forwardDelta, 4)}</span>
-                                  <small className="muted">
-                                    {fmt(row.putQuote?.greeks?.forwardGamma, 5)}
-                                  </small>
-                                </ChainCell>
-                                <ChainCell
-                                  className={putCls}
-                                  disabled={!row.put}
-                                  onSelect={() =>
-                                    row.put &&
-                                    selectOptionContract(row.put, "SELL", putBid ?? putMark)
-                                  }
-                                >
-                                  {putSelected && bestBidQtyCurrent != null
-                                    ? fmt(bestBidQtyCurrent, 2)
-                                    : "—"}
-                                </ChainCell>
+                                {proCols.vegaTheta ? (
+                                  <ChainCell
+                                    className={putCls}
+                                    disabled={!row.put}
+                                    onSelect={() =>
+                                      row.put && selectOptionContract(row.put, undefined, putMark)
+                                    }
+                                  >
+                                    <span>{fmt(row.putQuote?.greeks?.vegaPerVolPoint, 2)}</span>
+                                    <small className="muted">
+                                      {fmt(row.putQuote?.greeks?.thetaPerDay, 2)}
+                                    </small>
+                                  </ChainCell>
+                                ) : null}
+                                {proCols.deltaGamma ? (
+                                  <ChainCell
+                                    className={putCls}
+                                    disabled={!row.put}
+                                    onSelect={() =>
+                                      row.put && selectOptionContract(row.put, undefined, putMark)
+                                    }
+                                  >
+                                    <span>{fmt(row.putQuote?.greeks?.forwardDelta, 4)}</span>
+                                    <small className="muted">
+                                      {fmt(row.putQuote?.greeks?.forwardGamma, 5)}
+                                    </small>
+                                  </ChainCell>
+                                ) : null}
+                                {proCols.qty ? (
+                                  <ChainCell
+                                    className={putCls}
+                                    disabled={!row.put}
+                                    onSelect={() =>
+                                      row.put &&
+                                      selectOptionContract(row.put, "SELL", putBid ?? putMark)
+                                    }
+                                  >
+                                    {putSelected && bestBidQtyCurrent != null
+                                      ? fmt(bestBidQtyCurrent, 2)
+                                      : "—"}
+                                  </ChainCell>
+                                ) : null}
                                 <ChainCell
                                   className={putCls}
                                   disabled={!row.put}
@@ -1020,18 +1158,20 @@ export function OptionTradeWorkspace({
                                     {putIv != null ? `${(putIv * 100).toFixed(1)}%` : "—"}
                                   </small>
                                 </ChainCell>
-                                <ChainCell
-                                  className={putCls}
-                                  disabled={!row.put}
-                                  onSelect={() =>
-                                    row.put && selectOptionContract(row.put, undefined, putMark)
-                                  }
-                                >
-                                  <span>{putMark != null ? fmt(putMark, putPrec) : "—"}</span>
-                                  <small className="muted">
-                                    {putIv != null ? `${(putIv * 100).toFixed(1)}%` : "—"}
-                                  </small>
-                                </ChainCell>
+                                {proCols.mark ? (
+                                  <ChainCell
+                                    className={putCls}
+                                    disabled={!row.put}
+                                    onSelect={() =>
+                                      row.put && selectOptionContract(row.put, undefined, putMark)
+                                    }
+                                  >
+                                    <span>{putMark != null ? fmt(putMark, putPrec) : "—"}</span>
+                                    <small className="muted">
+                                      {putIv != null ? `${(putIv * 100).toFixed(1)}%` : "—"}
+                                    </small>
+                                  </ChainCell>
+                                ) : null}
                                 <ChainCell
                                   className={putCls}
                                   disabled={!row.put}
@@ -1047,18 +1187,20 @@ export function OptionTradeWorkspace({
                                     {putIv != null ? `${(putIv * 100).toFixed(1)}%` : "—"}
                                   </small>
                                 </ChainCell>
-                                <ChainCell
-                                  className={putCls}
-                                  disabled={!row.put}
-                                  onSelect={() =>
-                                    row.put &&
-                                    selectOptionContract(row.put, "BUY", putAsk ?? putMark)
-                                  }
-                                >
-                                  {putSelected && bestAskQtyCurrent != null
-                                    ? fmt(bestAskQtyCurrent, 2)
-                                    : "—"}
-                                </ChainCell>
+                                {proCols.qty ? (
+                                  <ChainCell
+                                    className={putCls}
+                                    disabled={!row.put}
+                                    onSelect={() =>
+                                      row.put &&
+                                      selectOptionContract(row.put, "BUY", putAsk ?? putMark)
+                                    }
+                                  >
+                                    {putSelected && bestAskQtyCurrent != null
+                                      ? fmt(bestAskQtyCurrent, 2)
+                                      : "—"}
+                                  </ChainCell>
+                                ) : null}
                               </>
                             ) : (
                               <>
@@ -1119,6 +1261,25 @@ export function OptionTradeWorkspace({
                                   className={putCls}
                                   disabled={!row.put}
                                   onSelect={() =>
+                                    row.put &&
+                                    selectOptionContract(row.put, "SELL", putBid ?? putMark)
+                                  }
+                                >
+                                  <span>
+                                    {putSellMetrics.breakeven != null
+                                      ? fmt(putSellMetrics.breakeven, putPrec)
+                                      : "—"}
+                                  </span>
+                                  <small className="positive">
+                                    {putSellMetrics.annualYieldPct != null
+                                      ? `${putSellMetrics.annualYieldPct.toFixed(1)}%`
+                                      : "—"}
+                                  </small>
+                                </ChainCell>
+                                <ChainCell
+                                  className={putCls}
+                                  disabled={!row.put}
+                                  onSelect={() =>
                                     row.put && selectOptionContract(row.put, undefined, putMark)
                                   }
                                 >
@@ -1140,6 +1301,19 @@ export function OptionTradeWorkspace({
                       </Fragment>
                     )
                   })}
+                  {spotPrice != null &&
+                  chainRows.length > 0 &&
+                  !chainRows.some((r) => r.showSpotDividerBefore) ? (
+                    <tr className="option-spot-divider-row">
+                      <td colSpan={20}>
+                        <div className="option-spot-divider-line">
+                          <span className="option-spot-pill mono">
+                            {t("Spot")} {fmt(spotPrice, 2)}
+                          </span>
+                        </div>
+                      </td>
+                    </tr>
+                  ) : null}
                 </tbody>
               </table>
             </section>

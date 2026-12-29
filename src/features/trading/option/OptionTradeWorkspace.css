@@ -847,9 +847,23 @@
   font-size: var(--text-sm);
 }
 
-.option-field input:focus {
-  outline: none;
+.option-field input:focus-visible {
+  outline: 2px solid var(--border-focus);
+  outline-offset: 1px;
   border-color: var(--border-focus);
+}
+
+.option-slider-wrap {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+}
+
+.option-qty-slider {
+  width: 100%;
+  height: var(--space-4);
+  accent-color: var(--aurora-cyan);
+  cursor: pointer;
 }
 
 .option-quick-prices,
@@ -860,7 +874,77 @@
 }
 
 .option-pct-bar {
-  grid-template-columns: repeat(4, 1fr);
+  grid-template-columns: repeat(5, 1fr);
+}
+
+.option-pct-bar button.active {
+  border-color: var(--aurora-cyan);
+  background: var(--bg-elevated-3);
+  color: var(--text-primary);
+}
+
+/* Pro Column Settings Solid Opaque Popover */
+.option-col-settings-wrap {
+  display: inline-flex;
+  align-items: center;
+}
+
+.option-col-popover {
+  min-width: 184px;
+  padding: var(--space-3);
+  border-radius: var(--radius-xs);
+  background: var(--bg-elevated-2);
+  border: var(--hairline-width) solid var(--border-strong);
+  color: var(--text-primary);
+  box-shadow: var(--shadow-elevation-2);
+  font-size: var(--text-xs);
+}
+
+.option-col-popover:popover-open {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+.option-col-popover strong {
+  color: var(--text-secondary);
+  font-size: var(--text-2xs);
+}
+
+.option-col-popover label {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  cursor: pointer;
+}
+
+@supports (position-area: block-end) {
+  .option-col-popover {
+    inset: auto;
+    margin: var(--space-1) var(--space-0) var(--space-0);
+    position-area: block-end span-inline-start;
+    position-try-fallbacks: flip-block, flip-inline;
+  }
+}
+
+/* Expiry Group Header Row (when All expiries selected) */
+.option-expiry-group-row td {
+  padding: var(--space-0) !important;
+  background: var(--bg-elevated-2) !important;
+  border-bottom: var(--hairline-width) solid var(--border-default) !important;
+}
+
+.option-expiry-group-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: var(--space-1) var(--space-3);
+  font-size: var(--text-2xs);
+  color: var(--text-secondary);
+}
+
+.option-expiry-group-bar strong {
+  color: var(--aurora-cyan);
 }
 
 .option-quick-prices button,
@@ -1324,5 +1408,8 @@
   }
   .option-chain-table tbody th.option-strike-col {
     min-width: 72px;
+  }
+  .opt-cell-btn {
+    min-height: var(--control-lg);
   }
 }
