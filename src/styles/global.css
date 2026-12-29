@@ -607,7 +607,7 @@ button:disabled {
   align-items: center;
   gap: 4px;
   border-bottom: 3px solid transparent;
-  color: var(--color-ink-muted);
+  color: var(--text-primary);
   font-size: var(--font-body);
 }
 .nav-item > a:hover,
@@ -633,7 +633,7 @@ button:disabled {
 }
 .nav-menu a {
   padding: var(--space-3);
-  color: var(--color-ink-muted);
+  color: var(--text-primary);
 }
 .nav-menu a:hover {
   background: var(--color-surface-active);
@@ -656,7 +656,7 @@ button:disabled {
   border: 0;
   border-radius: var(--radius-sm);
   background: transparent;
-  color: var(--color-ink-muted);
+  color: var(--text-primary);
   cursor: pointer;
 }
 .nav-account:hover,
@@ -707,7 +707,7 @@ button:disabled {
   border: 0;
   border-radius: var(--radius-sm);
   background: transparent;
-  color: var(--color-ink-muted);
+  color: var(--text-primary);
   font: inherit;
   font-size: var(--font-body-small);
   text-align: left;

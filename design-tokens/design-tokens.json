@@ -43,10 +43,10 @@
       "success": { "hex": "#00E699", "oklch": "oklch(0.81 0.19 162)" }
     },
     "text": {
-      "primary": { "hex": "#F4F6FF", "oklch": "oklch(0.97 0.01 268)", "contrastOnVoid": "18.5:1" },
-      "secondary": { "hex": "#B3BBE0", "oklch": "oklch(0.79 0.05 268)", "contrastOnVoid": "10.3:1" },
-      "tertiary": { "hex": "#7C86B2", "oklch": "oklch(0.62 0.06 268)", "contrastOnVoid": "5.4:1" },
-      "disabled": { "hex": "#4C547A", "oklch": "oklch(0.44 0.05 268)", "contrastOnVoid": "2.6:1" },
+      "primary": { "hex": "#F7F8FA", "oklch": "oklch(0.98 0.004 260)", "contrastOnVoid": "19.0:1" },
+      "secondary": { "hex": "#D5DAE3", "oklch": "oklch(0.88 0.012 260)", "contrastOnVoid": "13.8:1" },
+      "tertiary": { "hex": "#A5AEBE", "oklch": "oklch(0.74 0.018 260)", "contrastOnVoid": "8.4:1" },
+      "disabled": { "hex": "#737C8E", "oklch": "oklch(0.57 0.016 260)", "contrastOnVoid": "4.6:1" },
       "inverse": { "hex": "#05060F", "oklch": "oklch(0.115 0.025 275)", "contrastOnVoid": "1.0:1" }
     },
     "border": {

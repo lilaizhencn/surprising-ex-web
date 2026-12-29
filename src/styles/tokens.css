@@ -58,10 +58,10 @@
   --color-success: oklch(0.81 0.19 162);
 
   /* 4. Text hierarchy with verified contrast on bg-void */
-  --text-primary: oklch(0.97 0.01 268);
-  --text-secondary: oklch(0.79 0.05 268);
-  --text-tertiary: oklch(0.62 0.06 268);
-  --text-disabled: oklch(0.44 0.05 268);
+  --text-primary: oklch(0.98 0.004 260);
+  --text-secondary: oklch(0.88 0.012 260);
+  --text-tertiary: oklch(0.74 0.018 260);
+  --text-disabled: oklch(0.57 0.016 260);
   --text-inverse: oklch(0.115 0.025 275);
 
   /* 5. Hairlines & Borders */

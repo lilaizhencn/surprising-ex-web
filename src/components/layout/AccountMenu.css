@@ -10,7 +10,7 @@
   border: 0;
   border-radius: var(--radius-sm);
   background: transparent;
-  color: var(--color-ink-muted);
+  color: var(--text-primary);
   cursor: pointer;
 }
 .nav-account.nav-account-named {
@@ -82,7 +82,7 @@
   border: 0;
   border-radius: var(--radius-sm);
   background: transparent;
-  color: var(--color-ink-muted);
+  color: var(--text-primary);
   font: inherit;
   font-size: var(--font-body-small);
   text-align: left;
