@@ -1,4 +1,4 @@
-import { Copy, Eye, EyeOff } from "lucide-react"
+import { AlertTriangle, Check, Copy, Eye, EyeOff, KeyRound, Plus, Shield } from "lucide-react"
 import { useEffect, useRef, useState } from "react"
 import { ApiError } from "../../api/client"
 import {
@@ -63,6 +63,7 @@ function AccountApiKeys() {
   const [created, setCreated] = useState<Awaited<ReturnType<typeof createApiKey>> | null>(null)
   const [revealed, setRevealed] = useState(false)
   const [copyStatus, setCopyStatus] = useState("")
+  const [copiedKeyId, setCopiedKeyId] = useState("")
   const [page, setPage] = useState(0)
   const lock = useRef(false)
   const lifetime = useRef<AbortController | null>(null)
@@ -278,6 +279,7 @@ function AccountApiKeys() {
             }
             onClick={() => begin({ kind: "create" })}
           >
+            <Plus size={15} aria-hidden="true" />
             {t("Create API key")}
           </Button>
         </div>
@@ -300,87 +302,127 @@ function AccountApiKeys() {
       ) : (
         <>
           <div className="api-key-cards">
-            {keys.slice(current * 8, current * 8 + 8).map((key) => (
-              <Panel className="api-key-card" key={key.apiKey}>
-                <div className="panel-heading">
-                  <h3>{key.label}</h3>
-                  <div className="button-row">
-                    {(() => {
-                      const sub = subAccounts.find(
-                        (s) => String(s.subUserId) === String(key.userId ?? ""),
-                      )
-                      return sub ? (
+            {keys.slice(current * 8, current * 8 + 8).map((key) => {
+              const sub = subAccounts.find((s) => String(s.subUserId) === String(key.userId ?? ""))
+              const keyCopied = copiedKeyId === key.apiKey
+              return (
+                <Panel className="api-key-card" key={key.apiKey}>
+                  <div className="api-key-card-head">
+                    <div className="api-key-card-title">
+                      <span className="api-key-icon-badge" aria-hidden="true">
+                        <KeyRound size={15} />
+                      </span>
+                      <h3>{key.label}</h3>
+                    </div>
+                    <div className="button-row">
+                      {sub ? (
                         <Badge tone="info">{`${t("Sub-Account")}: ${sub.subAccountName}`}</Badge>
-                      ) : null
-                    })()}
-                    <Badge tone={key.status === "ACTIVE" ? "positive" : "neutral"}>
-                      {t(key.status === "ACTIVE" ? "Active" : "Revoked")}
-                    </Badge>
+                      ) : null}
+                      <Badge tone={key.status === "ACTIVE" ? "positive" : "neutral"}>
+                        {t(key.status === "ACTIVE" ? "Active" : "Revoked")}
+                      </Badge>
+                    </div>
                   </div>
-                </div>
-                <span className="field-label">{t("API key")}</span>
-                <code className="api-key-identifier">{key.apiKey}</code>
-                <div className="api-key-permissions">
-                  {key.permissions.split(",").map((permission) => (
-                    <Badge
-                      key={permission}
-                      tone={permission === "WITHDRAW" ? "warning" : "neutral"}
-                    >
-                      {t(
-                        (
-                          { READ: "Read", TRADE: "Trade", WITHDRAW: "Withdraw" } as Record<
-                            string,
-                            string
-                          >
-                        )[permission] ?? permission,
-                      )}
-                    </Badge>
-                  ))}
-                </div>
-                {key.ipAllowlist.length ? (
-                  <details>
-                    <summary>
-                      {t("IP allowlist")} · {key.ipAllowlist.length}
-                    </summary>
-                    <ul className="api-ip-list">
-                      {key.ipAllowlist.map((ip) => (
-                        <li key={ip}>
-                          <code>{ip}</code>
-                        </li>
-                      ))}
-                    </ul>
-                  </details>
-                ) : (
-                  <p className="muted">{t("Any IP address")}</p>
-                )}
-                <small className="muted">
-                  {t("Created")}: {new Date(key.createdAt).toLocaleString()}
-                </small>
-                {key.lastUsedAt ? (
-                  <small className="muted">
-                    {t("Last used")}: {new Date(key.lastUsedAt).toLocaleString()}
-                  </small>
-                ) : null}
-                {key.status === "ACTIVE" ? (
-                  <div className="button-row">
-                    <Button
-                      tone="outline"
-                      disabled={mfa === null || writeBlocked || Boolean(busy)}
-                      onClick={() => begin({ kind: "edit", key })}
-                    >
-                      {t("Edit API key")}
-                    </Button>
-                    <Button
-                      tone="negative"
-                      disabled={mfa === null || writeBlocked || Boolean(busy)}
-                      onClick={() => begin({ kind: "revoke", key })}
-                    >
-                      {t("Revoke")}
-                    </Button>
+                  <div className="api-key-id-box">
+                    <span className="api-key-id-label">{t("API key")}</span>
+                    <div className="api-key-id-row">
+                      <code className="api-key-identifier">{key.apiKey}</code>
+                      <button
+                        type="button"
+                        className="api-key-copy-btn"
+                        aria-label={t("Copy")}
+                        onClick={() => {
+                          void navigator.clipboard.writeText(key.apiKey).then(() => {
+                            setCopiedKeyId(key.apiKey)
+                            window.setTimeout(
+                              () => setCopiedKeyId((prev) => (prev === key.apiKey ? "" : prev)),
+                              1800,
+                            )
+                          })
+                        }}
+                      >
+                        {keyCopied ? <Check size={13} /> : <Copy size={13} />}
+                      </button>
+                    </div>
                   </div>
-                ) : null}
-              </Panel>
-            ))}
+                  <div className="api-key-permissions">
+                    {key.permissions.split(",").map((permission) => (
+                      <Badge
+                        key={permission}
+                        tone={
+                          permission === "WITHDRAW"
+                            ? "warning"
+                            : permission === "TRADE"
+                              ? "positive"
+                              : "neutral"
+                        }
+                      >
+                        {t(
+                          (
+                            { READ: "Read", TRADE: "Trade", WITHDRAW: "Withdraw" } as Record<
+                              string,
+                              string
+                            >
+                          )[permission] ?? permission,
+                        )}
+                      </Badge>
+                    ))}
+                  </div>
+                  <div className="api-key-meta-grid">
+                    {key.ipAllowlist.length ? (
+                      <details className="api-ip-details">
+                        <summary>
+                          <Shield size={13} aria-hidden="true" />
+                          <span>
+                            {t("IP allowlist")} · {key.ipAllowlist.length}
+                          </span>
+                        </summary>
+                        <ul className="api-ip-list">
+                          {key.ipAllowlist.map((ip) => (
+                            <li key={ip}>
+                              <code>{ip}</code>
+                            </li>
+                          ))}
+                        </ul>
+                      </details>
+                    ) : (
+                      <span className="api-key-meta-item">
+                        <Shield size={13} aria-hidden="true" />
+                        {t("Any IP address")}
+                      </span>
+                    )}
+                    <div className="api-key-dates">
+                      <small className="muted">
+                        {t("Created")}: {new Date(key.createdAt).toLocaleString()}
+                      </small>
+                      {key.lastUsedAt ? (
+                        <small className="muted">
+                          {t("Last used")}: {new Date(key.lastUsedAt).toLocaleString()}
+                        </small>
+                      ) : null}
+                    </div>
+                  </div>
+                  {key.status === "ACTIVE" ? (
+                    <div className="api-key-card-foot">
+                      <Button
+                        tone="outline"
+                        disabled={mfa === null || writeBlocked || Boolean(busy)}
+                        onClick={() => begin({ kind: "edit", key })}
+                      >
+                        {t("Edit API key")}
+                      </Button>
+                      <Button
+                        tone="negative"
+                        disabled={mfa === null || writeBlocked || Boolean(busy)}
+                        onClick={() => begin({ kind: "revoke", key })}
+                      >
+                        {t("Revoke")}
+                      </Button>
+                    </div>
+                  ) : null}
+                </Panel>
+              )
+            })}
           </div>
           {pages > 1 ? (
             <nav className="device-table-pagination" aria-label={t("API key pages")}>
@@ -455,35 +497,38 @@ function AccountApiKeys() {
                     onChange={(event) => setLabel(event.target.value)}
                   />
                 </Field>
-                <fieldset className="api-permissions">
+                <fieldset className="api-permissions-grid">
                   <legend>{t("Permissions")}</legend>
-                  <label>
+                  <label className="api-perm-card checked locked">
                     <input type="checkbox" checked disabled />
-                    {t("Read")}
+                    <span>{t("Read")}</span>
                   </label>
-                  <label>
+                  <label className={`api-perm-card${trade ? " checked" : ""}`}>
                     <input
                       type="checkbox"
                       checked={trade}
                       onChange={(event) => setTrade(event.target.checked)}
                     />
-                    {t("Trade")}
+                    <span>{t("Trade")}</span>
                   </label>
-                  <label>
+                  <label className={`api-perm-card warn${withdraw ? " checked" : ""}`}>
                     <input
                       type="checkbox"
                       checked={withdraw}
                       onChange={(event) => setWithdraw(event.target.checked)}
                     />
-                    {t("Withdraw")}
+                    <span>{t("Withdraw")}</span>
                   </label>
                 </fieldset>
                 {withdraw ? (
-                  <p className="security-impact">
-                    {t(
-                      "Withdrawal permission allows this key to request withdrawals. Review the IP allowlist before confirming.",
-                    )}
-                  </p>
+                  <div className="api-warning-callout">
+                    <AlertTriangle size={15} aria-hidden="true" />
+                    <p>
+                      {t(
+                        "Withdrawal permission allows this key to request withdrawals. Review the IP allowlist before confirming.",
+                      )}
+                    </p>
+                  </div>
                 ) : null}
               </>
             ) : null}
@@ -544,6 +589,7 @@ function AccountApiKeys() {
               </>
             ) : (
               <Button
+                className={action.kind === "revoke" ? undefined : "api-create-btn"}
                 loading={busy === "write"}
                 disabled={Boolean(busy)}
                 tone={action.kind === "revoke" ? "negative" : "primary"}

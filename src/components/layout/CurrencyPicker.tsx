@@ -1,7 +1,9 @@
 import { Check, ChevronDown, Coins } from "lucide-react"
 import { useEffect, useRef, useState } from "react"
+import { saveUserPreferences } from "../../api/preferencesApi"
 import { t } from "../../i18n"
 import { DISPLAY_CURRENCIES, setDisplayCurrency, useDisplayCurrency } from "../../state/currency"
+import { loadSession } from "../../state/session"
 import "./CurrencyPicker.css"
 
 export function CurrencyPicker() {
@@ -65,6 +67,9 @@ export function CurrencyPicker() {
                   onClick={() => {
                     setDisplayCurrency(option.code)
                     setOpen(false)
+                    if (loadSession()) {
+                      void saveUserPreferences({ currency: option.code }).catch(() => {})
+                    }
                   }}
                 >
                   <span className="currency-item-symbol" aria-hidden="true">

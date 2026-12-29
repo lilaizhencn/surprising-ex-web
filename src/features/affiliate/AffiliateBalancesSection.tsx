@@ -1,15 +1,23 @@
 import { useMemo, useState } from "react"
 import type { AffiliateOverview } from "../../api/affiliate"
+import { productLineLabels } from "../../components/layout/navigation"
+import { DropdownSelect } from "../../components/ui/DropdownSelect"
 import { Panel } from "../../components/ui/Primitives"
 import { t } from "../../i18n"
 import { unitsToDecimal } from "../../lib/units"
-import { PRODUCT_LINES } from "../../types/domain"
+import { PRODUCT_LINES, type ProductLine } from "../../types/domain"
 import {
   AffiliatePagination,
   AffiliatePlaceholderTable,
   AffiliateSearchInput,
   AffiliateSkeletonRows,
+  fuzzyMatch,
 } from "./AffiliateControls"
+
+function formatProductLabel(line: string): string {
+  const mapped = productLineLabels[line as ProductLine]
+  return mapped ? t(mapped) : line
+}
 
 export function AffiliateBalancesSection({
   kolEnabled,
@@ -30,15 +38,13 @@ export function AffiliateBalancesSection({
   const [page, setPage] = useState(1)
   const [pageSize, setPageSize] = useState(5)
 
-  const filtered = useMemo(() => {
-    const query = assetQuery.trim().toLowerCase()
-    return balances.filter(
-      (row) =>
-        !query ||
-        row.asset.toLowerCase().includes(query) ||
-        row.productLine.toLowerCase().includes(query),
-    )
-  }, [balances, assetQuery])
+  const filtered = useMemo(
+    () =>
+      balances.filter((row) =>
+        fuzzyMatch(assetQuery, row.asset, row.productLine, formatProductLabel(row.productLine)),
+      ),
+    [balances, assetQuery],
+  )
 
   const totalPages = Math.max(1, Math.ceil(filtered.length / pageSize))
   const currentPage = Math.min(page, totalPages)
@@ -55,7 +61,7 @@ export function AffiliateBalancesSection({
   ]
 
   return (
-    <Panel>
+    <Panel className="affiliate-data-panel">
       <div className="affiliate-section-header">
         <div>
           <h2>{kolEnabled ? t("贡献与收益") : t("我的返佣")}</h2>
@@ -75,32 +81,30 @@ export function AffiliateBalancesSection({
             placeholder={t("搜索币种或产品线")}
             ariaLabel={t("搜索返佣资产")}
           />
-          <select
-            className="affiliate-compact-select"
-            aria-label={t("产品线")}
-            value={line}
-            onChange={(event) => {
-              onLineChange(event.target.value)
-              setPage(1)
-            }}
-          >
-            <option value="">{t("全部产品")}</option>
-            {Object.values(PRODUCT_LINES).map((product) => (
-              <option key={product} value={product}>
-                {product}
-              </option>
-            ))}
-          </select>
+          <div className="affiliate-product-select">
+            <DropdownSelect
+              aria-label={t("产品线")}
+              value={line}
+              onChange={(event) => {
+                onLineChange(event.target.value)
+                setPage(1)
+              }}
+            >
+              <option value="">{t("全部产品")}</option>
+              {Object.values(PRODUCT_LINES).map((product) => (
+                <option key={product} value={product}>
+                  {formatProductLabel(product)}
+                </option>
+              ))}
+            </DropdownSelect>
+          </div>
         </div>
       </div>
 
       {loading && balances.length === 0 ? (
         <AffiliateSkeletonRows columns={headers.length} rows={3} />
       ) : filtered.length === 0 ? (
-        <AffiliatePlaceholderTable
-          headers={headers}
-          message={t("暂无已确认佣金。产生符合条件的交易手续费后自动更新。")}
-        />
+        <AffiliatePlaceholderTable headers={headers} />
       ) : (
         <>
           <div className="affiliate-table">
@@ -116,7 +120,12 @@ export function AffiliateBalancesSection({
                 {visible.map((row) => (
                   <tr key={`${row.productLine}:${row.asset}`}>
                     <td>
-                      {row.productLine} / {row.asset}
+                      <div className="affiliate-asset-cell">
+                        <span className="affiliate-product-pill">
+                          {formatProductLabel(row.productLine)}
+                        </span>
+                        <strong className="mono">{row.asset}</strong>
+                      </div>
                     </td>
                     {[
                       ...(kolEnabled
@@ -132,7 +141,7 @@ export function AffiliateBalancesSection({
                       row.inFlightUnits,
                       row.paidUnits,
                     ].map((value, index) => (
-                      <td key={`${index}:${value}`}>
+                      <td key={`${index}:${value}`} className="mono">
                         {unitsToDecimal(value, scales[row.asset] as string)}
                       </td>
                     ))}

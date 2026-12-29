@@ -57,6 +57,10 @@ const member = z.object({
   sharePpm: ppm.nullable(),
   teamParentId: id.nullable(),
   directInviteCount: amount,
+  username: z.string().nullish(),
+  email: z.string().nullish(),
+  phone: z.string().nullish(),
+  telegram: z.string().nullish(),
   contributions: z.array(
     z.object({
       userId: id,

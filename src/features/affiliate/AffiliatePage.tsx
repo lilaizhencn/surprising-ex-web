@@ -9,7 +9,7 @@ import {
   percentPpm,
 } from "../../api/affiliate"
 import { loadAssetScales } from "../../api/endpoints"
-import { Button, Panel } from "../../components/ui/Primitives"
+import { Panel } from "../../components/ui/Primitives"
 import { t } from "../../i18n"
 import { loadSession, useSession } from "../../state/session"
 import { TradeToast } from "../trading/TradePageOverlays"
@@ -177,26 +177,6 @@ export function AffiliatePage() {
   return (
     <main className="container section affiliate-page">
       {toast && <TradeToast message={toast.message} error={toast.error} onClose={clearToast} />}
-
-      <div className="affiliate-heading">
-        <div>
-          <h1>{kolEnabled ? t("邀请与合作") : t("邀请返佣")}</h1>
-          <p className="affiliate-muted">
-            {kolEnabled
-              ? t("邀请好友，查看交易贡献与佣金。团队按约定比例逐级分配。")
-              : t("邀请好友注册并交易，获取专属短邀请码、注册链接与高清邀请函。")}
-          </p>
-        </div>
-        {owner && (
-          <Button
-            tone="outline"
-            disabled={loading}
-            onClick={() => setRevision((value) => value + 1)}
-          >
-            {t("刷新")}
-          </Button>
-        )}
-      </div>
 
       <AffiliateHeroSection
         owner={owner}

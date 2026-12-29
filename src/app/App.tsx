@@ -1,4 +1,5 @@
-import { lazy, Suspense } from "react"
+import { lazy, Suspense, useEffect, useRef } from "react"
+import { loadUserPreferences } from "../api/preferencesApi"
 import { AppShell } from "../components/layout/AppShell"
 import { AnnouncementsPage } from "../features/announcements/AnnouncementsPage"
 import { LegalPage } from "../features/legal/LegalPage"
@@ -7,7 +8,9 @@ import { HomePage } from "../features/public/HomePage"
 import { MarketsPage } from "../features/public/MarketsPage"
 import { useBrowserNavigation } from "../hooks/useBrowserNavigation"
 import { useRealtimeApplication } from "../hooks/useRealtimeApplication"
-import { t, useLocale } from "../i18n"
+import { setLocale, t, useLocale } from "../i18n"
+import { normalizeLocale } from "../i18n/locales"
+import { DISPLAY_CURRENCIES, type DisplayCurrencyCode, setDisplayCurrency } from "../state/currency"
 import { useSession } from "../state/session"
 
 const AffiliatePage = lazy(() =>
@@ -93,7 +96,34 @@ const DesignSystemPage = lazy(() =>
 
 export function App() {
   const location = useBrowserNavigation()
-  useRealtimeApplication(useSession())
+  const session = useSession()
+  useRealtimeApplication(session)
+  const syncedUserRef = useRef<string | null>(null)
+  useEffect(() => {
+    const userId = session ? String(session.user.userId) : null
+    if (!userId) {
+      syncedUserRef.current = null
+      return
+    }
+    if (syncedUserRef.current === userId) return
+    syncedUserRef.current = userId
+    const abort = new AbortController()
+    void loadUserPreferences(abort.signal)
+      .then((prefs) => {
+        if (abort.signal.aborted) return
+        if (prefs.language) {
+          void setLocale(normalizeLocale(prefs.language)).catch(() => {})
+        }
+        if (
+          prefs.currency &&
+          DISPLAY_CURRENCIES.some((item) => item.code === prefs.currency?.toUpperCase())
+        ) {
+          setDisplayCurrency(prefs.currency.toUpperCase() as DisplayCurrencyCode)
+        }
+      })
+      .catch(() => {})
+    return () => abort.abort()
+  }, [session])
   if (import.meta.env.DEV && location === "/design-system") {
     return (
       <Suspense fallback={<div className="container section" aria-busy="true" />}>

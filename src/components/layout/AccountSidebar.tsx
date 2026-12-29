@@ -1,17 +1,50 @@
 import {
+  Activity,
   Award,
+  BookOpen,
+  CalendarClock,
   ChevronDown,
   Code2,
-  Grid2X2,
+  Coins,
+  Gift,
   IdCard,
+  Layers,
+  LayoutDashboard,
+  ListChecks,
+  Lock,
+  MonitorSmartphone,
   ShieldCheck,
+  TrendingUp,
   Users,
+  Vault,
   WalletCards,
 } from "lucide-react"
-import { useEffect, useState } from "react"
+import { type ReactNode, useEffect, useState } from "react"
 import { useBrowserNavigation } from "../../hooks/useBrowserNavigation"
 import { t } from "../../i18n"
 import { assetNavigation, securityNavigation } from "./navigation"
+
+function assetChildIcon(href: string): { icon: ReactNode; tone: string } {
+  if (href.includes("account=spot")) return { icon: <Coins size={15} />, tone: "emerald" }
+  if (href.includes("account=usd-perpetual"))
+    return { icon: <TrendingUp size={15} />, tone: "cyan" }
+  if (href.includes("account=coin-perpetual"))
+    return { icon: <Activity size={15} />, tone: "indigo" }
+  if (href.includes("account=usd-delivery"))
+    return { icon: <CalendarClock size={15} />, tone: "amber" }
+  if (href.includes("account=coin-delivery"))
+    return { icon: <CalendarClock size={15} />, tone: "orange" }
+  if (href.includes("account=options")) return { icon: <Layers size={15} />, tone: "violet" }
+  if (href === "/assets/ledger") return { icon: <BookOpen size={15} />, tone: "sky" }
+  if (href === "/orders") return { icon: <ListChecks size={15} />, tone: "teal" }
+  return { icon: <Users size={15} />, tone: "rose" }
+}
+
+function securityChildIcon(href: string): { icon: ReactNode; tone: string } {
+  if (href === "/security/account") return { icon: <Lock size={15} />, tone: "amber" }
+  if (href === "/security/devices") return { icon: <MonitorSmartphone size={15} />, tone: "sky" }
+  return { icon: <Users size={15} />, tone: "violet" }
+}
 
 export function AccountSidebar() {
   useBrowserNavigation()
@@ -34,20 +67,17 @@ export function AccountSidebar() {
   }, [inSecurityGroup])
   return (
     <aside className="account-sidebar">
-      <div className="account-sidebar-heading">
-        <span className="account-badge">UP</span>
-        <div>
-          <strong>{t("Overview")}</strong>
-          <span>{t("Your account and assets")}</span>
-        </div>
-      </div>
       <nav aria-label={t("Account navigation")}>
         <a className={pathname === "/affiliate" ? "active" : ""} href="/affiliate">
-          <Grid2X2 size={21} />
+          <span className="sidebar-icon tone-gold" aria-hidden="true">
+            <Gift size={16} />
+          </span>
           <span>{t("邀请返佣")}</span>
         </a>
         <a className={pathname === "/assets" && !account ? "active" : ""} href="/assets">
-          <Grid2X2 size={21} />
+          <span className="sidebar-icon tone-emerald" aria-hidden="true">
+            <LayoutDashboard size={16} />
+          </span>
           <span>{t("Overview")}</span>
         </a>
         <div className="account-sidebar-group">
@@ -57,9 +87,11 @@ export function AccountSidebar() {
             aria-expanded={assetsOpen}
             onClick={() => setAssetsOpen((open) => !open)}
           >
-            <WalletCards size={21} />
+            <span className="sidebar-icon tone-cyan" aria-hidden="true">
+              <WalletCards size={16} />
+            </span>
             <span>{t("Assets")}</span>
-            <ChevronDown size={16} className={assetsOpen ? "expanded" : ""} />
+            <ChevronDown size={15} className={assetsOpen ? "expanded" : ""} />
           </button>
           {assetsOpen ? (
             <div className="account-sidebar-children">
@@ -72,12 +104,19 @@ export function AccountSidebar() {
                     : itemAccount
                       ? pathname === "/assets" && account === itemAccount
                       : pathname === itemUrl.pathname
+                const badge = assetChildIcon(item.href)
                 return (
                   <a
                     className={`account-sidebar-child${active ? " active" : ""}`}
                     href={item.href}
                     key={item.href}
                   >
+                    <span
+                      className={`sidebar-icon sidebar-icon-sm tone-${badge.tone}`}
+                      aria-hidden="true"
+                    >
+                      {badge.icon}
+                    </span>
                     <span>{t(item.label)}</span>
                   </a>
                 )
@@ -92,25 +131,36 @@ export function AccountSidebar() {
             aria-expanded={securityOpen}
             onClick={() => setSecurityOpen((open) => !open)}
           >
-            <ShieldCheck size={21} />
+            <span className="sidebar-icon tone-amber" aria-hidden="true">
+              <ShieldCheck size={16} />
+            </span>
             <span>{t("Security Center")}</span>
-            <ChevronDown size={16} className={securityOpen ? "expanded" : ""} />
+            <ChevronDown size={15} className={securityOpen ? "expanded" : ""} />
           </button>
           {securityOpen ? (
             <div className="account-sidebar-children">
-              {securityNavigation.map((item) => (
-                <a
-                  className={
-                    pathname === item.href
-                      ? "active account-sidebar-child"
-                      : "account-sidebar-child"
-                  }
-                  href={item.href}
-                  key={item.href}
-                >
-                  <span>{t(item.label)}</span>
-                </a>
-              ))}
+              {securityNavigation.map((item) => {
+                const badge = securityChildIcon(item.href)
+                return (
+                  <a
+                    className={
+                      pathname === item.href
+                        ? "active account-sidebar-child"
+                        : "account-sidebar-child"
+                    }
+                    href={item.href}
+                    key={item.href}
+                  >
+                    <span
+                      className={`sidebar-icon sidebar-icon-sm tone-${badge.tone}`}
+                      aria-hidden="true"
+                    >
+                      {badge.icon}
+                    </span>
+                    <span>{t(item.label)}</span>
+                  </a>
+                )
+              })}
             </div>
           ) : null}
         </div>
@@ -122,23 +172,33 @@ export function AccountSidebar() {
           }
           href="/account/kyc"
         >
-          <IdCard size={21} />
+          <span className="sidebar-icon tone-teal" aria-hidden="true">
+            <IdCard size={16} />
+          </span>
           <span>{t("Identity Verification")}</span>
         </a>
         <a className={pathname === "/api" ? "active" : ""} href="/api">
-          <Code2 size={21} />
+          <span className="sidebar-icon tone-indigo" aria-hidden="true">
+            <Code2 size={16} />
+          </span>
           <span>{t("Developer API")}</span>
         </a>
         <a className={pathname === "/sub-accounts" ? "active" : ""} href="/sub-accounts">
-          <Users size={21} />
+          <span className="sidebar-icon tone-violet" aria-hidden="true">
+            <Users size={16} />
+          </span>
           <span>{t("Sub-Accounts")}</span>
         </a>
         <a className={pathname === "/vip" ? "active" : ""} href="/vip">
-          <Award size={21} />
+          <span className="sidebar-icon tone-gold" aria-hidden="true">
+            <Award size={16} />
+          </span>
           <span>{t("VIP Benefits")}</span>
         </a>
         <a className={pathname === "/proof-of-reserves" ? "active" : ""} href="/proof-of-reserves">
-          <ShieldCheck size={21} />
+          <span className="sidebar-icon tone-sky" aria-hidden="true">
+            <Vault size={16} />
+          </span>
           <span>{t("Proof of Reserves")}</span>
         </a>
       </nav>

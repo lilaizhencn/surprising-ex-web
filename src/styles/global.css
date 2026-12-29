@@ -1536,45 +1536,60 @@ button:disabled {
 }
 .account-sidebar nav {
   display: grid;
-  gap: 4px;
-  padding: var(--space-4) 0;
+  gap: 3px;
+  padding: var(--space-4) var(--space-3);
 }
 .account-sidebar nav a {
   display: flex;
-  min-height: 52px;
+  min-height: 44px;
   align-items: center;
-  gap: var(--space-4);
-  border-left: 3px solid transparent;
-  padding: 0 var(--space-6);
-  color: var(--color-ink-muted);
-  font-size: var(--font-body);
+  gap: 11px;
+  border-radius: var(--radius-sm);
+  border-left: 0;
+  padding: 0 12px;
+  color: var(--text-secondary);
+  font-size: var(--font-body-small);
+  font-weight: 500;
+  transition:
+    background-color 140ms var(--ease-standard),
+    color 140ms var(--ease-standard);
 }
-.account-sidebar nav a:hover,
+.account-sidebar nav a:hover {
+  background: var(--bg-elevated-2);
+  color: var(--text-primary);
+}
 .account-sidebar nav a.active {
-  border-color: var(--color-primary);
-  background: var(--color-surface-active);
-  color: var(--color-primary);
+  background: var(--bg-elevated-2);
+  color: var(--text-primary);
   font-weight: 600;
+  box-shadow: inset 2px 0 0 var(--aurora-cyan);
 }
 .account-sidebar-group-title {
   width: 100%;
   display: flex;
   align-items: center;
   text-align: left;
-  gap: var(--space-4);
-  min-height: 52px;
-  padding: 0 var(--space-6);
-  color: var(--color-ink);
+  gap: 11px;
+  min-height: 44px;
+  padding: 0 12px;
+  border-radius: var(--radius-sm);
+  color: var(--text-primary);
   font: inherit;
+  font-size: var(--font-body-small);
   font-weight: 600;
   border: 0;
   background: transparent;
   cursor: pointer;
+  transition: background-color 140ms var(--ease-standard);
 }
-.account-sidebar-group-title > span {
+.account-sidebar-group-title:hover {
+  background: var(--bg-elevated-2);
+}
+.account-sidebar-group-title > span:nth-of-type(2) {
   flex: 1;
 }
 .account-sidebar-group-title > svg:last-child {
+  color: var(--text-tertiary);
   transition: transform 160ms ease;
 }
 .account-sidebar-group-title > svg:last-child.expanded {
@@ -1582,11 +1597,66 @@ button:disabled {
 }
 .account-sidebar-children {
   display: grid;
+  gap: 2px;
+  padding: 2px 0 4px;
 }
 .account-sidebar nav a.account-sidebar-child {
-  min-height: 42px;
-  padding-left: calc(var(--space-6) + 37px);
-  font-size: var(--font-body-small);
+  min-height: 38px;
+  padding-left: 24px;
+  font-size: var(--text-xs);
+}
+.sidebar-icon {
+  display: inline-grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  border-radius: var(--radius-xs);
+  flex-shrink: 0;
+}
+.sidebar-icon-sm {
+  width: 24px;
+  height: 24px;
+  border-radius: 6px;
+}
+.sidebar-icon.tone-gold {
+  background: rgba(245, 196, 81, 0.16);
+  color: #f5c451;
+}
+.sidebar-icon.tone-emerald {
+  background: rgba(16, 185, 129, 0.16);
+  color: #34d399;
+}
+.sidebar-icon.tone-cyan {
+  background: rgba(6, 182, 212, 0.16);
+  color: #22d3ee;
+}
+.sidebar-icon.tone-indigo {
+  background: rgba(99, 102, 241, 0.18);
+  color: #818cf8;
+}
+.sidebar-icon.tone-violet {
+  background: rgba(139, 92, 246, 0.18);
+  color: #a78bfa;
+}
+.sidebar-icon.tone-amber {
+  background: rgba(245, 158, 11, 0.16);
+  color: #fbbf24;
+}
+.sidebar-icon.tone-orange {
+  background: rgba(249, 115, 22, 0.16);
+  color: #fb923c;
+}
+.sidebar-icon.tone-sky {
+  background: rgba(56, 189, 248, 0.16);
+  color: #38bdf8;
+}
+.sidebar-icon.tone-teal {
+  background: rgba(20, 184, 166, 0.16);
+  color: #2dd4bf;
+}
+.sidebar-icon.tone-rose {
+  background: rgba(244, 63, 94, 0.15);
+  color: #fb7185;
 }
 .account-main {
   min-width: 0;

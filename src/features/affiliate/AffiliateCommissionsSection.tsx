@@ -1,14 +1,24 @@
 import { useMemo, useState } from "react"
 import type { AffiliateEntry, AffiliatePayout } from "../../api/affiliate"
+import { productLineLabels } from "../../components/layout/navigation"
+import { DropdownSelect } from "../../components/ui/DropdownSelect"
 import { Panel } from "../../components/ui/Primitives"
 import { t } from "../../i18n"
 import { unitsToDecimal } from "../../lib/units"
+import type { ProductLine } from "../../types/domain"
 import {
   AffiliatePagination,
   AffiliatePlaceholderTable,
   AffiliateSearchInput,
   AffiliateSkeletonRows,
+  formatDateTimeSec,
+  fuzzyMatch,
 } from "./AffiliateControls"
+
+function formatProductLabel(line: string): string {
+  const mapped = productLineLabels[line as ProductLine]
+  return mapped ? t(mapped) : line
+}
 
 const statusText: Record<string, string> = {
   UNSETTLED: "待结算",
@@ -53,29 +63,34 @@ export function AffiliateCommissionsSection({
   const [payoutPage, setPayoutPage] = useState(1)
   const [payoutPageSize, setPayoutPageSize] = useState(5)
 
-  const filteredEntries = useMemo(() => {
-    const query = entryQuery.trim().toLowerCase()
-    return entries.filter((row) => {
-      if (entryStatus !== "ALL" && row.status !== entryStatus) return false
-      if (!query) return true
-      return (
-        row.sourceUserId.toLowerCase().includes(query) ||
-        row.asset.toLowerCase().includes(query) ||
-        row.productLine.toLowerCase().includes(query)
-      )
-    })
-  }, [entries, entryQuery, entryStatus])
+  const filteredEntries = useMemo(
+    () =>
+      entries.filter((row) => {
+        if (entryStatus !== "ALL" && row.status !== entryStatus) return false
+        return fuzzyMatch(
+          entryQuery,
+          row.sourceUserId,
+          row.asset,
+          row.productLine,
+          formatProductLabel(row.productLine),
+        )
+      }),
+    [entries, entryQuery, entryStatus],
+  )
 
-  const filteredPayouts = useMemo(() => {
-    const query = payoutQuery.trim().toLowerCase()
-    return payouts.filter((row) => {
-      if (payoutStatus !== "ALL" && row.status !== payoutStatus) return false
-      if (!query) return true
-      return (
-        row.asset.toLowerCase().includes(query) || row.productLine.toLowerCase().includes(query)
-      )
-    })
-  }, [payouts, payoutQuery, payoutStatus])
+  const filteredPayouts = useMemo(
+    () =>
+      payouts.filter((row) => {
+        if (payoutStatus !== "ALL" && row.status !== payoutStatus) return false
+        return fuzzyMatch(
+          payoutQuery,
+          row.asset,
+          row.productLine,
+          formatProductLabel(row.productLine),
+        )
+      }),
+    [payouts, payoutQuery, payoutStatus],
+  )
 
   if (!viewingOwn) return null
 
@@ -120,22 +135,23 @@ export function AffiliateCommissionsSection({
               placeholder={t("搜索来源 UID / 币种")}
               ariaLabel={t("搜索佣金明细")}
             />
-            <select
-              className="affiliate-compact-select"
-              aria-label={t("筛选佣金状态")}
-              value={entryStatus}
-              onChange={(event) => {
-                setEntryStatus(event.target.value)
-                setEntryPage(1)
-              }}
-            >
-              <option value="ALL">{t("全部状态")}</option>
-              {Object.entries(statusText).map(([code, label]) => (
-                <option key={code} value={code}>
-                  {t(label)}
-                </option>
-              ))}
-            </select>
+            <div className="affiliate-product-select">
+              <DropdownSelect
+                aria-label={t("筛选佣金状态")}
+                value={entryStatus}
+                onChange={(event) => {
+                  setEntryStatus(event.target.value)
+                  setEntryPage(1)
+                }}
+              >
+                <option value="ALL">{t("全部状态")}</option>
+                {Object.entries(statusText).map(([code, label]) => (
+                  <option key={code} value={code}>
+                    {t(label)}
+                  </option>
+                ))}
+              </DropdownSelect>
+            </div>
           </div>
         </div>
 
@@ -157,9 +173,14 @@ export function AffiliateCommissionsSection({
                 <tbody>
                   {visibleEntries.map((row) => (
                     <tr key={row.commissionId}>
-                      <td>{new Date(row.occurredAt).toLocaleString()}</td>
+                      <td className="mono">{formatDateTimeSec(row.occurredAt)}</td>
                       <td>
-                        {row.productLine} / {row.asset}
+                        <div className="affiliate-asset-cell">
+                          <span className="affiliate-product-pill">
+                            {formatProductLabel(row.productLine)}
+                          </span>
+                          <strong className="mono">{row.asset}</strong>
+                        </div>
                       </td>
                       <td className="mono">{row.sourceUserId}</td>
                       <td className="mono">

@@ -1,7 +1,9 @@
 import { Check, ChevronDown, Globe } from "lucide-react"
 import { useEffect, useRef, useState } from "react"
+import { saveUserPreferences } from "../../api/preferencesApi"
 import { languageMeta, setLocale, t, useLanguageLoad, useLocale } from "../../i18n"
 import { LOCALES, normalizeLocale } from "../../i18n/locales"
+import { loadSession } from "../../state/session"
 import "./LanguagePicker.css"
 
 export function LanguagePicker() {
@@ -72,8 +74,12 @@ export function LanguagePicker() {
                   aria-selected={active}
                   className={`lang-item ${active ? "active" : ""}`}
                   onClick={() => {
+                    const targetLocale = normalizeLocale(item.code)
                     setOpen(false)
-                    void setLocale(normalizeLocale(item.code)).catch(() => {})
+                    void setLocale(targetLocale).catch(() => {})
+                    if (loadSession()) {
+                      void saveUserPreferences({ language: targetLocale }).catch(() => {})
+                    }
                   }}
                 >
                   <span className="lang-item-flag" aria-hidden="true">

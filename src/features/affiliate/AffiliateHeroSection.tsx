@@ -1,11 +1,128 @@
-import { Check, Copy, Download, QrCode, Sparkles, X } from "lucide-react"
+import { Check, Copy, Download, QrCode, Sparkles, UserPlus, X } from "lucide-react"
 import QRCode from "qrcode"
-import { useEffect, useState } from "react"
+import { type ClipboardEvent, type KeyboardEvent, useEffect, useRef, useState } from "react"
 import type { AffiliateInvitation, AffiliateOverview } from "../../api/affiliate"
-import { Button, Field, Panel } from "../../components/ui/Primitives"
+import { Button, Panel } from "../../components/ui/Primitives"
 import { t, tf } from "../../i18n"
 import { clearInvitation, registrationInviteLink } from "./invitation"
 import { downloadInvitationPoster, renderInvitationPoster } from "./posterGenerator"
+
+const INVITE_CODE_LENGTH = 8
+
+function extractInviteCode(raw: string): string {
+  const trimmed = raw.trim()
+  try {
+    const parsed = new URL(trimmed)
+    const fromQuery = parsed.searchParams.get("invite")
+    if (fromQuery)
+      return fromQuery
+        .replace(/[^a-zA-Z0-9]/g, "")
+        .slice(0, INVITE_CODE_LENGTH)
+        .toUpperCase()
+  } catch {
+    // plain code
+  }
+  return trimmed
+    .replace(/[^a-zA-Z0-9]/g, "")
+    .slice(0, INVITE_CODE_LENGTH)
+    .toUpperCase()
+}
+
+function InviteCodeBoxes({
+  value,
+  onChange,
+}: {
+  readonly value: string
+  readonly onChange: (next: string) => void
+}) {
+  const inputsRef = useRef<Array<HTMLInputElement | null>>([])
+  const [pastedBatch, setPastedBatch] = useState(0)
+  const chars = Array.from({ length: INVITE_CODE_LENGTH }, (_, i) => value[i] ?? "")
+
+  const commitChars = (nextChars: string[], focusIndex?: number) => {
+    const joined = nextChars.join("").replace(/\s+/g, "").slice(0, INVITE_CODE_LENGTH)
+    onChange(joined)
+    if (focusIndex !== undefined) {
+      const clamped = Math.max(0, Math.min(INVITE_CODE_LENGTH - 1, focusIndex))
+      window.requestAnimationFrame(() => inputsRef.current[clamped]?.focus())
+    }
+  }
+
+  const handleInput = (index: number, raw: string) => {
+    const cleaned = extractInviteCode(raw)
+    if (!cleaned) {
+      const next = [...chars]
+      next[index] = ""
+      commitChars(next)
+      return
+    }
+    if (cleaned.length > 1) {
+      const next = Array.from({ length: INVITE_CODE_LENGTH }, (_, i) => cleaned[i] ?? "")
+      setPastedBatch((b) => b + 1)
+      commitChars(next, Math.min(cleaned.length, INVITE_CODE_LENGTH - 1))
+      return
+    }
+    const next = [...chars]
+    next[index] = cleaned[0] ?? ""
+    commitChars(next, index < INVITE_CODE_LENGTH - 1 ? index + 1 : index)
+  }
+
+  const handleKeyDown = (index: number, event: KeyboardEvent<HTMLInputElement>) => {
+    if (event.key === "Backspace") {
+      event.preventDefault()
+      const next = [...chars]
+      if (next[index]) {
+        next[index] = ""
+        commitChars(next, index)
+      } else if (index > 0) {
+        next[index - 1] = ""
+        commitChars(next, index - 1)
+      }
+      return
+    }
+    if (event.key === "ArrowLeft" && index > 0) {
+      event.preventDefault()
+      inputsRef.current[index - 1]?.focus()
+    } else if (event.key === "ArrowRight" && index < INVITE_CODE_LENGTH - 1) {
+      event.preventDefault()
+      inputsRef.current[index + 1]?.focus()
+    }
+  }
+
+  const handlePaste = (event: ClipboardEvent<HTMLInputElement>) => {
+    event.preventDefault()
+    const pasted = extractInviteCode(event.clipboardData.getData("text"))
+    if (!pasted) return
+    const next = Array.from({ length: INVITE_CODE_LENGTH }, (_, i) => pasted[i] ?? "")
+    setPastedBatch((b) => b + 1)
+    commitChars(next, Math.min(pasted.length, INVITE_CODE_LENGTH - 1))
+  }
+
+  return (
+    <fieldset className="invite-code-boxes" aria-label={t("邀请码")}>
+      {chars.map((char, index) => (
+        <input
+          key={`${index}-${pastedBatch > 0 && char ? pastedBatch : 0}`}
+          ref={(el) => {
+            inputsRef.current[index] = el
+          }}
+          type="text"
+          inputMode="text"
+          autoComplete="off"
+          maxLength={INVITE_CODE_LENGTH}
+          aria-label={`${t("邀请码")} ${index + 1}`}
+          className={`invite-code-cell mono${char ? " filled" : ""}${pastedBatch > 0 && char ? " pasted-pop" : ""}`}
+          style={pastedBatch > 0 && char ? { animationDelay: `${index * 36}ms` } : undefined}
+          value={char}
+          onChange={(event) => handleInput(index, event.target.value)}
+          onKeyDown={(event) => handleKeyDown(index, event)}
+          onPaste={handlePaste}
+          onFocus={(event) => event.currentTarget.select()}
+        />
+      ))}
+    </fieldset>
+  )
+}
 
 export function AffiliateHeroSection({
   owner,
@@ -37,6 +154,7 @@ export function AffiliateHeroSection({
   const [qrThumb, setQrThumb] = useState("")
   const [posterUrl, setPosterUrl] = useState("")
   const [posterOpen, setPosterOpen] = useState(false)
+  const [acceptOpen, setAcceptOpen] = useState(() => Boolean(code.trim()))
   const [downloading, setDownloading] = useState(false)
   const [copiedKey, setCopiedKey] = useState("")
 
@@ -122,10 +240,19 @@ export function AffiliateHeroSection({
                     : tf("成员 UID {p0} 推广概览", { p0: data.profile.userId })}
                 </h2>
               </div>
-              {!viewingOwn && (
+              {!viewingOwn ? (
                 <Button tone="outline" onClick={onClearSubject}>
                   {t("返回我的团队")}
                 </Button>
+              ) : (
+                <button
+                  type="button"
+                  className="affiliate-accept-trigger"
+                  onClick={() => setAcceptOpen(true)}
+                >
+                  <UserPlus size={14} aria-hidden="true" />
+                  <span>{t("接受邀请")}</span>
+                </button>
               )}
             </div>
 
@@ -218,73 +345,85 @@ export function AffiliateHeroSection({
         </div>
       )}
 
-      <Panel className="affiliate-bind-panel">
-        <div className="affiliate-bind-row">
-          <div>
-            <h2>{t("接受邀请")}</h2>
-            <p className="affiliate-muted">
-              {t("输入好友的短邀请码或合作邀请码，确认后即可绑定邀请关系。")}
-            </p>
-          </div>
-          <div className="affiliate-bind-controls">
-            <Field label={t("邀请码")}>
-              <input
-                aria-label={t("邀请码")}
-                className="affiliate-compact-input mono"
-                placeholder={t("输入 8 位邀请码")}
-                value={code}
-                maxLength={64}
-                onChange={(event) => onCodeChange(event.target.value)}
-              />
-            </Field>
-            {owner ? (
-              <Button
-                disabled={!preview || busy || (preview.cooperation && !kolEnabled)}
-                onClick={() =>
-                  void onAccept(code.trim()).then(() => {
-                    clearInvitation()
-                  })
-                }
+      {acceptOpen ? (
+        <div
+          className="affiliate-modal-backdrop"
+          role="dialog"
+          aria-modal="true"
+          aria-label={t("接受邀请")}
+          onClick={(event) => {
+            if (event.target === event.currentTarget) setAcceptOpen(false)
+          }}
+          onKeyDown={(event) => {
+            if (event.key === "Escape") setAcceptOpen(false)
+          }}
+        >
+          <div className="affiliate-modal affiliate-accept-modal">
+            <div className="affiliate-modal-head">
+              <h3>{t("接受邀请")}</h3>
+              <button
+                type="button"
+                className="affiliate-modal-close"
+                aria-label={t("关闭")}
+                onClick={() => setAcceptOpen(false)}
               >
-                {t("确认接受邀请")}
-              </Button>
-            ) : (
-              <div className="affiliate-actions">
-                <a className="button button-primary" href={`/auth/register?${registrationQuery}`}>
-                  {t("注册并接受邀请")}
-                </a>
-                <a className="button button-outline" href={`/auth/login?${registrationQuery}`}>
-                  {t("已有账户，登录接受")}
-                </a>
+                <X size={18} />
+              </button>
+            </div>
+            <p className="affiliate-muted">
+              {t("输入或粘贴好友的 8 位邀请码，确认后即可绑定邀请关系。")}
+            </p>
+            <div className="affiliate-accept-body">
+              <InviteCodeBoxes value={code} onChange={onCodeChange} />
+              {preview && (
+                <div className="affiliate-preview-banner">
+                  {preview.cooperation && !kolEnabled ? (
+                    <span>{t("该邀请暂不可用，请联系邀请人。")}</span>
+                  ) : (
+                    <span>
+                      {t("邀请人 UID ")}
+                      {preview.inviterId} ·{" "}
+                      {preview.cooperation
+                        ? tf("团队合作：你获得所在分支上级佣金的 {p0}%", {
+                            p0: Number(preview.sharePpm) / 10000,
+                          })
+                        : t("普通邀请")}
+                      {preview.cooperation && " · 加入后，你本人交易不再给团队上级返佣。"}
+                    </span>
+                  )}
+                </div>
+              )}
+              <div className="affiliate-accept-actions">
+                {owner ? (
+                  <Button
+                    disabled={!preview || busy || (preview.cooperation && !kolEnabled)}
+                    onClick={() =>
+                      void onAccept(code.trim()).then(() => {
+                        clearInvitation()
+                        setAcceptOpen(false)
+                      })
+                    }
+                  >
+                    {t("确认接受邀请")}
+                  </Button>
+                ) : (
+                  <>
+                    <a
+                      className="button button-primary"
+                      href={`/auth/register?${registrationQuery}`}
+                    >
+                      {t("注册并接受邀请")}
+                    </a>
+                    <a className="button button-outline" href={`/auth/login?${registrationQuery}`}>
+                      {t("已有账户，登录接受")}
+                    </a>
+                  </>
+                )}
               </div>
-            )}
+            </div>
           </div>
         </div>
-        {preview && (
-          <div className="affiliate-preview-banner">
-            {preview.cooperation && !kolEnabled ? (
-              <span>{t("该邀请暂不可用，请联系邀请人。")}</span>
-            ) : (
-              <span>
-                {t("邀请人 UID ")}
-                {preview.inviterId} ·{" "}
-                {preview.cooperation
-                  ? tf("团队合作：你获得所在分支上级佣金的 {p0}%", {
-                      p0: Number(preview.sharePpm) / 10000,
-                    })
-                  : t("普通邀请")}
-                {preview.cooperation && " · 加入后，你本人交易不再给团队上级返佣。"}
-              </span>
-            )}
-            <a
-              className="button button-outline"
-              href={`surprising://affiliate?invite=${encodeURIComponent(code.trim())}`}
-            >
-              {t("在 App 中打开邀请")}
-            </a>
-          </div>
-        )}
-      </Panel>
+      ) : null}
 
       {posterOpen && posterUrl && (
         <div
@@ -292,6 +431,12 @@ export function AffiliateHeroSection({
           role="dialog"
           aria-modal="true"
           aria-label={t("专属邀请函预览")}
+          onClick={(event) => {
+            if (event.target === event.currentTarget) setPosterOpen(false)
+          }}
+          onKeyDown={(event) => {
+            if (event.key === "Escape") setPosterOpen(false)
+          }}
         >
           <div className="affiliate-modal">
             <div className="affiliate-modal-head">
@@ -309,12 +454,12 @@ export function AffiliateHeroSection({
               <img src={posterUrl} alt={t("专属邀请函")} />
             </div>
             <div className="affiliate-modal-foot">
-              <Button tone="outline" onClick={() => setPosterOpen(false)}>
-                {t("关闭")}
-              </Button>
               <Button onClick={() => void handleDownloadPoster()} loading={downloading}>
                 <Download size={15} />
-                {t("保存高清邀请函 (.png)")}
+                {t("保存高清图片")}
+              </Button>
+              <Button tone="outline" onClick={() => setPosterOpen(false)}>
+                {t("关闭")}
               </Button>
             </div>
           </div>

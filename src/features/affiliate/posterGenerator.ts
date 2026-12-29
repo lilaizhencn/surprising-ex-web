@@ -192,13 +192,34 @@ export async function renderInvitationPoster(options: PosterOptions): Promise<st
   ctx.fillText("使用手机相机或浏览器扫码", textX, 1054)
   ctx.fillText("直达专属邀请注册页面", textX, 1088)
 
-  ctx.fillStyle = "rgba(45, 212, 191, 0.14)"
-  drawRoundedRect(ctx, textX, 1126, 360, 56, 12)
+  ctx.fillStyle = "rgba(45, 212, 191, 0.12)"
+  const linkFont = "500 15px 'JetBrains Mono', monospace"
+  ctx.font = linkFont
+  const maxLineWidth = 340
+  const linkLines: string[] = []
+  let currentLine = ""
+  for (const ch of link) {
+    const candidate = currentLine + ch
+    if (ctx.measureText(candidate).width > maxLineWidth && currentLine) {
+      linkLines.push(currentLine)
+      currentLine = ch
+    } else {
+      currentLine = candidate
+    }
+  }
+  if (currentLine) linkLines.push(currentLine)
+  const lineHeight = 22
+  const boxHeight = Math.max(54, linkLines.length * lineHeight + 24)
+  drawRoundedRect(ctx, textX, 1116, 372, boxHeight, 12)
   ctx.fill()
+  ctx.strokeStyle = "rgba(94, 234, 212, 0.28)"
+  ctx.lineWidth = 1
+  ctx.stroke()
   ctx.fillStyle = "#5eead4"
-  ctx.font = "500 16px 'JetBrains Mono', monospace"
-  const clippedLink = link.length > 36 ? `${link.slice(0, 33)}...` : link
-  ctx.fillText(clippedLink, textX + 18, 1160)
+  ctx.font = linkFont
+  linkLines.forEach((lineText, idx) => {
+    ctx.fillText(lineText, textX + 16, 1142 + idx * lineHeight)
+  })
 
   ctx.fillStyle = "#64748b"
   ctx.font = "400 15px 'PingFang SC', system-ui, sans-serif"
