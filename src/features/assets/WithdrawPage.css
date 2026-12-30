@@ -435,6 +435,18 @@
   align-items: center;
   gap: 6px;
 }
+.withdraw-hash-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  color: var(--aurora-cyan);
+  text-decoration: none;
+  transition: opacity 140ms var(--ease-standard);
+}
+.withdraw-hash-link:hover {
+  opacity: 0.85;
+  text-decoration: underline;
+}
 .withdraw-hash-copy {
   display: inline-grid;
   place-items: center;

@@ -1,8 +1,10 @@
-import { Check, Copy, Inbox, RefreshCw } from "lucide-react"
+import { Check, Copy, ExternalLink, Inbox, RefreshCw } from "lucide-react"
 import { useEffect, useState } from "react"
 import { loadWithdrawalHistory } from "../../api/endpoints"
+import type { FundingAsset } from "../../api/funding"
 import { AssetIcon, Panel } from "../../components/ui/Primitives"
 import { t } from "../../i18n"
+import { resolveExplorerAddressUrl, resolveExplorerTxUrl } from "../../lib/blockExplorer"
 import { useSession } from "../../state/session"
 
 type Row = Readonly<Record<string, unknown>>
@@ -71,11 +73,13 @@ export function WithdrawalHistory({
   refreshVersion,
   onRefresh,
   busy,
+  assets = [],
 }: {
   readonly asset: string
   readonly refreshVersion: number
   readonly onRefresh: () => void
   readonly busy: boolean
+  readonly assets?: readonly FundingAsset[]
 }) {
   const session = useSession()
   const token = session?.sessionKey ?? ""
@@ -177,7 +181,16 @@ export function WithdrawalHistory({
                 const statusInfo = formatWithdrawalStatus(row)
                 const txHash = String(row["txHash"] ?? "").trim()
                 const toAddr = String(row["toAddress"] ?? "").trim()
+                const chainCode = String(row["chain"] ?? "").trim()
                 const displayRef = txHash || toAddr
+                const matchedTemplate = assets
+                  .find((item) => item.asset.toUpperCase() === assetCode.toUpperCase())
+                  ?.networks.find(
+                    (net) => net.networkCode.toUpperCase() === chainCode.toUpperCase(),
+                  )?.explorerTxUrlTemplate
+                const explorerUrl = txHash
+                  ? resolveExplorerTxUrl(chainCode, txHash, matchedTemplate)
+                  : resolveExplorerAddressUrl(chainCode, toAddr)
                 return (
                   <tr key={rowId}>
                     <td className="mono">{formatDateTimeSec(row["createdAt"])}</td>
@@ -188,7 +201,7 @@ export function WithdrawalHistory({
                       </span>
                     </td>
                     <td>
-                      <span className="withdraw-chain-pill">{String(row["chain"] ?? "—")}</span>
+                      <span className="withdraw-chain-pill">{chainCode || "—"}</span>
                     </td>
                     <td className="mono">
                       <strong>{formatAmount(row["amount"])}</strong> {assetCode}
@@ -204,7 +217,19 @@ export function WithdrawalHistory({
                     <td className="mono">
                       {displayRef ? (
                         <span className="withdraw-hash-cell" title={displayRef}>
-                          <span>{shortHash(displayRef)}</span>
+                          {explorerUrl ? (
+                            <a
+                              href={explorerUrl}
+                              target="_blank"
+                              rel="noopener noreferrer"
+                              className="withdraw-hash-link"
+                            >
+                              <span>{shortHash(displayRef)}</span>
+                              <ExternalLink size={12} aria-hidden="true" />
+                            </a>
+                          ) : (
+                            <span>{shortHash(displayRef)}</span>
+                          )}
                           <button
                             type="button"
                             className="withdraw-hash-copy"

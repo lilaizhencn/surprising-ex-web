@@ -1,4 +1,13 @@
-import { AlertCircle, Check, Copy, Download, Inbox, QrCode, RefreshCw } from "lucide-react"
+import {
+  AlertCircle,
+  Check,
+  Copy,
+  Download,
+  ExternalLink,
+  Inbox,
+  QrCode,
+  RefreshCw,
+} from "lucide-react"
 import QRCode from "qrcode"
 import { useEffect, useState } from "react"
 import { loadDepositHistory } from "../../api/endpoints"
@@ -9,8 +18,9 @@ import {
   loadFundingAssets,
 } from "../../api/funding"
 import { DropdownSelect } from "../../components/ui/DropdownSelect"
-import { Button, Field, Panel, StateView } from "../../components/ui/Primitives"
+import { AssetIcon, Button, Field, Panel, StateView } from "../../components/ui/Primitives"
 import { t, useLocale } from "../../i18n"
+import { resolveExplorerTxUrl } from "../../lib/blockExplorer"
 import { operatingAccountCapabilities, useSession } from "../../state/session"
 import { KycExpiredBlocker, useKycExpirationStatus } from "../compliance/KycExpirationGuard"
 import { FundingAssetSelect } from "./FundingAssetSelect"
@@ -40,6 +50,13 @@ export function DepositPage() {
   const [selection, setSelection] = useState({ asset: requestedAsset, network: "" })
   const [catalogError, setCatalogError] = useState("")
   const [reload, setReload] = useState(0)
+  const [copiedTxId, setCopiedTxId] = useState("")
+  const copyTxId = (id: string, value: string) => {
+    void navigator.clipboard.writeText(value).then(() => {
+      setCopiedTxId(id)
+      window.setTimeout(() => setCopiedTxId((curr) => (curr === id ? "" : curr)), 1800)
+    })
+  }
   const [retry, setRetry] = useState(0)
   const [result, setResult] = useState<{
     key: string
@@ -440,8 +457,10 @@ export function DepositPage() {
                   <thead>
                     <tr>
                       <th>{t("Asset")}</th>
+                      <th>{t("Network")}</th>
                       <th>{t("Amount")}</th>
                       <th>{t("Status")}</th>
+                      <th>TxID</th>
                       <th>{t("Created")}</th>
                     </tr>
                   </thead>
@@ -449,25 +468,87 @@ export function DepositPage() {
                     {assetCode && networkCode && history?.key !== key ? (
                       [0, 1, 2].map((idx) => (
                         <tr key={idx}>
-                          <td colSpan={4}>
+                          <td colSpan={6}>
                             <span className="ledger-skeleton-bar" style={{ width: "70%" }} />
                           </td>
                         </tr>
                       ))
                     ) : history?.key === key && history.rows.length > 0 ? (
-                      history.rows.map((row, index) => (
-                        <tr key={String(row.id ?? index)}>
-                          <td>
-                            <strong>{String(row.assetSymbol ?? row.asset ?? assetCode)}</strong>
-                          </td>
-                          <td className="mono">{String(row.amount ?? "")}</td>
-                          <td>{String(row.status ?? "")}</td>
-                          <td className="mono">{String(row.createdAt ?? "")}</td>
-                        </tr>
-                      ))
+                      history.rows.map((row, index) => {
+                        const rowAsset = String(row["assetSymbol"] ?? row["asset"] ?? assetCode)
+                        const rowChain = String(row["chain"] ?? row["network"] ?? networkCode ?? "")
+                        const txHash = String(
+                          row["txHash"] ?? row["txId"] ?? row["hash"] ?? "",
+                        ).trim()
+                        const matchedTemplate = assets
+                          .find((item) => item.asset.toUpperCase() === rowAsset.toUpperCase())
+                          ?.networks.find(
+                            (net) => net.networkCode.toUpperCase() === rowChain.toUpperCase(),
+                          )?.explorerTxUrlTemplate
+                        const explorerUrl = resolveExplorerTxUrl(rowChain, txHash, matchedTemplate)
+                        const rowKey = String(row["id"] ?? txHash ?? index)
+                        const copyTag = `deposit-tx-${rowKey}`
+                        return (
+                          <tr key={rowKey}>
+                            <td>
+                              <span className="ledger-asset-cell">
+                                {rowAsset ? <AssetIcon asset={rowAsset} /> : null}
+                                <strong>{rowAsset || "—"}</strong>
+                              </span>
+                            </td>
+                            <td>
+                              <span className="withdraw-chain-pill">{rowChain || "—"}</span>
+                            </td>
+                            <td className="mono">{String(row["amount"] ?? "—")}</td>
+                            <td>{String(row["status"] ?? "—")}</td>
+                            <td className="mono">
+                              {txHash ? (
+                                <span className="withdraw-hash-cell" title={txHash}>
+                                  {explorerUrl ? (
+                                    <a
+                                      href={explorerUrl}
+                                      target="_blank"
+                                      rel="noopener noreferrer"
+                                      className="withdraw-hash-link"
+                                    >
+                                      <span>
+                                        {txHash.length > 16
+                                          ? `${txHash.slice(0, 8)}…${txHash.slice(-6)}`
+                                          : txHash}
+                                      </span>
+                                      <ExternalLink size={12} aria-hidden="true" />
+                                    </a>
+                                  ) : (
+                                    <span>
+                                      {txHash.length > 16
+                                        ? `${txHash.slice(0, 8)}…${txHash.slice(-6)}`
+                                        : txHash}
+                                    </span>
+                                  )}
+                                  <button
+                                    type="button"
+                                    className="withdraw-hash-copy"
+                                    aria-label={t("Copy")}
+                                    onClick={() => copyTxId(copyTag, txHash)}
+                                  >
+                                    {copiedTxId === copyTag ? (
+                                      <Check size={12} />
+                                    ) : (
+                                      <Copy size={12} />
+                                    )}
+                                  </button>
+                                </span>
+                              ) : (
+                                "—"
+                              )}
+                            </td>
+                            <td className="mono">{formatDepositTime(row["createdAt"])}</td>
+                          </tr>
+                        )
+                      })
                     ) : (
                       <tr>
-                        <td colSpan={4} className="funding-empty-cell">
+                        <td colSpan={6} className="funding-empty-cell">
                           <span className="funding-empty-icon-circle" aria-hidden="true">
                             <Inbox size={20} />
                           </span>
@@ -483,6 +564,13 @@ export function DepositPage() {
       )}
     </div>
   )
+}
+function formatDepositTime(raw: unknown): string {
+  if (!raw) return "—"
+  const d = new Date(String(raw))
+  if (Number.isNaN(d.getTime())) return String(raw)
+  const pad = (n: number) => String(n).padStart(2, "0")
+  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())} ${pad(d.getHours())}:${pad(d.getMinutes())}:${pad(d.getSeconds())}`
 }
 function readError(reason: unknown) {
   return reason instanceof Error

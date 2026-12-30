@@ -972,6 +972,7 @@ function WithdrawalForm({ session }: { readonly session: AuthSession }) {
                 refreshVersion={revision}
                 onRefresh={() => setRevision((value) => value + 1)}
                 busy={busy}
+                assets={assets}
               />
             </div>
             <aside className="withdraw-side">
