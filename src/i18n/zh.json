@@ -1331,6 +1331,7 @@
   "This quote has no implied volatility under the reference model.": "当前报价无法在参考模型下求得隐含波动率。",
   "This request conflicts with an earlier request. Check its result before submitting again.": "该请求与此前的操作冲突，请先确认原操作结果，再提交。",
   "This request was rejected. Correct the details before starting another withdrawal.": "申请已被拒绝，请核对并修正信息后再发起新的提现。",
+  "Tiers": "档",
   "Time": "时间",
   "Time in force": "委托有效方式",
   "To": "至",

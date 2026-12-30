@@ -431,6 +431,17 @@
 .tpsl-tag.is-sl {
   color: var(--down-base, #ff5555);
 }
+.tpsl-tier-count-pill {
+  display: inline-flex;
+  align-items: center;
+  padding: 1px 6px;
+  border-radius: var(--radius-pill);
+  background: rgba(0, 229, 255, 0.12);
+  color: var(--aurora-cyan);
+  font-size: 10px;
+  font-weight: 600;
+  line-height: 1.4;
+}
 
 .compact-trading-table .trading-order-actions {
   position: sticky;

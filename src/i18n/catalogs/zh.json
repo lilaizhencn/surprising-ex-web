@@ -1717,6 +1717,7 @@
   "This sub-account is read-only. Fund operations are disabled.": "该子账号为只读权限，资金操作已禁用。",
   "This sub-account is read-only. Trading is disabled.": "该子账号为只读权限，交易已禁用。",
   "Tier": "等级",
+  "Tiers": "档",
   "Time": "时间",
   "Time in force": "委托有效方式",
   "Time range": "时间范围",

@@ -813,27 +813,45 @@ function TradingAccountTablesView(props: Props) {
                           >
                             {triggers.length ? (
                               <div className="position-tpsl-list">
-                                {[...triggers]
-                                  .sort((a, b) =>
-                                    a.triggerType === b.triggerType
-                                      ? 0
-                                      : a.triggerType === "TAKE_PROFIT"
-                                        ? -1
-                                        : 1,
+                                {(() => {
+                                  const tpList = triggers.filter(
+                                    (r) => r.triggerType === "TAKE_PROFIT",
                                   )
-                                  .map((row) => (
-                                    <span
-                                      key={`${row.triggerType}:${row.triggerOrderId}`}
-                                      className={
-                                        row.triggerType === "TAKE_PROFIT"
-                                          ? "tpsl-tag is-tp mono"
-                                          : "tpsl-tag is-sl mono"
-                                      }
-                                    >
-                                      {row.triggerType === "TAKE_PROFIT" ? "TP" : "SL"}{" "}
-                                      {price(row.triggerPriceTicks, m, assetScales)}
-                                    </span>
-                                  ))}
+                                  const slList = triggers.filter(
+                                    (r) => r.triggerType === "STOP_LOSS",
+                                  )
+                                  const groups = new Set(
+                                    triggers.map(
+                                      (r) =>
+                                        String(r["ocoGroupId"] ?? "").trim() ||
+                                        String(r.triggerOrderId),
+                                    ),
+                                  )
+                                  const tierCount = groups.size
+                                  const firstTp = tpList[0]
+                                  const firstSl = slList[0]
+                                  return (
+                                    <>
+                                      {firstTp ? (
+                                        <span className="tpsl-tag is-tp mono">
+                                          TP {price(firstTp.triggerPriceTicks, m, assetScales)}
+                                          {tpList.length > 1 ? ` (+${tpList.length - 1})` : ""}
+                                        </span>
+                                      ) : null}
+                                      {firstSl ? (
+                                        <span className="tpsl-tag is-sl mono">
+                                          SL {price(firstSl.triggerPriceTicks, m, assetScales)}
+                                          {slList.length > 1 ? ` (+${slList.length - 1})` : ""}
+                                        </span>
+                                      ) : null}
+                                      {tierCount > 1 ? (
+                                        <span className="tpsl-tier-count-pill">
+                                          {tierCount} {t("Tiers")}
+                                        </span>
+                                      ) : null}
+                                    </>
+                                  )
+                                })()}
                               </div>
                             ) : (
                               <span className="position-tpsl-add">
