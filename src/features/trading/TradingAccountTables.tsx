@@ -912,7 +912,7 @@ function TradingAccountTablesView(props: Props) {
                               {t(
                                 closingKey === `${instrumentId}:${side}:${mode}`
                                   ? "Closing all…"
-                                  : "Close",
+                                  : "Close position",
                               )}
                             </button>
                           </div>
