@@ -47,7 +47,7 @@ export function OrderTicketSubmitSection({
   return (
     <>
       {pendingForUser && (
-        <div role="status">
+        <div role="status" className="ticket-pending-recovery-float">
           <p>
             {t(
               pendingCommand?.cancelPlan
@@ -55,7 +55,11 @@ export function OrderTicketSubmitSection({
                 : "Order result is pending. Do not submit it again.",
             )}
           </p>
-          <Button loading={submitState === "loading"} onClick={onCheckPendingCommand}>
+          <Button
+            tone="outline"
+            loading={submitState === "loading"}
+            onClick={onCheckPendingCommand}
+          >
             {t(
               pendingCommand?.cancelPlan
                 ? "Check and continue cancellations"

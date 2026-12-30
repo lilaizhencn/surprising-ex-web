@@ -467,6 +467,51 @@
 .ticket-login:hover {
   color: var(--color-primary);
 }
+.ticket-pending-recovery-float {
+  position: fixed;
+  top: 64px;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 10050;
+  display: inline-flex;
+  align-items: center;
+  gap: 12px;
+  max-width: min(560px, calc(100vw - 32px));
+  padding: 9px 14px;
+  border-radius: var(--radius-sm);
+  border: var(--hairline-width) solid rgba(245, 158, 11, 0.45);
+  background: var(--bg-elevated-2);
+  color: #fde68a;
+  font-size: 12.5px;
+  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.45);
+  opacity: 0;
+  pointer-events: none;
+  animation: ticket-pending-fade-in 180ms var(--ease-standard) 700ms forwards;
+}
+.ticket-pending-recovery-float p {
+  margin: 0;
+  line-height: 1.4;
+}
+.ticket-pending-recovery-float .button {
+  flex-shrink: 0;
+  height: 28px;
+  min-height: 28px;
+  padding: 0 10px;
+  font-size: 12px;
+  pointer-events: auto;
+}
+@keyframes ticket-pending-fade-in {
+  from {
+    opacity: 0;
+    transform: translate(-50%, -6px);
+    pointer-events: none;
+  }
+  to {
+    opacity: 1;
+    transform: translate(-50%, 0);
+    pointer-events: auto;
+  }
+}
 .ticket-contract-settings {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
