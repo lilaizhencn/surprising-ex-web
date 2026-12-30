@@ -201,3 +201,57 @@ export async function deleteGridStrategy(strategyId: number | string): Promise<v
     method: "DELETE",
   })
 }
+
+export interface OrderBracketRecord {
+  readonly orderId: number | string
+  readonly userId: number
+  readonly instrumentId: string
+  readonly side: "BUY" | "SELL"
+  readonly takeProfitPriceTicks: number
+  readonly stopLossPriceTicks: number
+  readonly tpSlPriceSource: "MARK" | "LAST" | "INDEX"
+}
+
+export async function loadOrderBrackets(
+  productLine?: ProductLine,
+): Promise<readonly OrderBracketRecord[]> {
+  const res = await request("/api/v1/trading/orders/brackets", z.array(GenericObjectSchema), {
+    ...(productLine ? { productLine } : {}),
+  })
+  return res as unknown as readonly OrderBracketRecord[]
+}
+
+export async function updateOrderBracket(
+  orderId: number | string,
+  body: {
+    readonly takeProfitPriceTicks: number | string
+    readonly stopLossPriceTicks: number | string
+    readonly tpSlPriceSource: "MARK" | "LAST" | "INDEX"
+  },
+  productLine?: ProductLine,
+): Promise<OrderBracketRecord | null> {
+  const res = await request(
+    `/api/v1/trading/orders/${encodeURIComponent(String(orderId))}/bracket`,
+    GenericObjectSchema.optional(),
+    {
+      method: "PUT",
+      body,
+      ...(productLine ? { productLine } : {}),
+    },
+  )
+  return (res as unknown as OrderBracketRecord) ?? null
+}
+
+export async function deleteOrderBracket(
+  orderId: number | string,
+  productLine?: ProductLine,
+): Promise<void> {
+  await request(
+    `/api/v1/trading/orders/${encodeURIComponent(String(orderId))}/bracket`,
+    GenericObjectSchema.optional(),
+    {
+      method: "DELETE",
+      ...(productLine ? { productLine } : {}),
+    },
+  )
+}

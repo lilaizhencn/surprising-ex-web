@@ -1,7 +1,14 @@
 import { Pencil, Plus } from "lucide-react"
 import { useEffect, useRef, useState, type WheelEvent } from "react"
 import "./TradingAccountTables.css"
-import { cancelOpenOrders, cancelOrder, closePosition, loadPositionRisk } from "../../api/endpoints"
+import {
+  cancelOpenOrders,
+  cancelOrder,
+  closePosition,
+  loadOrderBrackets,
+  loadPositionRisk,
+  type OrderBracketRecord,
+} from "../../api/endpoints"
 import type { ApiOrder, ApiTriggerOrder } from "../../api/types"
 import { useConfirmDialog } from "../../components/ui/ConfirmDialog"
 import { t } from "../../i18n"
@@ -21,6 +28,7 @@ import {
 import { loadSession } from "../../state/session"
 import type { Market, ProductLine } from "../../types/domain"
 import { marketQuantitySpec } from "./marketQuantity"
+import { OrderBracketModal, type OrderBracketTarget } from "./OrderBracketModal"
 import { PositionTpSlModal, type PositionTpSlTarget } from "./PositionTpSlModal"
 import { SpotAmendOrderButton } from "./SpotAmendOrderButton"
 import type { LeverageSettings } from "./TradingTicketControls"
@@ -296,6 +304,32 @@ function TradingAccountTablesView(props: Props) {
   const [closingAll, setClosingAll] = useState(false)
   const [closingKey, setClosingKey] = useState<string | null>(null)
   const [tpSlTarget, setTpSlTarget] = useState<PositionTpSlTarget | null>(null)
+  const [orderBracketTarget, setOrderBracketTarget] = useState<OrderBracketTarget | null>(null)
+  const [orderBrackets, setOrderBrackets] = useState<Readonly<Record<string, OrderBracketRecord>>>(
+    {},
+  )
+  const [bracketsNonce, setBracketsNonce] = useState(0)
+  const openOrderIdsSignature = props.orders.map((r) => field(r, "orderId")).join(",")
+  useEffect(() => {
+    if (!loggedIn || userId == null || productLine === "SPOT") {
+      setOrderBrackets({})
+      return
+    }
+    let cancelled = false
+    void loadOrderBrackets(productLine)
+      .then((list) => {
+        if (cancelled) return
+        const next: Record<string, OrderBracketRecord> = {}
+        for (const item of list) {
+          next[String(item.orderId)] = item
+        }
+        setOrderBrackets(next)
+      })
+      .catch(() => {})
+    return () => {
+      cancelled = true
+    }
+  }, [loggedIn, userId, productLine, openOrderIdsSignature, bracketsNonce])
   const [history, setHistory] = useState<readonly Row[]>([])
   const [riskSnapshots, setRiskSnapshots] = useState<readonly Row[]>([])
   const positionVersion =
@@ -1053,6 +1087,7 @@ function TradingAccountTablesView(props: Props) {
                   "Filled / Order value",
                   productLine === "SPOT" ? "Quote asset" : "Settlement asset",
                   productLine === "SPOT" ? "Post only" : "Reduce only / Post only",
+                  ...(productLine !== "SPOT" ? ["TP/SL"] : []),
                   "Fee / Time in force",
                   "Status",
                   "Actions",
@@ -1067,17 +1102,26 @@ function TradingAccountTablesView(props: Props) {
               </tr>
             </thead>
             <tbody>
-              {orderTableRows.map((row) => (
-                <TradingOrderRow
-                  key={field(row, "orderId")}
-                  row={row}
-                  market={marketFor(field(row, "instrumentId"))}
-                  scales={assetScales}
-                  productLine={productLine}
-                  commandPending={props.commandPending ?? false}
-                  onNotice={onNotice}
-                />
-              ))}
+              {orderTableRows.map((row) => {
+                const orderIdStr = field(row, "orderId")
+                return (
+                  <TradingOrderRow
+                    key={orderIdStr}
+                    row={row}
+                    market={marketFor(field(row, "instrumentId"))}
+                    scales={assetScales}
+                    productLine={productLine}
+                    bracket={orderBrackets[orderIdStr] ?? null}
+                    onEditBracket={
+                      loggedIn && userId != null && productLine !== "SPOT"
+                        ? (target) => setOrderBracketTarget(target)
+                        : undefined
+                    }
+                    commandPending={props.commandPending ?? false}
+                    onNotice={onNotice}
+                  />
+                )
+              })}
             </tbody>
           </table>
         </div>
@@ -1093,6 +1137,16 @@ function TradingAccountTablesView(props: Props) {
           onNotice={onNotice}
         />
       ) : null}
+      {orderBracketTarget && userId != null ? (
+        <OrderBracketModal
+          target={orderBracketTarget}
+          productLine={productLine}
+          assetScales={assetScales}
+          onClose={() => setOrderBracketTarget(null)}
+          onSaved={() => setBracketsNonce((n) => n + 1)}
+          onNotice={(msg, failed) => onNotice(msg, Boolean(failed))}
+        />
+      ) : null}
     </section>
   )
 }
@@ -1101,6 +1155,8 @@ function TradingOrderRow({
   market,
   scales,
   productLine,
+  bracket,
+  onEditBracket,
   onNotice,
   commandPending,
 }: {
@@ -1108,6 +1164,8 @@ function TradingOrderRow({
   readonly market: Market | undefined
   readonly scales: Props["assetScales"]
   readonly productLine: ProductLine
+  readonly bracket: OrderBracketRecord | null
+  readonly onEditBracket?: ((target: OrderBracketTarget) => void) | undefined
   readonly onNotice: Props["onNotice"]
   readonly commandPending?: boolean
 }) {
@@ -1172,6 +1230,65 @@ function TradingOrderRow({
           </>
         )}
       </td>
+      {productLine !== "SPOT" ? (
+        <td className={bracket ? "position-tpsl-cell" : "position-muted-cell"}>
+          {open && !row["reduceOnly"] && market && onEditBracket ? (
+            <button
+              type="button"
+              className={`position-tpsl-trigger${bracket ? " has-values" : ""}`}
+              title={t("Take profit & stop loss (TP/SL)")}
+              onClick={() => {
+                const tickSize =
+                  market.priceTickUnits && scales[market.quoteAsset]
+                    ? Number(market.priceTickUnits) / Number(scales[market.quoteAsset])
+                    : 0
+                const orderNum =
+                  tickSize > 0 && row["priceTicks"] != null
+                    ? Number(row["priceTicks"]) * tickSize
+                    : null
+                onEditBracket({
+                  orderId: id,
+                  symbol: market.symbol,
+                  side: row["side"] === "BUY" ? "BUY" : "SELL",
+                  orderPriceDisplay:
+                    row["orderType"] === "MARKET"
+                      ? t("Market")
+                      : price(row["priceTicks"], market, scales),
+                  orderPriceNum: orderNum != null && Number.isFinite(orderNum) ? orderNum : null,
+                  quantityDisplay: quantity(row["quantitySteps"], market, scales),
+                  market,
+                  bracket,
+                })
+              }}
+            >
+              {bracket ? (
+                <div className="position-tpsl-list">
+                  {Number(bracket.takeProfitPriceTicks) > 0 ? (
+                    <span className="tpsl-tag is-tp mono">
+                      TP {price(bracket.takeProfitPriceTicks, market, scales)}
+                    </span>
+                  ) : null}
+                  {Number(bracket.stopLossPriceTicks) > 0 ? (
+                    <span className="tpsl-tag is-sl mono">
+                      SL {price(bracket.stopLossPriceTicks, market, scales)}
+                    </span>
+                  ) : null}
+                </div>
+              ) : (
+                <span className="position-tpsl-add">
+                  <Plus size={12} aria-hidden="true" />
+                  <span>TP/SL</span>
+                </span>
+              )}
+              {bracket ? (
+                <Pencil size={12} className="position-tpsl-edit-icon" aria-hidden="true" />
+              ) : null}
+            </button>
+          ) : (
+            "-"
+          )}
+        </td>
+      ) : null}
       <td>
         {units(
           row["cumulativeFeeUnits"],
