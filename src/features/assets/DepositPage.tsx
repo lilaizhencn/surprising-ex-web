@@ -1,4 +1,4 @@
-import { Check, Copy, Download } from "lucide-react"
+import { AlertCircle, Check, Copy, Download, Inbox, QrCode, RefreshCw } from "lucide-react"
 import QRCode from "qrcode"
 import { useEffect, useState } from "react"
 import { loadDepositHistory } from "../../api/endpoints"
@@ -47,7 +47,7 @@ export function DepositPage() {
     error?: string
   } | null>(null)
   const [qr, setQr] = useState({ key: "", url: "" })
-  const [qrError, setQrError] = useState("")
+  const [_qrError, setQrError] = useState("")
   const [notice, setNotice] = useState("")
   const [copiedField, setCopiedField] = useState<"" | "address" | "memo">("")
   const [historyRevision, setHistoryRevision] = useState(0)
@@ -171,11 +171,10 @@ export function DepositPage() {
       setNotice(t("Copy failed. Please copy the address manually."))
     }
   }
+  const catalogLoading = catalog?.token !== token && !catalogError
+  const depositUnavailable = Boolean(catalogError || (!catalogLoading && assets.length === 0))
   return (
-    <div className="container section funding-page">
-      <div className="page-heading">
-        <h1>{t("Deposit Crypto")}</h1>
-      </div>
+    <div className="container section funding-page deposit-page">
       {!session ? (
         <Panel>
           <a className="route-link" href="/auth/login">
@@ -196,213 +195,246 @@ export function DepositPage() {
       ) : kycState.expired ? (
         <KycExpiredBlocker action="deposit" expiresAt={kycState.expiresAt} />
       ) : (
-        <div className="stack">
-          <Panel>
-            <div className="deposit-panel-title">
-              <span className="deposit-step">1</span>
-              <h2>{t("Select asset & network")}</h2>
+        <div className="funding-workspace">
+          {depositUnavailable ? (
+            <div className="funding-friendly-banner" role="status">
+              <AlertCircle size={16} aria-hidden="true" />
+              <span>
+                {catalogError
+                  ? t("Deposit service is temporarily unavailable. Please try again later.")
+                  : t("On-chain deposit channels are not enabled yet.")}
+              </span>
+              {catalogError ? (
+                <button
+                  type="button"
+                  className="funding-banner-retry"
+                  onClick={() => setReload((value) => value + 1)}
+                >
+                  <RefreshCw size={13} aria-hidden="true" />
+                  {t("Retry")}
+                </button>
+              ) : null}
             </div>
-            {catalogError ? (
-              <div role="alert">
-                <p>{catalogError}</p>
-                <Button onClick={() => setReload((value) => value + 1)}>{t("Retry")}</Button>
-              </div>
-            ) : catalog?.token !== token ? (
-              <p role="status">{t("Loading assets…")}</p>
-            ) : !assets.length ? (
-              <p role="status">{t("No deposit assets are currently available.")}</p>
-            ) : (
-              <div className="stack">
-                {!asset && selection.asset ? (
-                  <p role="status">
-                    {t("This asset is not enabled for deposits. Select an available asset.")}
-                  </p>
-                ) : null}
-                <div className="grid-2">
-                  <Field label={t("Asset")}>
-                    <FundingAssetSelect
-                      assets={assets}
-                      value={assetCode}
-                      onChange={(value) => {
-                        const nextAsset = assets.find((row) => row.asset === value)
-                        setSelection({
-                          asset: value,
-                          network: nextAsset ? pickDefaultNetwork(nextAsset.networks) : "",
-                        })
-                      }}
-                    />
-                  </Field>
-                  <Field label={t("Network")}>
-                    <DropdownSelect
-                      aria-label={t("Network")}
-                      value={networkCode}
-                      onChange={(event) =>
-                        setSelection({ asset: assetCode, network: event.target.value })
-                      }
-                    >
-                      <option value="">{t("Select network")}</option>
-                      {asset?.networks.map((row) => (
-                        <option key={row.networkCode} value={row.networkCode}>
-                          {`${row.displayName} (${row.networkCode})${row.tokenStandard && row.tokenStandard !== "NATIVE" ? ` · ${row.tokenStandard}` : ""}${row.isDefault ? (isZh ? " · 推荐" : " · Recommended") : ""}${row.maintenanceMode ? (isZh ? " · 维护中" : " · Maintenance") : ""}`}
-                        </option>
-                      ))}
-                    </DropdownSelect>
-                  </Field>
-                </div>
-              </div>
-            )}
-          </Panel>
-          {asset && network ? (
-            <Panel>
-              <div className="deposit-panel-title">
-                <span className="deposit-step">2</span>
-                <h2>{t("Deposit details")}</h2>
-                {network.isDefault ? (
-                  <span className="funding-tag funding-tag-default">
-                    {isZh ? "推荐网络" : "Recommended"}
-                  </span>
-                ) : null}
-                {network.maintenanceMode ? (
-                  <span className="funding-tag funding-tag-warn">
-                    {isZh ? "暂停维护中" : "Under Maintenance"}
-                  </span>
-                ) : null}
-              </div>
-              {network.maintenanceMode ? (
-                <div role="alert" className="funding-callout funding-callout-warn">
-                  <strong>{isZh ? "网络维护通知：" : "Network Maintenance: "}</strong>
-                  {isZh
-                    ? `${network.displayName} (${network.networkCode}) 当前处于维护挂起状态，充值入口已临时关闭，请切换其他可用网络。`
-                    : `${network.displayName} (${network.networkCode}) is currently under maintenance. Please select another network.`}
-                </div>
-              ) : addressError ? (
-                <div role="alert">
-                  <p>{addressError}</p>
-                  <Button onClick={() => setRetry((value) => value + 1)}>{t("Retry")}</Button>
-                </div>
-              ) : !address ? (
-                <p role="status">{t("Loading deposit address…")}</p>
-              ) : (
-                <div className="deposit-details">
-                  <div className="deposit-qr-card">
-                    {qr.key === key && qr.url ? (
-                      <>
-                        <div className="deposit-qr-frame">
-                          <img
-                            className="deposit-qr"
-                            src={qr.url}
-                            alt={t("Deposit address QR code")}
-                          />
-                        </div>
-                        <a
-                          className="button button-outline"
-                          download={`${assetCode}-${networkCode}-deposit.png`}
-                          href={qr.url}
-                        >
-                          <Download size={16} />
-                          {t("Download QR code")}
-                        </a>
-                      </>
-                    ) : (
-                      <p role="status">{qrError || t("Generating QR code…")}</p>
-                    )}
-                  </div>
-                  <div className="deposit-info">
-                    <span className="deposit-label">{t("Deposit address")}</span>
-                    <div className="deposit-copy">
-                      <code>{address.address}</code>
-                      <Button
-                        tone="ghost"
-                        aria-label={t("Copy deposit address")}
-                        onClick={() => void copy(address.address, "address")}
-                      >
-                        {copiedField === "address" ? <Check size={18} /> : <Copy size={18} />}
-                      </Button>
-                    </div>
-                    {address.memo ? (
-                      <>
-                        <strong>{t("Memo/Tag (required)")}</strong>
-                        <div className="deposit-copy">
-                          <code>{address.memo}</code>
-                          <Button
-                            tone="ghost"
-                            aria-label={t("Copy memo/tag")}
-                            onClick={() => void copy(address.memo, "memo")}
-                          >
-                            {copiedField === "memo" ? <Check size={18} /> : <Copy size={18} />}
-                          </Button>
-                        </div>
-                        <p>
-                          {t("Include this memo/tag with your transfer to receive the deposit.")}
-                        </p>
-                      </>
-                    ) : null}
-                    <p>
-                      {t("Only send")} {assetCode} · {network.displayName} ({networkCode}
-                      {t(")")}
-                    </p>
-                    <div className="deposit-facts">
-                      <div>
-                        <span>{t("Minimum deposit")}</span>
-                        <strong>
-                          {network.minDeposit} {assetCode}
-                        </strong>
-                      </div>
-                      <div>
-                        <span>{t("Required confirmations")}</span>
-                        <strong>
-                          {network.unlockConfirmations &&
-                          network.unlockConfirmations > network.confirmations
-                            ? `${network.confirmations} / ${network.unlockConfirmations}`
-                            : network.confirmations}
-                        </strong>
-                      </div>
-                      {network.estimatedArrivalMinutes && network.estimatedArrivalMinutes > 0 ? (
-                        <div>
-                          <span>{isZh ? "预计到账" : "Est. arrival"}</span>
-                          <strong>
-                            {isZh
-                              ? `约 ${network.estimatedArrivalMinutes} 分钟`
-                              : `~${network.estimatedArrivalMinutes} min`}
-                          </strong>
-                        </div>
-                      ) : null}
-                      {!network.nativeAsset && network.contractAddress ? (
-                        <div>
-                          <span>{isZh ? "合约尾号" : "Contract"}</span>
-                          <strong title={network.contractAddress}>
-                            {network.contractAddress.length > 10
-                              ? `...${network.contractAddress.slice(-6)}`
-                              : network.contractAddress}
-                          </strong>
-                        </div>
-                      ) : null}
-                    </div>
-                    {network.specialTips ? (
-                      <p className="funding-callout funding-callout-info" role="note">
-                        {network.specialTips}
-                      </p>
-                    ) : null}
-                    {notice ? <p role="status">{notice}</p> : null}
-                  </div>
-                </div>
-              )}
-            </Panel>
           ) : null}
-          <Panel>
-            <h2>{t("Deposit history")}</h2>
-            {!assetCode || !networkCode ? (
-              <p>{t("Choose an asset and network to view deposit records.")}</p>
-            ) : history?.key !== key ? (
-              <p role="status">{t("Loading records")}</p>
-            ) : history.error ? (
-              <div role="alert">
-                <p>{history.error}</p>
-                <Button onClick={() => setHistoryRevision((value) => value + 1)}>
-                  {t("Retry deposit records")}
-                </Button>
-              </div>
-            ) : history?.key === key && history.rows.length ? (
+          <div className="funding-two-col">
+            <div className="stack">
+              <Panel>
+                <div className="deposit-panel-title">
+                  <span className="deposit-step">1</span>
+                  <h2>{t("Select asset & network")}</h2>
+                </div>
+                <div className="stack">
+                  {!asset && selection.asset && assets.length > 0 ? (
+                    <p role="status" className="funding-callout funding-callout-info">
+                      {t("This asset is not enabled for deposits. Select an available asset.")}
+                    </p>
+                  ) : null}
+                  <div className="grid-2">
+                    <Field label={t("Asset")}>
+                      <FundingAssetSelect
+                        assets={assets}
+                        value={assetCode}
+                        disabled={depositUnavailable || catalogLoading}
+                        onChange={(value) => {
+                          const nextAsset = assets.find((row) => row.asset === value)
+                          setSelection({
+                            asset: value,
+                            network: nextAsset ? pickDefaultNetwork(nextAsset.networks) : "",
+                          })
+                        }}
+                      />
+                    </Field>
+                    <Field label={t("Network")}>
+                      <DropdownSelect
+                        aria-label={t("Network")}
+                        value={networkCode}
+                        disabled={depositUnavailable || catalogLoading || !asset}
+                        onChange={(event) =>
+                          setSelection({ asset: assetCode, network: event.target.value })
+                        }
+                      >
+                        <option value="">{t("Select network")}</option>
+                        {asset?.networks.map((row) => (
+                          <option key={row.networkCode} value={row.networkCode}>
+                            {`${row.displayName} (${row.networkCode})${row.tokenStandard && row.tokenStandard !== "NATIVE" ? ` · ${row.tokenStandard}` : ""}${row.isDefault ? (isZh ? " · 推荐" : " · Recommended") : ""}${row.maintenanceMode ? (isZh ? " · 维护中" : " · Maintenance") : ""}`}
+                          </option>
+                        ))}
+                      </DropdownSelect>
+                    </Field>
+                  </div>
+                </div>
+              </Panel>
+              <Panel>
+                <div className="deposit-panel-title">
+                  <span className="deposit-step">2</span>
+                  <h2>{t("Deposit details")}</h2>
+                  {network?.isDefault ? (
+                    <span className="funding-tag funding-tag-default">
+                      {isZh ? "推荐网络" : "Recommended"}
+                    </span>
+                  ) : null}
+                  {network?.maintenanceMode ? (
+                    <span className="funding-tag funding-tag-warn">
+                      {isZh ? "暂停维护中" : "Under Maintenance"}
+                    </span>
+                  ) : null}
+                </div>
+                {network?.maintenanceMode ? (
+                  <div role="alert" className="funding-callout funding-callout-warn">
+                    <strong>{isZh ? "网络维护通知：" : "Network Maintenance: "}</strong>
+                    {isZh
+                      ? `${network.displayName} (${network.networkCode}) 当前处于维护挂起状态，充值入口已临时关闭，请切换其他可用网络。`
+                      : `${network.displayName} (${network.networkCode}) is currently under maintenance. Please select another network.`}
+                  </div>
+                ) : addressError ? (
+                  <div className="funding-friendly-banner" role="alert">
+                    <AlertCircle size={16} aria-hidden="true" />
+                    <span>{addressError}</span>
+                    <button
+                      type="button"
+                      className="funding-banner-retry"
+                      onClick={() => setRetry((value) => value + 1)}
+                    >
+                      <RefreshCw size={13} aria-hidden="true" />
+                      {t("Retry")}
+                    </button>
+                  </div>
+                ) : asset && network && address ? (
+                  <div className="deposit-details">
+                    <div className="deposit-qr-card">
+                      {qr.key === key && qr.url ? (
+                        <>
+                          <div className="deposit-qr-frame">
+                            <img
+                              className="deposit-qr"
+                              src={qr.url}
+                              alt={t("Deposit address QR code")}
+                            />
+                          </div>
+                          <a
+                            className="button button-outline"
+                            download={`${assetCode}-${networkCode}-deposit.png`}
+                            href={qr.url}
+                          >
+                            <Download size={15} />
+                            {t("Download QR code")}
+                          </a>
+                        </>
+                      ) : (
+                        <div className="deposit-qr-placeholder" aria-hidden="true">
+                          <QrCode size={40} />
+                        </div>
+                      )}
+                    </div>
+                    <div className="deposit-info">
+                      <span className="deposit-label">{t("Deposit address")}</span>
+                      <div className="deposit-copy">
+                        <code>{address.address}</code>
+                        <Button
+                          tone="ghost"
+                          aria-label={t("Copy deposit address")}
+                          onClick={() => void copy(address.address, "address")}
+                        >
+                          {copiedField === "address" ? <Check size={16} /> : <Copy size={16} />}
+                        </Button>
+                      </div>
+                      {address.memo ? (
+                        <>
+                          <span className="deposit-label">{t("Memo/Tag (required)")}</span>
+                          <div className="deposit-copy">
+                            <code>{address.memo}</code>
+                            <Button
+                              tone="ghost"
+                              aria-label={t("Copy memo/tag")}
+                              onClick={() => void copy(address.memo, "memo")}
+                            >
+                              {copiedField === "memo" ? <Check size={16} /> : <Copy size={16} />}
+                            </Button>
+                          </div>
+                        </>
+                      ) : null}
+                      <div className="deposit-facts">
+                        <div>
+                          <span>{t("Minimum deposit")}</span>
+                          <strong className="mono">
+                            {network.minDeposit} {assetCode}
+                          </strong>
+                        </div>
+                        <div>
+                          <span>{t("Required confirmations")}</span>
+                          <strong className="mono">
+                            {network.unlockConfirmations &&
+                            network.unlockConfirmations > network.confirmations
+                              ? `${network.confirmations} / ${network.unlockConfirmations}`
+                              : network.confirmations}
+                          </strong>
+                        </div>
+                        {network.estimatedArrivalMinutes && network.estimatedArrivalMinutes > 0 ? (
+                          <div>
+                            <span>{isZh ? "预计到账" : "Est. arrival"}</span>
+                            <strong>
+                              {isZh
+                                ? `约 ${network.estimatedArrivalMinutes} 分钟`
+                                : `~${network.estimatedArrivalMinutes} min`}
+                            </strong>
+                          </div>
+                        ) : null}
+                      </div>
+                      {network.specialTips ? (
+                        <p className="funding-callout funding-callout-info" role="note">
+                          {network.specialTips}
+                        </p>
+                      ) : null}
+                      {notice ? <p role="status">{notice}</p> : null}
+                    </div>
+                  </div>
+                ) : (
+                  <div className="deposit-details is-placeholder">
+                    <div className="deposit-qr-card">
+                      <div className="deposit-qr-placeholder" aria-hidden="true">
+                        <QrCode size={40} />
+                      </div>
+                    </div>
+                    <div className="deposit-info">
+                      <span className="deposit-label">{t("Deposit address")}</span>
+                      <div className="deposit-copy is-muted">
+                        <code>
+                          {catalogLoading || (asset && network && !address)
+                            ? t("Loading deposit address…")
+                            : "—"}
+                        </code>
+                      </div>
+                      <div className="deposit-facts">
+                        <div>
+                          <span>{t("Minimum deposit")}</span>
+                          <strong className="mono">—</strong>
+                        </div>
+                        <div>
+                          <span>{t("Required confirmations")}</span>
+                          <strong className="mono">—</strong>
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+                )}
+              </Panel>
+            </div>
+            <Panel className="funding-history-panel">
+              <h2>{t("Deposit history")}</h2>
+              {history?.error ? (
+                <div className="funding-friendly-banner" role="alert">
+                  <AlertCircle size={16} aria-hidden="true" />
+                  <span>{history.error}</span>
+                  <button
+                    type="button"
+                    className="funding-banner-retry"
+                    onClick={() => setHistoryRevision((value) => value + 1)}
+                  >
+                    <RefreshCw size={13} aria-hidden="true" />
+                    {t("Retry")}
+                  </button>
+                </div>
+              ) : null}
               <div className="table-wrap">
                 <table className="data-table">
                   <thead>
@@ -414,21 +446,39 @@ export function DepositPage() {
                     </tr>
                   </thead>
                   <tbody>
-                    {history.rows.map((row, index) => (
-                      <tr key={String(row.id ?? index)}>
-                        <td>{String(row.assetSymbol ?? row.asset ?? assetCode)}</td>
-                        <td>{String(row.amount ?? "")}</td>
-                        <td>{String(row.status ?? "")}</td>
-                        <td>{String(row.createdAt ?? "")}</td>
+                    {assetCode && networkCode && history?.key !== key ? (
+                      [0, 1, 2].map((idx) => (
+                        <tr key={idx}>
+                          <td colSpan={4}>
+                            <span className="ledger-skeleton-bar" style={{ width: "70%" }} />
+                          </td>
+                        </tr>
+                      ))
+                    ) : history?.key === key && history.rows.length > 0 ? (
+                      history.rows.map((row, index) => (
+                        <tr key={String(row.id ?? index)}>
+                          <td>
+                            <strong>{String(row.assetSymbol ?? row.asset ?? assetCode)}</strong>
+                          </td>
+                          <td className="mono">{String(row.amount ?? "")}</td>
+                          <td>{String(row.status ?? "")}</td>
+                          <td className="mono">{String(row.createdAt ?? "")}</td>
+                        </tr>
+                      ))
+                    ) : (
+                      <tr>
+                        <td colSpan={4} className="funding-empty-cell">
+                          <span className="funding-empty-icon-circle" aria-hidden="true">
+                            <Inbox size={20} />
+                          </span>
+                        </td>
                       </tr>
-                    ))}
+                    )}
                   </tbody>
                 </table>
               </div>
-            ) : (
-              <p>{t("No deposit records yet.")}</p>
-            )}
-          </Panel>
+            </Panel>
+          </div>
         </div>
       )}
     </div>

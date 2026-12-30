@@ -9,10 +9,12 @@ export function FundingAssetSelect({
   assets,
   value,
   onChange,
+  disabled = false,
 }: {
   readonly assets: readonly FundingAsset[]
   readonly value: string
   readonly onChange: (value: string) => void
+  readonly disabled?: boolean
 }) {
   const [open, setOpen] = useState(false)
   const [query, setQuery] = useState("")
@@ -49,12 +51,14 @@ export function FundingAssetSelect({
         type="button"
         ref={trigger}
         className="dropdown-select"
+        disabled={disabled}
         role="combobox"
         aria-label={t("Asset")}
         aria-controls={open ? id : undefined}
         aria-expanded={open}
         aria-haspopup="listbox"
         onClick={() => {
+          if (disabled) return
           setQuery("")
           setActive(0)
           setOpen(!open)

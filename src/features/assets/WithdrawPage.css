@@ -94,6 +94,197 @@
     grid-template-columns: 1fr;
   }
 }
+.funding-workspace {
+  display: grid;
+  gap: var(--space-4);
+}
+.funding-two-col {
+  display: grid;
+  grid-template-columns: minmax(0, 1.15fr) minmax(0, 0.85fr);
+  gap: var(--space-5);
+  align-items: start;
+}
+.funding-friendly-banner {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 12px 14px;
+  margin-bottom: var(--space-3);
+  border-radius: var(--radius-sm);
+  background: rgba(245, 158, 11, 0.1);
+  border: var(--hairline-width) solid rgba(245, 158, 11, 0.28);
+  color: #fbbf24;
+  font-size: var(--text-xs);
+  line-height: 1.5;
+}
+.funding-friendly-banner > span {
+  flex: 1;
+}
+.funding-banner-retry {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  height: 28px;
+  padding: 0 10px;
+  border-radius: var(--radius-xs);
+  border: var(--hairline-width) solid var(--border-subtle);
+  background: var(--bg-elevated-2);
+  color: var(--text-primary);
+  font-size: 12px;
+  font-weight: 500;
+  cursor: pointer;
+  white-space: nowrap;
+}
+.funding-banner-retry:hover:not(:disabled) {
+  border-color: var(--border-strong);
+  background: var(--bg-elevated-3);
+}
+.deposit-qr-placeholder {
+  display: grid;
+  place-items: center;
+  width: 172px;
+  height: 172px;
+  border-radius: var(--radius-sm);
+  background: var(--bg-elevated-1);
+  border: var(--hairline-width) dashed var(--border-strong);
+  color: var(--text-tertiary);
+}
+.deposit-details.is-placeholder {
+  opacity: 0.78;
+}
+.deposit-copy.is-muted code {
+  color: var(--text-tertiary);
+}
+.funding-history-panel h2 {
+  margin: 0 0 var(--space-4);
+  font-size: var(--font-h3);
+  font-weight: 600;
+}
+.funding-empty-cell {
+  padding: 40px 0 !important;
+  text-align: center !important;
+}
+.funding-empty-icon-circle {
+  display: inline-grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border-radius: var(--radius-pill);
+  background: var(--bg-elevated-2);
+  border: var(--hairline-width) solid var(--border-subtle);
+  color: var(--text-tertiary);
+}
+.funding-code-inline {
+  display: flex;
+  align-items: stretch;
+  gap: 8px;
+}
+.funding-code-inline input {
+  flex: 1;
+  min-width: 0;
+}
+.funding-code-send-btn {
+  flex-shrink: 0;
+  white-space: nowrap;
+}
+.transfer-route-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+  gap: 10px;
+  align-items: end;
+  margin-bottom: var(--space-3);
+}
+.transfer-swap-btn {
+  display: inline-grid;
+  place-items: center;
+  width: 38px;
+  height: 38px;
+  margin-bottom: 2px;
+  border-radius: var(--radius-pill);
+  border: var(--hairline-width) solid var(--border-subtle);
+  background: var(--bg-elevated-2);
+  color: var(--text-primary);
+  cursor: pointer;
+  transition:
+    border-color 140ms var(--ease-standard),
+    background-color 140ms var(--ease-standard),
+    transform 160ms var(--ease-standard);
+}
+.transfer-swap-btn:hover {
+  border-color: var(--border-strong);
+  background: var(--bg-elevated-3);
+  transform: rotate(180deg);
+}
+.transfer-available-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+  margin: var(--space-2) 0 var(--space-3);
+  font-size: var(--text-xs);
+  color: var(--text-secondary);
+}
+.transfer-pct-row {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 6px;
+  margin-top: 8px;
+}
+.transfer-pct-chip {
+  height: 30px;
+  border-radius: var(--radius-xs);
+  border: var(--hairline-width) solid var(--border-subtle);
+  background: var(--bg-elevated-2);
+  color: var(--text-secondary);
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+  transition:
+    border-color 140ms var(--ease-standard),
+    color 140ms var(--ease-standard),
+    background-color 140ms var(--ease-standard);
+}
+.transfer-pct-chip:hover:not(:disabled) {
+  border-color: var(--border-strong);
+  background: var(--bg-elevated-3);
+  color: var(--text-primary);
+}
+.transfer-pct-chip:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+.transfer-submit-row {
+  margin-top: var(--space-4);
+}
+.button.funding-primary-btn {
+  width: 100%;
+  height: 42px;
+  background: var(--gradient-brand);
+  border-color: transparent;
+  color: #ffffff;
+  font-weight: 600;
+}
+.funding-submit-msg {
+  margin-top: var(--space-3);
+  padding: 10px 12px;
+  border-radius: var(--radius-xs);
+  font-size: var(--text-xs);
+}
+.funding-submit-msg.is-success {
+  background: rgba(16, 185, 129, 0.12);
+  border: var(--hairline-width) solid rgba(16, 185, 129, 0.3);
+  color: #34d399;
+}
+.funding-submit-msg.is-error {
+  background: rgba(244, 63, 94, 0.12);
+  border: var(--hairline-width) solid rgba(244, 63, 94, 0.3);
+  color: #fb7185;
+}
+@media (max-width: 1024px) {
+  .funding-two-col {
+    grid-template-columns: 1fr;
+  }
+}
 .withdraw-back {
   display: inline-flex;
   align-items: center;
