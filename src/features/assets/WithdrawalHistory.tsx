@@ -167,9 +167,11 @@ export function WithdrawalHistory({
             ) : !historyRows || historyRows.length === 0 ? (
               <tr>
                 <td colSpan={7} className="funding-empty-cell">
-                  <span className="funding-empty-icon-circle" aria-hidden="true">
-                    <Inbox size={20} />
-                  </span>
+                  <div className="funding-empty-box">
+                    <span className="funding-empty-icon-circle" aria-hidden="true">
+                      <Inbox size={20} />
+                    </span>
+                  </div>
                 </td>
               </tr>
             ) : (

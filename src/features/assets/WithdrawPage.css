@@ -205,9 +205,19 @@
   font-size: var(--font-h3);
   font-weight: 600;
 }
+.data-table td.funding-empty-cell,
 .funding-empty-cell {
-  padding: 40px 0 !important;
+  padding: 0 !important;
   text-align: center !important;
+}
+.funding-empty-box {
+  position: sticky;
+  left: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  min-height: 124px;
 }
 .funding-empty-icon-circle {
   display: inline-grid;
@@ -218,6 +228,73 @@
   background: var(--bg-elevated-2);
   border: var(--hairline-width) solid var(--border-subtle);
   color: var(--text-tertiary);
+}
+.deposit-confirm-modal {
+  display: grid;
+  gap: 14px;
+}
+.deposit-confirm-summary {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px 14px;
+  padding: 12px 14px;
+  border-radius: var(--radius-sm);
+  border: var(--hairline-width) solid var(--border-subtle);
+  background: var(--bg-elevated-1);
+}
+.deposit-confirm-summary > div {
+  display: grid;
+  gap: 4px;
+}
+.deposit-confirm-summary span {
+  font-size: 12px;
+  color: var(--text-tertiary);
+}
+.deposit-confirm-summary strong {
+  font-size: 13px;
+  color: var(--text-primary);
+}
+.deposit-confirm-memo-warn {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  padding: 10px 12px;
+  border-radius: var(--radius-xs);
+  border: var(--hairline-width) solid rgba(245, 158, 11, 0.42);
+  background: rgba(245, 158, 11, 0.12);
+  color: #fbbf24;
+  font-size: 12px;
+  line-height: 1.5;
+}
+.deposit-confirm-memo-warn svg {
+  flex-shrink: 0;
+  margin-top: 2px;
+}
+.deposit-confirm-checklist {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 8px;
+}
+.deposit-confirm-checklist li {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  font-size: 12px;
+  line-height: 1.55;
+  color: var(--text-secondary);
+}
+.deposit-confirm-checklist svg {
+  flex-shrink: 0;
+  margin-top: 3px;
+  color: #fbbf24;
+}
+.deposit-confirm-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+  margin-top: 4px;
 }
 .funding-code-inline {
   display: flex;

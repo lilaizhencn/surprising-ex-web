@@ -1,12 +1,12 @@
 import {
-  AlertCircle,
+  AlertTriangle,
   Check,
   Copy,
   Download,
   ExternalLink,
   Inbox,
   QrCode,
-  RefreshCw,
+  ShieldAlert,
 } from "lucide-react"
 import QRCode from "qrcode"
 import { useEffect, useState } from "react"
@@ -18,7 +18,9 @@ import {
   loadFundingAssets,
 } from "../../api/funding"
 import { DropdownSelect } from "../../components/ui/DropdownSelect"
+import { FloatingToast, type FloatingToastData } from "../../components/ui/FloatingToast"
 import { AssetIcon, Button, Field, Panel, StateView } from "../../components/ui/Primitives"
+import { StandardDialog } from "../../components/ui/StandardDialog"
 import { t, useLocale } from "../../i18n"
 import { resolveExplorerTxUrl } from "../../lib/blockExplorer"
 import { operatingAccountCapabilities, useSession } from "../../state/session"
@@ -48,16 +50,22 @@ export function DepositPage() {
     null,
   )
   const [selection, setSelection] = useState({ asset: requestedAsset, network: "" })
+  const [pendingNetwork, setPendingNetwork] = useState<FundingAsset["networks"][number] | null>(
+    null,
+  )
   const [catalogError, setCatalogError] = useState("")
-  const [reload, setReload] = useState(0)
+  const [toast, setToast] = useState<FloatingToastData | null>(null)
+  const showToast = (message: string, tone: FloatingToastData["tone"] = "error") => {
+    setToast({ id: Date.now(), message, tone })
+  }
   const [copiedTxId, setCopiedTxId] = useState("")
   const copyTxId = (id: string, value: string) => {
     void navigator.clipboard.writeText(value).then(() => {
       setCopiedTxId(id)
+      showToast(t("Copied"), "success")
       window.setTimeout(() => setCopiedTxId((curr) => (curr === id ? "" : curr)), 1800)
     })
   }
-  const [retry, setRetry] = useState(0)
   const [result, setResult] = useState<{
     key: string
     address?: FundingAddress
@@ -65,9 +73,7 @@ export function DepositPage() {
   } | null>(null)
   const [qr, setQr] = useState({ key: "", url: "" })
   const [_qrError, setQrError] = useState("")
-  const [notice, setNotice] = useState("")
   const [copiedField, setCopiedField] = useState<"" | "address" | "memo">("")
-  const [historyRevision, setHistoryRevision] = useState(0)
   const [history, setHistory] = useState<{
     key: string
     rows: readonly (Readonly<Record<string, unknown>> & {
@@ -88,7 +94,6 @@ export function DepositPage() {
   const token = session?.sessionKey ?? ""
   const key = `${token}:${assetCode}:${networkCode}`
   const address = result?.key === key ? result.address : undefined
-  const addressError = result?.key === key ? result.error : ""
 
   useEffect(() => {
     if (!token) return
@@ -98,6 +103,9 @@ export function DepositPage() {
       (rows) => {
         if (abort.signal.aborted) return
         setCatalog({ token, rows })
+        if (rows.length === 0) {
+          showToast(t("On-chain deposit channels are not enabled yet."), "info")
+        }
         setSelection((current) => {
           const code = current.asset || requestedAsset
           const selected = code ? rows.find((row) => row.asset === code) : rows[0]
@@ -113,14 +121,20 @@ export function DepositPage() {
         })
       },
       (reason) => {
-        if (!abort.signal.aborted) setCatalogError(readError(reason))
+        if (!abort.signal.aborted) {
+          const msg = readError(reason)
+          setCatalogError(msg)
+          showToast(
+            t("Deposit service is temporarily unavailable. Please try again later."),
+            "error",
+          )
+        }
       },
     )
     return () => abort.abort()
-  }, [token, reload, requestedAsset])
+  }, [token, requestedAsset])
 
   useEffect(() => {
-    setNotice("")
     setResult(null)
     setQr({ key: "", url: "" })
     setQrError("")
@@ -130,15 +144,21 @@ export function DepositPage() {
       (value) => {
         if (abort.signal.aborted) return
         if (value.asset !== assetCode || value.network !== networkCode) {
-          setResult({ key, error: t("The address does not match the selected asset and network.") })
+          const msg = t("The address does not match the selected asset and network.")
+          setResult({ key, error: msg })
+          showToast(msg, "error")
         } else setResult({ key, address: value })
       },
       (reason) => {
-        if (!abort.signal.aborted) setResult({ key, error: readError(reason) })
+        if (!abort.signal.aborted) {
+          const msg = readError(reason)
+          setResult({ key, error: msg })
+          showToast(msg, "error")
+        }
       },
     )
     return () => abort.abort()
-  }, [key, token, assetCode, networkCode, retry])
+  }, [key, token, assetCode, networkCode])
 
   useEffect(() => {
     if (!address) return
@@ -170,22 +190,26 @@ export function DepositPage() {
         if (!controller.signal.aborted) setHistory({ key, rows, error: "" })
       },
       (reason) => {
-        if (!controller.signal.aborted) setHistory({ key, rows: [], error: readError(reason) })
+        if (!controller.signal.aborted) {
+          const msg = readError(reason)
+          setHistory({ key, rows: [], error: msg })
+          showToast(msg, "error")
+        }
       },
     )
     return () => {
       controller.abort()
     }
-  }, [key, token, assetCode, networkCode, historyRevision])
+  }, [key, token, assetCode, networkCode])
 
   const copy = async (value: string, field: "address" | "memo" = "address") => {
     try {
       await navigator.clipboard.writeText(value)
       setCopiedField(field)
-      setNotice(t("Copied"))
+      showToast(t("Copied"), "success")
       window.setTimeout(() => setCopiedField((prev) => (prev === field ? "" : prev)), 2000)
     } catch {
-      setNotice(t("Copy failed. Please copy the address manually."))
+      showToast(t("Copy failed. Please copy the address manually."), "error")
     }
   }
   const catalogLoading = catalog?.token !== token && !catalogError
@@ -213,26 +237,7 @@ export function DepositPage() {
         <KycExpiredBlocker action="deposit" expiresAt={kycState.expiresAt} />
       ) : (
         <div className="funding-workspace">
-          {depositUnavailable ? (
-            <div className="funding-friendly-banner" role="status">
-              <AlertCircle size={16} aria-hidden="true" />
-              <span>
-                {catalogError
-                  ? t("Deposit service is temporarily unavailable. Please try again later.")
-                  : t("On-chain deposit channels are not enabled yet.")}
-              </span>
-              {catalogError ? (
-                <button
-                  type="button"
-                  className="funding-banner-retry"
-                  onClick={() => setReload((value) => value + 1)}
-                >
-                  <RefreshCw size={13} aria-hidden="true" />
-                  {t("Retry")}
-                </button>
-              ) : null}
-            </div>
-          ) : null}
+          <FloatingToast toast={toast} onDismiss={() => setToast(null)} />
           <div className="funding-two-col">
             <div className="stack">
               <Panel>
@@ -266,9 +271,22 @@ export function DepositPage() {
                         aria-label={t("Network")}
                         value={networkCode}
                         disabled={depositUnavailable || catalogLoading || !asset}
-                        onChange={(event) =>
-                          setSelection({ asset: assetCode, network: event.target.value })
-                        }
+                        onChange={(event) => {
+                          const nextCode = event.target.value
+                          if (!nextCode) {
+                            setSelection({ asset: assetCode, network: "" })
+                            return
+                          }
+                          if (nextCode === networkCode) return
+                          const nextNet = asset?.networks.find(
+                            (row) => row.networkCode === nextCode,
+                          )
+                          if (nextNet) {
+                            setPendingNetwork(nextNet)
+                          } else {
+                            setSelection({ asset: assetCode, network: nextCode })
+                          }
+                        }}
                       >
                         <option value="">{t("Select network")}</option>
                         {asset?.networks.map((row) => (
@@ -302,19 +320,6 @@ export function DepositPage() {
                     {isZh
                       ? `${network.displayName} (${network.networkCode}) 当前处于维护挂起状态，充值入口已临时关闭，请切换其他可用网络。`
                       : `${network.displayName} (${network.networkCode}) is currently under maintenance. Please select another network.`}
-                  </div>
-                ) : addressError ? (
-                  <div className="funding-friendly-banner" role="alert">
-                    <AlertCircle size={16} aria-hidden="true" />
-                    <span>{addressError}</span>
-                    <button
-                      type="button"
-                      className="funding-banner-retry"
-                      onClick={() => setRetry((value) => value + 1)}
-                    >
-                      <RefreshCw size={13} aria-hidden="true" />
-                      {t("Retry")}
-                    </button>
                   </div>
                 ) : asset && network && address ? (
                   <div className="deposit-details">
@@ -402,7 +407,6 @@ export function DepositPage() {
                           {network.specialTips}
                         </p>
                       ) : null}
-                      {notice ? <p role="status">{notice}</p> : null}
                     </div>
                   </div>
                 ) : (
@@ -438,20 +442,6 @@ export function DepositPage() {
             </div>
             <Panel className="funding-history-panel">
               <h2>{t("Deposit history")}</h2>
-              {history?.error ? (
-                <div className="funding-friendly-banner" role="alert">
-                  <AlertCircle size={16} aria-hidden="true" />
-                  <span>{history.error}</span>
-                  <button
-                    type="button"
-                    className="funding-banner-retry"
-                    onClick={() => setHistoryRevision((value) => value + 1)}
-                  >
-                    <RefreshCw size={13} aria-hidden="true" />
-                    {t("Retry")}
-                  </button>
-                </div>
-              ) : null}
               <div className="table-wrap">
                 <table className="data-table">
                   <thead>
@@ -549,9 +539,11 @@ export function DepositPage() {
                     ) : (
                       <tr>
                         <td colSpan={6} className="funding-empty-cell">
-                          <span className="funding-empty-icon-circle" aria-hidden="true">
-                            <Inbox size={20} />
-                          </span>
+                          <div className="funding-empty-box">
+                            <span className="funding-empty-icon-circle" aria-hidden="true">
+                              <Inbox size={20} />
+                            </span>
+                          </div>
                         </td>
                       </tr>
                     )}
@@ -560,6 +552,79 @@ export function DepositPage() {
               </div>
             </Panel>
           </div>
+          {pendingNetwork ? (
+            <StandardDialog
+              title={isZh ? "确认充值主网" : "Confirm deposit network"}
+              onClose={() => setPendingNetwork(null)}
+            >
+              <div className="deposit-confirm-modal">
+                <div className="deposit-confirm-summary">
+                  <div>
+                    <span>{t("Asset")}</span>
+                    <strong>{assetCode}</strong>
+                  </div>
+                  <div>
+                    <span>{t("Network")}</span>
+                    <strong>
+                      {pendingNetwork.displayName} ({pendingNetwork.networkCode})
+                    </strong>
+                  </div>
+                  <div>
+                    <span>{t("Minimum deposit")}</span>
+                    <strong className="mono">
+                      {pendingNetwork.minDeposit} {assetCode}
+                    </strong>
+                  </div>
+                  <div>
+                    <span>{t("Required confirmations")}</span>
+                    <strong className="mono">{pendingNetwork.confirmations}</strong>
+                  </div>
+                </div>
+                {pendingNetwork.memoRequired ? (
+                  <div className="deposit-confirm-memo-warn" role="alert">
+                    <ShieldAlert size={16} aria-hidden="true" />
+                    <span>
+                      {isZh
+                        ? "该网络充值必须同时填写【充值地址】与【Memo / Tag】，缺少或填写错误将导致资金无法入账。"
+                        : "Both the deposit address AND Memo/Tag are required for this network. Missing or incorrect values will result in lost funds."}
+                    </span>
+                  </div>
+                ) : null}
+                <ul className="deposit-confirm-checklist">
+                  <li>
+                    <AlertTriangle size={14} aria-hidden="true" />
+                    <span>
+                      {isZh
+                        ? `请确保转出平台选择的主网与 ${pendingNetwork.displayName} (${pendingNetwork.networkCode}) 完全一致，错误主网将导致资产永久丢失。`
+                        : `Ensure the sending platform uses the exact ${pendingNetwork.displayName} (${pendingNetwork.networkCode}) network, or funds will be permanently lost.`}
+                    </span>
+                  </li>
+                  <li>
+                    <AlertTriangle size={14} aria-hidden="true" />
+                    <span>
+                      {isZh
+                        ? "切换主网后充值地址可能发生变化，请务必核对最新展示的地址后再发起转账。"
+                        : "The deposit address may change after switching networks. Always verify the newly displayed address before sending."}
+                    </span>
+                  </li>
+                </ul>
+                <div className="deposit-confirm-actions">
+                  <Button tone="outline" onClick={() => setPendingNetwork(null)}>
+                    {t("Cancel")}
+                  </Button>
+                  <Button
+                    onClick={() => {
+                      const chosen = pendingNetwork.networkCode
+                      setPendingNetwork(null)
+                      setSelection({ asset: assetCode, network: chosen })
+                    }}
+                  >
+                    {isZh ? "确认主网并继续" : "Confirm network"}
+                  </Button>
+                </div>
+              </div>
+            </StandardDialog>
+          ) : null}
         </div>
       )}
     </div>
