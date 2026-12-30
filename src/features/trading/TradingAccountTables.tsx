@@ -1,3 +1,4 @@
+import { Pencil, Plus } from "lucide-react"
 import { useEffect, useRef, useState, type WheelEvent } from "react"
 import "./TradingAccountTables.css"
 import { cancelOpenOrders, cancelOrder, closePosition, loadPositionRisk } from "../../api/endpoints"
@@ -20,6 +21,7 @@ import {
 import { loadSession } from "../../state/session"
 import type { Market, ProductLine } from "../../types/domain"
 import { marketQuantitySpec } from "./marketQuantity"
+import { PositionTpSlModal, type PositionTpSlTarget } from "./PositionTpSlModal"
 import { SpotAmendOrderButton } from "./SpotAmendOrderButton"
 import type { LeverageSettings } from "./TradingTicketControls"
 
@@ -293,6 +295,7 @@ function TradingAccountTablesView(props: Props) {
   const [cancelingAll, setCancelingAll] = useState(false)
   const [closingAll, setClosingAll] = useState(false)
   const [closingKey, setClosingKey] = useState<string | null>(null)
+  const [tpSlTarget, setTpSlTarget] = useState<PositionTpSlTarget | null>(null)
   const [history, setHistory] = useState<readonly Row[]>([])
   const [riskSnapshots, setRiskSnapshots] = useState<readonly Row[]>([])
   const positionVersion =
@@ -768,7 +771,85 @@ function TradingAccountTablesView(props: Props) {
                       <td
                         className={triggers.length ? "position-tpsl-cell" : "position-muted-cell"}
                       >
-                        {triggers.length ? (
+                        {loggedIn && userId != null && m && productLine !== "OPTION" ? (
+                          <button
+                            type="button"
+                            className={`position-tpsl-trigger${triggers.length ? " has-values" : ""}`}
+                            title={t("Take profit & stop loss (TP/SL)")}
+                            onClick={() => {
+                              const tickSize =
+                                m.priceTickUnits && assetScales[m.quoteAsset]
+                                  ? Number(m.priceTickUnits) / Number(assetScales[m.quoteAsset])
+                                  : 0
+                              const entryNum =
+                                tickSize > 0 && position["entryPriceTicks"] != null
+                                  ? Number(position["entryPriceTicks"]) * tickSize
+                                  : null
+                              const markNum =
+                                mark?.["markPrice"] != null
+                                  ? Number(mark["markPrice"])
+                                  : tickSize > 0 && markTicks != null
+                                    ? Number(markTicks) * tickSize
+                                    : null
+                              setTpSlTarget({
+                                instrumentId,
+                                symbol: m.symbol,
+                                isLong,
+                                marginMode: mode === "ISOLATED" ? "ISOLATED" : "CROSS",
+                                positionSide: side || "NET",
+                                leverageText,
+                                quantitySteps: String(position["signedQuantitySteps"] ?? "0"),
+                                quantityDisplay: qtyDisplay,
+                                entryPrice:
+                                  entryNum != null && Number.isFinite(entryNum) ? entryNum : null,
+                                entryDisplay,
+                                markPrice:
+                                  markNum != null && Number.isFinite(markNum) ? markNum : null,
+                                markDisplay,
+                                market: m,
+                                triggers,
+                              })
+                            }}
+                          >
+                            {triggers.length ? (
+                              <div className="position-tpsl-list">
+                                {[...triggers]
+                                  .sort((a, b) =>
+                                    a.triggerType === b.triggerType
+                                      ? 0
+                                      : a.triggerType === "TAKE_PROFIT"
+                                        ? -1
+                                        : 1,
+                                  )
+                                  .map((row) => (
+                                    <span
+                                      key={`${row.triggerType}:${row.triggerOrderId}`}
+                                      className={
+                                        row.triggerType === "TAKE_PROFIT"
+                                          ? "tpsl-tag is-tp mono"
+                                          : "tpsl-tag is-sl mono"
+                                      }
+                                    >
+                                      {row.triggerType === "TAKE_PROFIT" ? "TP" : "SL"}{" "}
+                                      {price(row.triggerPriceTicks, m, assetScales)}
+                                    </span>
+                                  ))}
+                              </div>
+                            ) : (
+                              <span className="position-tpsl-add">
+                                <Plus size={12} aria-hidden="true" />
+                                <span>TP/SL</span>
+                              </span>
+                            )}
+                            {triggers.length ? (
+                              <Pencil
+                                size={12}
+                                className="position-tpsl-edit-icon"
+                                aria-hidden="true"
+                              />
+                            ) : null}
+                          </button>
+                        ) : triggers.length ? (
                           <div className="position-tpsl-list">
                             {triggers.map((row) => (
                               <span
@@ -974,6 +1055,16 @@ function TradingAccountTablesView(props: Props) {
         </div>
       )}
       {dialog}
+      {tpSlTarget && userId != null ? (
+        <PositionTpSlModal
+          target={tpSlTarget}
+          productLine={productLine}
+          userId={userId}
+          assetScales={assetScales}
+          onClose={() => setTpSlTarget(null)}
+          onNotice={onNotice}
+        />
+      ) : null}
     </section>
   )
 }

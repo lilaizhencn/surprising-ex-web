@@ -1,0 +1,187 @@
+.pos-tpsl-modal {
+  display: grid;
+  gap: 14px;
+}
+.pos-tpsl-summary {
+  display: grid;
+  gap: 10px;
+  padding: 12px 14px;
+  border-radius: var(--radius-sm);
+  border: var(--hairline-width) solid var(--border-subtle);
+  background: var(--bg-elevated-1);
+}
+.pos-tpsl-summary-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.pos-tpsl-symbol {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+.pos-tpsl-symbol strong {
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--text-primary);
+}
+.pos-tpsl-qty {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--text-secondary);
+}
+.pos-tpsl-summary-prices {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+  padding-top: 8px;
+  border-top: var(--hairline-width) solid var(--border-subtle);
+}
+.pos-tpsl-summary-prices > div {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 12px;
+}
+.pos-tpsl-summary-prices span {
+  color: var(--text-tertiary);
+}
+.pos-tpsl-summary-prices strong {
+  color: var(--text-primary);
+  font-weight: 600;
+}
+.pos-tpsl-source-row {
+  display: grid;
+  gap: 6px;
+}
+.pos-tpsl-field-label {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--text-secondary);
+}
+.pos-tpsl-source-tabs {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 4px;
+  padding: 3px;
+  border-radius: var(--radius-xs);
+  border: var(--hairline-width) solid var(--border-subtle);
+  background: var(--bg-elevated-1);
+}
+.pos-tpsl-source-tabs button {
+  height: 30px;
+  border: 0;
+  border-radius: 5px;
+  background: transparent;
+  color: var(--text-secondary);
+  font-size: 12px;
+  font-weight: 500;
+  cursor: pointer;
+  transition:
+    background-color 140ms var(--ease-standard),
+    color 140ms var(--ease-standard);
+}
+.pos-tpsl-source-tabs button:hover:not(:disabled) {
+  color: var(--text-primary);
+}
+.pos-tpsl-source-tabs button.active {
+  background: var(--bg-elevated-3);
+  color: var(--text-primary);
+  font-weight: 600;
+}
+.pos-tpsl-leg {
+  display: grid;
+  gap: 6px;
+}
+.pos-tpsl-leg-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+.pos-tpsl-leg-head label {
+  font-size: 12px;
+  font-weight: 600;
+}
+.pos-tpsl-leg-head label.is-tp,
+.pos-tpsl-est .is-tp {
+  color: var(--up-base, #00e08f);
+}
+.pos-tpsl-leg-head label.is-sl,
+.pos-tpsl-est .is-sl {
+  color: var(--down-base, #ff5555);
+}
+.pos-tpsl-clear-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 2px 7px;
+  border-radius: var(--radius-pill);
+  border: var(--hairline-width) solid var(--border-subtle);
+  background: transparent;
+  color: var(--text-tertiary);
+  font-size: 11px;
+  cursor: pointer;
+  transition:
+    border-color 140ms var(--ease-standard),
+    color 140ms var(--ease-standard);
+}
+.pos-tpsl-clear-btn:hover:not(:disabled) {
+  border-color: rgba(244, 63, 94, 0.45);
+  color: #fb7185;
+}
+.pos-tpsl-input {
+  height: 38px;
+  min-height: 38px;
+  background: var(--bg-elevated-1);
+  border: var(--hairline-width) solid var(--border-default);
+  border-radius: var(--radius-xs);
+  padding: 0 12px;
+}
+.pos-tpsl-input:focus-within {
+  border-color: var(--color-primary);
+}
+.pos-tpsl-presets {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 6px;
+}
+.pos-tpsl-presets button {
+  height: 26px;
+  border-radius: var(--radius-xs);
+  border: var(--hairline-width) solid var(--border-subtle);
+  background: var(--bg-elevated-1);
+  color: var(--text-secondary);
+  font-size: 11px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  cursor: pointer;
+  transition:
+    border-color 140ms var(--ease-standard),
+    color 140ms var(--ease-standard),
+    background-color 140ms var(--ease-standard);
+}
+.pos-tpsl-presets button:hover:not(:disabled) {
+  border-color: var(--border-strong);
+  background: var(--bg-elevated-2);
+  color: var(--text-primary);
+}
+.pos-tpsl-est {
+  min-height: 16px;
+  font-size: 11px;
+  line-height: 16px;
+}
+.pos-tpsl-error-slot {
+  min-height: 18px;
+  font-size: 12px;
+  line-height: 18px;
+  color: #fb7185;
+}
+.pos-tpsl-footer {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
