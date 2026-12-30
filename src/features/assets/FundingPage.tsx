@@ -43,10 +43,20 @@ function FundingForm() {
   const [emailCode, setEmailCode] = useState("")
   const [totpCode, setTotpCode] = useState("")
   const [source, setSource] = useState(() => {
-    const value = new URLSearchParams(window.location.search).get("from") ?? "FUNDING"
-    return transferAccounts.includes(value) ? value : "FUNDING"
+    const params = new URLSearchParams(window.location.search)
+    const fromParam = params.get("from")
+    const toParam = params.get("to")
+    if (fromParam && transferAccounts.includes(fromParam)) return fromParam
+    if (toParam && transferAccounts.includes(toParam))
+      return toParam === "FUNDING" ? "SPOT" : "FUNDING"
+    return "FUNDING"
   })
-  const [target, setTarget] = useState(source === "FUNDING" ? "SPOT" : "FUNDING")
+  const [target, setTarget] = useState(() => {
+    const params = new URLSearchParams(window.location.search)
+    const toParam = params.get("to")
+    if (toParam && transferAccounts.includes(toParam) && toParam !== source) return toParam
+    return source === "FUNDING" ? "SPOT" : "FUNDING"
+  })
   const [balanceRead, setBalanceRead] = useState<{
     scope: string
     rows: readonly RecordRow[]

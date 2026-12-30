@@ -1,4 +1,13 @@
-import { ArrowRight, EyeOff, Inbox, Plus, Send, Shuffle } from "lucide-react"
+import {
+  ArrowDownToLine,
+  ArrowRight,
+  ArrowUpFromLine,
+  EyeOff,
+  Inbox,
+  Plus,
+  Send,
+  Shuffle,
+} from "lucide-react"
 import { useCallback, useEffect, useRef, useState } from "react"
 import { loadAssetScales } from "../../api/endpoints"
 import { productLineLabels } from "../../components/layout/navigation"
@@ -23,6 +32,18 @@ import {
 import "./AssetsPage.css"
 
 const privacyKey = "surprising-ex.assets-hidden"
+const STABLE_ASSETS = new Set(["USDT", "USDC", "USD", "BUSD", "DAI", "FDUSD"])
+
+function truncateDisplayDecimal(raw: string, asset: string): string {
+  if (!raw || raw === "—" || raw === "••••••") return raw
+  const dot = raw.indexOf(".")
+  if (dot < 0) return raw
+  const maxDecimals = STABLE_ASSETS.has(asset.toUpperCase()) ? 4 : 8
+  const intPart = raw.slice(0, dot)
+  const fracPart = raw.slice(dot + 1, dot + 1 + maxDecimals).replace(/0+$/, "")
+  if (!fracPart) return intPart === "-0" ? "0" : intPart
+  return `${intPart}.${fracPart}`
+}
 
 export function AssetsPage({ account }: { readonly account: string | null }) {
   const [metadataError, setMetadataError] = useState<string | null>(null)
@@ -40,12 +61,16 @@ export function AssetsPage({ account }: { readonly account: string | null }) {
     total: number | null
     allocation: ReturnType<typeof allocationSegments>
     positiveCount: number
+    balances: readonly Balance[]
+    estimatedByAsset: Map<string, number>
     loaded: boolean
   }>({
     scope: scopeId,
     total: null,
     allocation: [],
     positiveCount: 0,
+    balances: [],
+    estimatedByAsset: new Map(),
     loaded: false,
   })
   if (lastStableRef.current.scope !== scopeId) {
@@ -54,6 +79,8 @@ export function AssetsPage({ account }: { readonly account: string | null }) {
       total: null,
       allocation: [],
       positiveCount: 0,
+      balances: [],
+      estimatedByAsset: new Map(),
       loaded: false,
     }
   }
@@ -84,7 +111,27 @@ export function AssetsPage({ account }: { readonly account: string | null }) {
       (line) => productAccounts[line] === row.accountType && readyProducts.includes(line),
     ),
   )
-  const balances = aggregateAssets(rows)
+  const rawBalances = aggregateAssets(rows)
+  for (const row of rawBalances) {
+    if (row.estimatedUsd !== null && Number.isFinite(row.estimatedUsd)) {
+      lastStableRef.current.estimatedByAsset.set(row.asset, row.estimatedUsd)
+    }
+  }
+  const stabilizedRawBalances: readonly Balance[] = rawBalances.map((row) => {
+    if (row.estimatedUsd !== null && Number.isFinite(row.estimatedUsd)) return row
+    const cached = lastStableRef.current.estimatedByAsset.get(row.asset)
+    return cached !== undefined ? { ...row, estimatedUsd: cached } : row
+  })
+  if (allReady) {
+    lastStableRef.current.loaded = true
+    lastStableRef.current.balances = stabilizedRawBalances
+  } else if (stabilizedRawBalances.length > 0 && lastStableRef.current.balances.length === 0) {
+    lastStableRef.current.balances = stabilizedRawBalances
+  }
+  const balances =
+    allReady || !lastStableRef.current.loaded
+      ? stabilizedRawBalances
+      : lastStableRef.current.balances
   const error = metadataError ?? realtime.error
   const valuedBalances = balances.filter((row) => row.estimatedUsd !== null)
   const rawTotal =
@@ -98,9 +145,6 @@ export function AssetsPage({ account }: { readonly account: string | null }) {
       ? allocationSegments(valuedBalances)
       : []
   const rawPositiveCount = valuedBalances.filter((row) => (row.estimatedUsd ?? 0) > 0).length
-  if (allReady) {
-    lastStableRef.current.loaded = true
-  }
   if (rawTotal !== null) {
     lastStableRef.current.total = rawTotal
   }
@@ -190,32 +234,61 @@ export function AssetsPage({ account }: { readonly account: string | null }) {
     return formatFiatValue(value, displayCurrency, { compact })
   }
 
-  const amount = (balance: Balance, kind: "available" | "locked" | "total") =>
+  const exactAmount = (balance: Balance, kind: "available" | "locked" | "total") =>
     hidden ? "••••••" : metadataError ? "—" : assetAmount(balance, kind)
+  const amount = (balance: Balance, kind: "available" | "locked" | "total") =>
+    truncateDisplayDecimal(exactAmount(balance, kind), balance.asset)
   const fiatCell = (value: number | null) =>
     hidden ? "••••••" : value === null ? formatFiatValue(0, displayCurrency) : formatFiat(value)
+  const isDerivativeScope = Boolean(selectedLine && selectedLine !== PRODUCT_LINES.spot)
   const actions = (asset?: string) => {
     const queryString = asset ? `?asset=${encodeURIComponent(asset)}` : ""
+    const joiner = queryString ? "&" : "?"
+    if (isDerivativeScope && selectedLine) {
+      const accountCode = productAccounts[selectedLine]
+      return (
+        <>
+          {capabilities.canTransfer ? (
+            <>
+              <a
+                className="asset-action-primary"
+                href={`/assets/transfer${queryString}${joiner}to=${accountCode}`}
+              >
+                <ArrowDownToLine size={14} aria-hidden="true" />
+                {t("Transfer In")}
+              </a>
+              <a
+                className="asset-action-secondary"
+                href={`/assets/transfer${queryString}${joiner}from=${accountCode}`}
+              >
+                <ArrowUpFromLine size={14} aria-hidden="true" />
+                {t("Transfer Out")}
+              </a>
+            </>
+          ) : null}
+        </>
+      )
+    }
     const transferQuery = selectedLine
       ? `${queryString || "?"}${queryString ? "&" : ""}from=${productAccounts[selectedLine]}`
       : queryString
     return (
       <>
         {capabilities.canDeposit ? (
-          <a href={`/assets/deposit${queryString}`}>
-            <Plus size={15} aria-hidden="true" />
+          <a className="asset-action-primary" href={`/assets/deposit${queryString}`}>
+            <Plus size={14} aria-hidden="true" />
             {t("Deposit")}
           </a>
         ) : null}
         {capabilities.canWithdraw ? (
-          <a href={`/assets/withdraw${queryString}`}>
-            <Send size={15} aria-hidden="true" />
+          <a className="asset-action-secondary" href={`/assets/withdraw${queryString}`}>
+            <Send size={14} aria-hidden="true" />
             {t("Withdraw")}
           </a>
         ) : null}
         {capabilities.canTransfer ? (
-          <a href={`/assets/transfer${transferQuery}`}>
-            <Shuffle size={15} aria-hidden="true" />
+          <a className="asset-action-secondary" href={`/assets/transfer${transferQuery}`}>
+            <Shuffle size={14} aria-hidden="true" />
             {t("Transfer")}
           </a>
         ) : null}
@@ -459,9 +532,24 @@ export function AssetsPage({ account }: { readonly account: string | null }) {
                                   <strong>{balance.asset}</strong>
                                 </span>
                               </td>
-                              <td className="mono">{amount(balance, "total")}</td>
-                              <td className="mono">{amount(balance, "available")}</td>
-                              <td className="mono">{amount(balance, "locked")}</td>
+                              <td
+                                className="mono"
+                                title={hidden ? undefined : exactAmount(balance, "total")}
+                              >
+                                {amount(balance, "total")}
+                              </td>
+                              <td
+                                className="mono"
+                                title={hidden ? undefined : exactAmount(balance, "available")}
+                              >
+                                {amount(balance, "available")}
+                              </td>
+                              <td
+                                className="mono"
+                                title={hidden ? undefined : exactAmount(balance, "locked")}
+                              >
+                                {amount(balance, "locked")}
+                              </td>
                               <td
                                 className="mono"
                                 title={

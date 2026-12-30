@@ -23,8 +23,11 @@ import { operatingAccountCapabilities, useSession } from "../../state/session"
 import { SubAccountAssetList } from "./SubAccountManagementControls"
 import "./SubAccountPage.css"
 
-function formatPermission(raw: string): { label: string; tone: "trading" | "readonly" | "full" } {
-  const normalized = raw.trim().toUpperCase()
+function formatPermissionToken(token: string): {
+  label: string
+  tone: "trading" | "readonly" | "full"
+} {
+  const normalized = token.trim().toUpperCase()
   if (normalized === "READONLY" || normalized === "READ_ONLY") {
     return { label: t("Read Only"), tone: "readonly" }
   }
@@ -34,10 +37,37 @@ function formatPermission(raw: string): { label: string; tone: "trading" | "read
   if (normalized === "TRADE_SPOT") {
     return { label: t("Spot Trading"), tone: "trading" }
   }
+  if (
+    normalized === "TRADE_CONTRACT" ||
+    normalized === "TRADE_DERIVATIVES" ||
+    normalized === "TRADE_FUTURES"
+  ) {
+    return { label: t("Contract Trading"), tone: "trading" }
+  }
+  if (normalized === "TRADE_OPTION") {
+    return { label: t("Options Trading"), tone: "trading" }
+  }
   if (normalized === "TRADING") {
     return { label: t("Trading & Transfer"), tone: "trading" }
   }
-  return { label: t(raw), tone: "trading" }
+  if (normalized === "TRANSFER") {
+    return { label: t("Transfer"), tone: "trading" }
+  }
+  if (normalized === "WITHDRAW") {
+    return { label: t("Withdraw"), tone: "full" }
+  }
+  return { label: t(normalized), tone: "trading" }
+}
+
+function formatPermissionsList(
+  raw: string,
+): Array<{ key: string; label: string; tone: "trading" | "readonly" | "full" }> {
+  const tokens = raw
+    .split(/[,\s]+/)
+    .map((part) => part.trim())
+    .filter(Boolean)
+  if (tokens.length === 0) return [{ key: "default", ...formatPermissionToken(raw) }]
+  return tokens.map((token) => ({ key: token, ...formatPermissionToken(token) }))
 }
 
 function formatStatus(raw: string): { label: string; frozen: boolean } {
@@ -256,7 +286,7 @@ export function SubAccountPage() {
               <tbody>
                 {subAccounts.length > 0 ? (
                   subAccounts.map((account) => {
-                    const perm = formatPermission(account.permissions)
+                    const perms = formatPermissionsList(account.permissions)
                     const status = formatStatus(account.status)
                     const assets = expandedAssets[account.subUserId]
                     const isBusy = busySubUserId === account.subUserId
@@ -265,9 +295,16 @@ export function SubAccountPage() {
                         <tr>
                           <td className="name-cell">{account.subAccountName}</td>
                           <td>
-                            <span className={`perm-badge perm-badge-${perm.tone}`}>
-                              {perm.label}
-                            </span>
+                            <div className="perm-badge-group">
+                              {perms.map((perm) => (
+                                <span
+                                  key={perm.key}
+                                  className={`perm-badge perm-badge-${perm.tone}`}
+                                >
+                                  {perm.label}
+                                </span>
+                              ))}
+                            </div>
                           </td>
                           <td>
                             <span

@@ -21,8 +21,8 @@ export function VerificationFields({
 }) {
   return (
     <>
-      <div className="security-dialog-code">
-        <Field label={t("Email code")}>
+      <Field label={t("Email code")}>
+        <div className="security-code-inline">
           <input
             aria-label={t("Email code")}
             inputMode="numeric"
@@ -31,11 +31,17 @@ export function VerificationFields({
             disabled={disabled}
             onChange={(event) => onEmail(event.target.value)}
           />
-        </Field>
-        <Button tone="outline" disabled={disabled} loading={sending} onClick={onSend}>
-          {t("Send code")}
-        </Button>
-      </div>
+          <Button
+            tone="outline"
+            className="security-code-send-btn"
+            disabled={disabled}
+            loading={sending}
+            onClick={onSend}
+          >
+            {t("Send code")}
+          </Button>
+        </div>
+      </Field>
       {mfaEnabled ? (
         <Field label={t("Authenticator code")}>
           <input

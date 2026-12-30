@@ -13,6 +13,7 @@ import { Button, Field, Panel, StateView } from "../../components/ui/Primitives"
 import { t, useLocale } from "../../i18n"
 import { operatingAccountCapabilities, useSession } from "../../state/session"
 import { FundingAssetSelect } from "./FundingAssetSelect"
+import "./WithdrawPage.css"
 import "./DepositPage.css"
 
 function pickDefaultNetwork(networks: readonly FundingAsset["networks"][number][]): string {

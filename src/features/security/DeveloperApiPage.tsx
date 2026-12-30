@@ -21,6 +21,44 @@ import { SecurityActionDialog } from "./SecurityActionDialog"
 import { VerificationFields } from "./VerificationFields"
 import "./SecurityPages.css"
 
+const IPV4_PART = "(?:25[0-5]|2[0-4]\\d|1\\d\\d|[1-9]?\\d)"
+const IPV4_RE = new RegExp(`^${IPV4_PART}(?:\\.${IPV4_PART}){3}(?:/(?:3[0-2]|[12]?\\d))?$`)
+const IPV6_RE = /^[0-9a-fA-F:]+(?:\/(?:12[0-8]|1[01]\d|[1-9]?\d))?$/
+
+function isValidIpOrCidr(entry: string): boolean {
+  if (!entry || entry.length > 64) return false
+  if (IPV4_RE.test(entry)) return true
+  if (entry.includes(":") && IPV6_RE.test(entry)) {
+    const [addr = ""] = entry.split("/")
+    const doubleColons = addr.split("::").length - 1
+    if (doubleColons > 1) return false
+    const groups = addr.split(":").filter(Boolean)
+    return doubleColons === 1 ? groups.length <= 7 : groups.length === 8
+  }
+  return false
+}
+
+function parseAllowlistEntries(raw: string): {
+  valid: string[]
+  invalid: string[]
+} {
+  const unique = [
+    ...new Set(
+      raw
+        .split(/[\s,;，]+/)
+        .map((ip) => ip.trim())
+        .filter(Boolean),
+    ),
+  ]
+  const valid: string[] = []
+  const invalid: string[] = []
+  for (const ip of unique) {
+    if (isValidIpOrCidr(ip)) valid.push(ip)
+    else invalid.push(ip)
+  }
+  return { valid, invalid }
+}
+
 type Action = { kind: "create" } | { kind: "edit" | "revoke"; key: ApiSecurityKey }
 export function DeveloperApiPage() {
   const session = useSession()
@@ -142,16 +180,14 @@ function AccountApiKeys() {
   const submit = async () => {
     const signal = lifetime.current?.signal
     if (!action || mfa === null || !signal || signal.aborted || lock.current || writeBlocked) return
-    const addresses = [
-      ...new Set(
-        allowlist
-          .split(/[\s,]+/)
-          .map((ip) => ip.trim())
-          .filter(Boolean),
-      ),
-    ]
+    const parsedIps = parseAllowlistEntries(allowlist)
+    const addresses = [...parsedIps.valid, ...parsedIps.invalid]
     if (!email.trim() || (mfa && !totp.trim())) {
       setMessage(t("Complete the required fields."))
+      return
+    }
+    if (action.kind !== "revoke" && parsedIps.invalid.length > 0) {
+      setMessage(`${t("Invalid IP or CIDR")}: ${parsedIps.invalid.slice(0, 3).join(", ")}`)
       return
     }
     if (addresses.length > 100 || addresses.some((ip) => ip.length > 64)) {
@@ -533,24 +569,54 @@ function AccountApiKeys() {
               </>
             ) : null}
             {action.kind !== "revoke" ? (
-              <>
-                <Field
-                  label={t("IP allowlist")}
-                  hint="IP addresses or CIDR ranges, separated by commas. Trading and withdrawals require an IP allowlist."
-                >
-                  <textarea
-                    aria-label={t("IP allowlist")}
-                    value={allowlist}
-                    onChange={(event) => setAllowlist(event.target.value)}
-                    rows={3}
-                  />
-                </Field>
-                {!allowlist.trim() ? (
-                  <p className="security-impact">
-                    {t("This key will not be restricted by an IP allowlist.")}
-                  </p>
-                ) : null}
-              </>
+              (() => {
+                const parsedIps = parseAllowlistEntries(allowlist)
+                return (
+                  <>
+                    <Field
+                      label={t("IP allowlist")}
+                      hint="IP addresses or CIDR ranges, separated by commas. Trading and withdrawals require an IP allowlist."
+                    >
+                      <textarea
+                        className={`api-ip-textarea${parsedIps.invalid.length > 0 ? " has-error" : ""}`}
+                        aria-label={t("IP allowlist")}
+                        placeholder="e.g. 203.0.113.10, 198.51.100.0/24"
+                        value={allowlist}
+                        onChange={(event) => setAllowlist(event.target.value)}
+                        rows={3}
+                      />
+                    </Field>
+                    {parsedIps.valid.length > 0 || parsedIps.invalid.length > 0 ? (
+                      <div className="api-ip-validation">
+                        {parsedIps.valid.length > 0 ? (
+                          <div className="api-ip-chips">
+                            {parsedIps.valid.slice(0, 8).map((ip) => (
+                              <span key={ip} className="api-ip-chip valid mono">
+                                {ip}
+                              </span>
+                            ))}
+                            {parsedIps.valid.length > 8 ? (
+                              <span className="api-ip-chip valid mono">
+                                +{parsedIps.valid.length - 8}
+                              </span>
+                            ) : null}
+                          </div>
+                        ) : null}
+                        {parsedIps.invalid.length > 0 ? (
+                          <p className="api-ip-error" role="alert">
+                            {t("Invalid IP or CIDR")}: {parsedIps.invalid.slice(0, 4).join(", ")}
+                          </p>
+                        ) : null}
+                      </div>
+                    ) : null}
+                    {!allowlist.trim() ? (
+                      <p className="security-impact">
+                        {t("This key will not be restricted by an IP allowlist.")}
+                      </p>
+                    ) : null}
+                  </>
+                )
+              })()
             ) : (
               <p className="security-impact">{t("Revoke this API key permanently?")}</p>
             )}

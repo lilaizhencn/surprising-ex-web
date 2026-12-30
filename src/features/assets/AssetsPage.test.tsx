@@ -21,7 +21,7 @@ beforeEach(() =>
 )
 it("shows a real zero cash balance as zero", () => {
   const html = renderToStaticMarkup(<AssetsPage account="spot" />)
-  expect(html.match(/<td class="mono">0<\/td>/g)).toHaveLength(3)
+  expect(html.match(/<td class="mono"(?: title="0")?>0<\/td>/g)).toHaveLength(3)
 })
 it("keeps the overview size stable while snapshots are still syncing", () => {
   vi.mocked(useRealtimeAssets).mockReturnValue({

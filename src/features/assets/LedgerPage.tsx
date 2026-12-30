@@ -432,7 +432,7 @@ export function LedgerPage() {
                 maxMenuWidth={280}
                 renderOption={(option) => (
                   <span className="ledger-asset-option">
-                    <AssetIcon asset={option.value} />
+                    {option.value ? <AssetIcon asset={option.value} /> : null}
                     {option.label}
                   </span>
                 )}

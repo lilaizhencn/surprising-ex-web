@@ -1,6 +1,5 @@
 import {
   Activity,
-  Award,
   BookOpen,
   CalendarClock,
   ChevronDown,
@@ -16,7 +15,6 @@ import {
   ShieldCheck,
   TrendingUp,
   Users,
-  Vault,
   WalletCards,
 } from "lucide-react"
 import { type ReactNode, useEffect, useState } from "react"
@@ -68,17 +66,17 @@ export function AccountSidebar() {
   return (
     <aside className="account-sidebar">
       <nav aria-label={t("Account navigation")}>
-        <a className={pathname === "/affiliate" ? "active" : ""} href="/affiliate">
-          <span className="sidebar-icon tone-gold" aria-hidden="true">
-            <Gift size={16} />
-          </span>
-          <span>{t("邀请返佣")}</span>
-        </a>
         <a className={pathname === "/assets" && !account ? "active" : ""} href="/assets">
           <span className="sidebar-icon tone-emerald" aria-hidden="true">
             <LayoutDashboard size={16} />
           </span>
           <span>{t("Overview")}</span>
+        </a>
+        <a className={pathname === "/affiliate" ? "active" : ""} href="/affiliate">
+          <span className="sidebar-icon tone-gold" aria-hidden="true">
+            <Gift size={16} />
+          </span>
+          <span>{t("邀请返佣")}</span>
         </a>
         <div className="account-sidebar-group">
           <button
@@ -188,18 +186,6 @@ export function AccountSidebar() {
             <Users size={16} />
           </span>
           <span>{t("Sub-Accounts")}</span>
-        </a>
-        <a className={pathname === "/vip" ? "active" : ""} href="/vip">
-          <span className="sidebar-icon tone-gold" aria-hidden="true">
-            <Award size={16} />
-          </span>
-          <span>{t("VIP Benefits")}</span>
-        </a>
-        <a className={pathname === "/proof-of-reserves" ? "active" : ""} href="/proof-of-reserves">
-          <span className="sidebar-icon tone-sky" aria-hidden="true">
-            <Vault size={16} />
-          </span>
-          <span>{t("Proof of Reserves")}</span>
         </a>
       </nav>
     </aside>

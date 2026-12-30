@@ -218,19 +218,10 @@ function AuthenticatedKyc() {
   }
   const canApply =
     status === "UNVERIFIED" || status === "EXPIRED" || (status === "REJECTED" && editing)
+  const isVerified = status === "VERIFIED" && !expired
   return (
     <div className="account-content kyc-page">
-      <div className="page-heading">
-        <div>
-          <h1>{t("Identity Verification")}</h1>
-          <p className="kyc-page-intro">
-            {t(
-              "Prepare valid documents, submit your application and follow its review status here.",
-            )}
-          </p>
-        </div>
-      </div>
-      {!loading && !loadError ? (
+      {!loading && !loadError && !isVerified ? (
         <ol className="kyc-progress" aria-label={t("Verification progress")}>
           {["Application details", "Document review", "Verification result"].map((step, index) => {
             const current = canApply ? 0 : status === "PENDING" ? 1 : 2
