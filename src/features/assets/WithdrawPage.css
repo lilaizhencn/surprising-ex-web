@@ -187,6 +187,84 @@
   flex-shrink: 0;
   white-space: nowrap;
 }
+.funding-code-feedback {
+  margin: var(--space-3) 0 0;
+  padding: 10px 12px;
+  border-radius: var(--radius-xs);
+  font-size: var(--text-xs);
+  line-height: 1.5;
+}
+.funding-code-feedback.is-ok {
+  background: rgba(16, 185, 129, 0.12);
+  border: var(--hairline-width) solid rgba(16, 185, 129, 0.3);
+  color: #34d399;
+}
+.funding-code-feedback.is-error {
+  background: rgba(244, 63, 94, 0.1);
+  border: var(--hairline-width) solid rgba(244, 63, 94, 0.28);
+  color: #fb7185;
+}
+.withdraw-history-table th,
+.withdraw-history-table td {
+  text-align: left;
+  vertical-align: middle;
+  white-space: nowrap;
+}
+.withdraw-chain-pill {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px 7px;
+  border-radius: var(--radius-pill);
+  background: var(--bg-elevated-2);
+  border: var(--hairline-width) solid var(--border-subtle);
+  color: var(--text-secondary);
+  font-size: 11px;
+  font-weight: 500;
+}
+.withdraw-status-pill {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px 8px;
+  border-radius: var(--radius-pill);
+  font-size: 11px;
+  font-weight: 600;
+}
+.withdraw-status-pill.tone-positive {
+  background: rgba(16, 185, 129, 0.14);
+  color: #34d399;
+}
+.withdraw-status-pill.tone-warning {
+  background: rgba(245, 158, 11, 0.14);
+  color: #fbbf24;
+}
+.withdraw-status-pill.tone-negative {
+  background: rgba(244, 63, 94, 0.14);
+  color: #fb7185;
+}
+.withdraw-status-pill.tone-neutral {
+  background: var(--bg-elevated-2);
+  color: var(--text-secondary);
+}
+.withdraw-hash-cell {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+.withdraw-hash-copy {
+  display: inline-grid;
+  place-items: center;
+  width: 22px;
+  height: 22px;
+  border-radius: 4px;
+  border: var(--hairline-width) solid var(--border-subtle);
+  background: var(--bg-elevated-2);
+  color: var(--text-secondary);
+  cursor: pointer;
+}
+.withdraw-hash-copy:hover {
+  border-color: var(--border-strong);
+  color: var(--text-primary);
+}
 .transfer-route-grid {
   display: grid;
   grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);

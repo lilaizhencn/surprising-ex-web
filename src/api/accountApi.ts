@@ -328,7 +328,9 @@ export function createWithdrawal(
   emailCode: string,
   totpCode: string,
   networkRevision: number,
+  memo?: string,
 ): Promise<ApiWithdrawalSubmission> {
+  const trimmedMemo = memo?.trim()
   return request("/api/v1/wallet/withdrawals", WithdrawalSubmissionSchema, {
     method: "POST",
     idempotencyKey: externalReference,
@@ -336,7 +338,15 @@ export function createWithdrawal(
       "X-Security-Email-Code": emailCode,
       "X-Security-TOTP-Code": totpCode,
     },
-    body: { chain, assetSymbol, toAddress, amount, externalReference, networkRevision },
+    body: {
+      chain,
+      assetSymbol,
+      toAddress,
+      amount,
+      externalReference,
+      networkRevision,
+      ...(trimmedMemo ? { memo: trimmedMemo } : {}),
+    },
   })
 }
 

@@ -14,6 +14,7 @@ const Intent = z.object({
   asset: z.string().regex(/^[A-Z0-9]{2,32}$/),
   network: z.string().regex(/^[A-Z0-9][A-Z0-9_-]{0,31}$/),
   address: z.string().trim().min(1).max(160),
+  memo: z.string().max(128).optional(),
   amount: z
     .string()
     .max(120)

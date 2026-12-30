@@ -82,6 +82,9 @@ function comparePositiveDecimals(left: string, right: string): number {
   return lp > rp ? 1 : -1
 }
 
+const MEMO_NETWORKS = new Set(["XRP", "XLM", "TON", "EOS", "ATOM", "HBAR", "STX", "ALGO", "CRO"])
+const MEMO_ASSETS = new Set(["XRP", "XLM", "TON", "EOS", "ATOM", "HBAR", "STX", "CRO"])
+
 function WithdrawalForm({ session }: { readonly session: AuthSession }) {
   const locale = useLocale()
   const isZh = locale.startsWith("zh")
@@ -92,6 +95,7 @@ function WithdrawalForm({ session }: { readonly session: AuthSession }) {
   )
   const [selection, setSelection] = useState({ asset: requestedAsset, network: "" })
   const [address, setAddress] = useState("")
+  const [memo, setMemo] = useState("")
   const [amount, setAmount] = useState("")
   const [emailCode, setEmailCode] = useState("")
   const [totpCode, setTotpCode] = useState("")
@@ -117,7 +121,10 @@ function WithdrawalForm({ session }: { readonly session: AuthSession }) {
   const [message, setMessage] = useState("")
   const [challengeBusy, setChallengeBusy] = useState(false)
   const challengeFlight = useRef(false)
-  const [challengeMessage, setChallengeMessage] = useState("")
+  const [challengeStatus, setChallengeStatus] = useState<{
+    ok: boolean
+    text: string
+  } | null>(null)
   const token = session.sessionKey
   const readScope = `${token}:${revision}`
   const assets = catalog?.key === readScope ? (catalog.value ?? []) : []
@@ -194,26 +201,31 @@ function WithdrawalForm({ session }: { readonly session: AuthSession }) {
   useEffect(() => {
     const controller = new AbortController()
     setCash({ key: readScope })
-    void Promise.all([
-      loadBalances("SPOT", "FUNDING", controller.signal),
-      loadAssetScales(controller.signal),
-      loadRuntimeProducts(controller.signal),
-    ]).then(
-      ([rows, scales, products]) => {
+    void loadRuntimeProducts(controller.signal)
+      .then(async (products) => {
+        if (controller.signal.aborted) return
         if (!products.includes("SPOT")) {
-          if (!controller.signal.aborted)
-            setCash({
-              key: readScope,
-              error: t("The SPOT funding account is not enabled for withdrawals."),
-            })
+          setCash({
+            key: readScope,
+            error: t("The SPOT funding account is not enabled for withdrawals."),
+          })
           return
         }
+        const [rows, scales] = await Promise.all([
+          loadBalances("SPOT", "FUNDING", controller.signal),
+          loadAssetScales(controller.signal),
+        ])
         if (!controller.signal.aborted) setCash({ key: readScope, value: { rows, scales } })
-      },
-      (error) => {
-        if (!controller.signal.aborted) setCash({ key: readScope, error: errorText(error) })
-      },
-    )
+      })
+      .catch((error) => {
+        if (!controller.signal.aborted) {
+          const fallback =
+            error instanceof ApiError && error.status === 404
+              ? t("The SPOT funding account is not enabled for withdrawals.")
+              : errorText(error)
+          setCash({ key: readScope, error: fallback })
+        }
+      })
     return () => controller.abort()
   }, [readScope])
 
@@ -264,8 +276,16 @@ function WithdrawalForm({ session }: { readonly session: AuthSession }) {
         )
       }
       const normalizedAddress = address.trim()
+      const normalizedMemo = memo.trim()
       if (!normalizedAddress || normalizedAddress.length > 160)
         throw new Error(t("Enter a recipient address of up to 160 characters."))
+      if (network.memoRequired && !normalizedMemo) {
+        throw new Error(
+          isZh
+            ? `该网络 (${network.displayName}) 提现必须填写 Memo / Tag。`
+            : `Memo / Tag is required for ${network.displayName} withdrawals.`,
+        )
+      }
       if (network.addressRegex) {
         try {
           if (!new RegExp(network.addressRegex).test(normalizedAddress)) {
@@ -320,6 +340,7 @@ function WithdrawalForm({ session }: { readonly session: AuthSession }) {
         asset,
         network: network.networkCode,
         address: normalizedAddress,
+        ...(normalizedMemo ? { memo: normalizedMemo } : {}),
         amount: quote.amount,
         fee: quote.fee,
         receivedAmount: quote.receivedAmount,
@@ -403,6 +424,7 @@ function WithdrawalForm({ session }: { readonly session: AuthSession }) {
             emailCode.trim(),
             totpCode.trim(),
             intent.networkRevision,
+            intent.memo,
           )
         } catch (error) {
           // A first, explicitly rejected HTTP request is different from a failed replay of an unknown result.
@@ -462,13 +484,22 @@ function WithdrawalForm({ session }: { readonly session: AuthSession }) {
     if (challengeFlight.current) return
     challengeFlight.current = true
     setChallengeBusy(true)
-    setChallengeMessage("")
+    setChallengeStatus(null)
     try {
       await issueSecurityChallenge("WITHDRAWAL")
       if (alive.current)
-        setChallengeMessage(t("Verification code sent. Complete verification before it expires."))
+        setChallengeStatus({
+          ok: true,
+          text: t("Verification code sent. Complete verification before it expires."),
+        })
     } catch (error) {
-      if (alive.current) setChallengeMessage(errorText(error))
+      if (alive.current) {
+        const friendly =
+          error instanceof ApiError && [400, 429].includes(error.status)
+            ? error.message
+            : t("Failed to send verification code. Please try again later.")
+        setChallengeStatus({ ok: false, text: friendly })
+      }
     } finally {
       challengeFlight.current = false
       if (alive.current) setChallengeBusy(false)
@@ -513,9 +544,12 @@ function WithdrawalForm({ session }: { readonly session: AuthSession }) {
           />
         </Field>
       </div>
-      {challengeMessage ? (
-        <p role="status" className="funding-callout funding-callout-info">
-          {challengeMessage}
+      {challengeStatus ? (
+        <p
+          role={challengeStatus.ok ? "status" : "alert"}
+          className={`funding-code-feedback ${challengeStatus.ok ? "is-ok" : "is-error"}`}
+        >
+          {challengeStatus.text}
         </p>
       ) : null}
     </Panel>
@@ -712,6 +746,31 @@ function WithdrawalForm({ session }: { readonly session: AuthSession }) {
                           maxLength={160}
                         />
                       </Field>
+                      {network?.memoRequired ||
+                      MEMO_NETWORKS.has(network?.networkCode.toUpperCase() ?? "") ||
+                      MEMO_ASSETS.has(asset.toUpperCase()) ? (
+                        <Field
+                          label={
+                            asset.toUpperCase() === "XRP"
+                              ? `${t("Destination Tag")}${network?.memoRequired ? ` (${t("Required")})` : ` (${t("Optional")})`}`
+                              : `${t("Memo / Tag")}${network?.memoRequired ? ` (${t("Required")})` : ` (${t("Optional")})`}`
+                          }
+                        >
+                          <input
+                            value={memo}
+                            onChange={(event) => setMemo(event.target.value)}
+                            aria-label={t("Memo / Tag")}
+                            placeholder={
+                              asset.toUpperCase() === "XRP"
+                                ? t("Enter numeric Destination Tag")
+                                : t("Enter Memo / Tag / Comment if required by recipient")
+                            }
+                            autoComplete="off"
+                            spellCheck={false}
+                            maxLength={128}
+                          />
+                        </Field>
+                      ) : null}
                       {network?.maintenanceMode ? (
                         <p role="alert" className="funding-callout funding-callout-warn">
                           {isZh
