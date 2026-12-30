@@ -14,11 +14,13 @@ export function RecordTable({
   mode,
   assetScales,
   productLine,
+  loading = false,
 }: {
   readonly rows: readonly RecordRow[]
   readonly mode: "ledger" | "product-ledger" | "transfers" | "fills"
   readonly assetScales: Readonly<Record<string, string>>
   readonly productLine: ProductLine
+  readonly loading?: boolean
 }) {
   void productLine
   const columns =
@@ -38,7 +40,15 @@ export function RecordTable({
           </tr>
         </thead>
         <tbody>
-          {rows.length === 0 ? (
+          {loading && rows.length === 0 ? (
+            [0, 1, 2].map((idx) => (
+              <tr key={idx}>
+                <td colSpan={columns.length}>
+                  <span className="asset-table-skeleton" />
+                </td>
+              </tr>
+            ))
+          ) : rows.length === 0 ? (
             <tr>
               <td colSpan={columns.length}>
                 <div className="orders-empty-icon-box" aria-hidden="true">
@@ -78,6 +88,7 @@ export function OrderTable({
   rows,
   canCancel,
   productLine,
+  loading = false,
   onDone,
 }: {
   readonly markets: Readonly<Record<string, Market>>
@@ -86,6 +97,7 @@ export function OrderTable({
   readonly canCancel: boolean
   readonly commandPending: boolean
   readonly productLine: ProductLine
+  readonly loading?: boolean
   readonly onDone: (message: string) => void
 }) {
   return (
@@ -108,7 +120,15 @@ export function OrderTable({
           </tr>
         </thead>
         <tbody>
-          {rows.length === 0 ? (
+          {loading && rows.length === 0 ? (
+            [0, 1, 2].map((idx) => (
+              <tr key={idx}>
+                <td colSpan={canCancel ? 12 : 11}>
+                  <span className="asset-table-skeleton" />
+                </td>
+              </tr>
+            ))
+          ) : rows.length === 0 ? (
             <tr>
               <td colSpan={canCancel ? 12 : 11}>
                 <div className="orders-empty-icon-box" aria-hidden="true">

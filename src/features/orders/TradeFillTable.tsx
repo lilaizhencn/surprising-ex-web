@@ -10,10 +10,12 @@ export function TradeFillTable({
   rows,
   markets,
   scales,
+  loading = false,
 }: {
   readonly rows: readonly Readonly<Record<string, unknown>>[]
   readonly markets: Readonly<Record<string, Market>>
   readonly scales: Readonly<Record<string, string>>
+  readonly loading?: boolean
 }) {
   const items = rows.map((row) => {
     const market = markets[`${row["productLine"]}:${row["instrumentId"]}`]
@@ -61,7 +63,15 @@ export function TradeFillTable({
             </tr>
           </thead>
           <tbody>
-            {items.length === 0 ? (
+            {loading && items.length === 0 ? (
+              [0, 1, 2].map((idx) => (
+                <tr key={idx}>
+                  <td colSpan={9}>
+                    <span className="asset-table-skeleton" />
+                  </td>
+                </tr>
+              ))
+            ) : items.length === 0 ? (
               <tr>
                 <td colSpan={9}>
                   <div className="orders-empty-icon-box" aria-hidden="true">

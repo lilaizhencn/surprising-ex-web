@@ -11,10 +11,12 @@ import { type RecordRow, readError, text } from "./ordersShared"
 export function TriggerTable({
   rows,
   productLine,
+  loading = false,
   onDone,
 }: {
   readonly rows: readonly RecordRow[]
   readonly productLine: ProductLine
+  readonly loading?: boolean
   readonly onDone: (message: string) => void
 }) {
   const { confirm, dialog } = useConfirmDialog()
@@ -33,7 +35,15 @@ export function TriggerTable({
           </tr>
         </thead>
         <tbody>
-          {rows.length === 0 ? (
+          {loading && rows.length === 0 ? (
+            [0, 1, 2].map((idx) => (
+              <tr key={idx}>
+                <td colSpan={6}>
+                  <span className="asset-table-skeleton" />
+                </td>
+              </tr>
+            ))
+          ) : rows.length === 0 ? (
             <tr>
               <td colSpan={6}>
                 <div className="orders-empty-icon-box" aria-hidden="true">

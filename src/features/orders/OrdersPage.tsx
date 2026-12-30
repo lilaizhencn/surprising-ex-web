@@ -316,7 +316,6 @@ export function OrdersPage() {
       fillProgress: fillProgress(row),
     }
   })
-  const snapshotPending = (tab === "open" || tab === "triggers") && !privateView?.ready()
   const runBulkAction = async (operation: () => Promise<unknown>, success: string) => {
     setLoading(true)
     setActionMessage("")
@@ -796,8 +795,8 @@ export function OrdersPage() {
           ) : null}
         </div>
       </div>
-      <Panel>
-        {tab === "advanced" ? (
+      {tab === "advanced" ? (
+        <Panel>
           <AdvancedTradingActions
             session={session}
             productLine={productLine}
@@ -810,59 +809,77 @@ export function OrdersPage() {
             }
             onDone={(value) => setActionMessage(value)}
           />
-        ) : error ? (
-          <StateView kind="error" message={error} retry={() => load()} />
-        ) : loading || snapshotPending ? (
-          <StateView kind="loading" message="Loading order state" />
-        ) : tab === "ledger" || tab === "product-ledger" || tab === "transfers" ? (
-          <RecordTable
-            rows={displayRows}
-            mode={tab}
-            assetScales={assetScales}
-            productLine={productLine}
-          />
-        ) : tab === "history" ? (
-          <OrderHistoryTable
-            rows={displayRows}
-            markets={markets}
-            scales={assetScales}
-            productLine={productLine}
-          />
-        ) : tab === "fills" ? (
-          <TradeFillTable rows={displayRows} markets={markets} scales={assetScales} />
-        ) : tab === "algo" ? (
-          <AlgoTable
-            rows={displayRows}
-            productLine={productLine}
-            onDone={(message) => {
-              setActionMessage(message)
-              load()
-            }}
-          />
-        ) : tab === "triggers" ? (
-          <TriggerTable
-            rows={displayRows}
-            productLine={productLine}
-            onDone={(value) => {
-              setActionMessage(value)
-              load()
-            }}
-          />
-        ) : (
-          <OrderTable
-            markets={markets}
-            assetScales={assetScales}
-            commandPending={commandPending}
-            rows={displayRows}
-            canCancel={tab === "open"}
-            productLine={productLine}
-            onDone={(message) => {
-              setActionMessage(message)
-              load()
-            }}
-          />
-        )}
-      </Panel>
+        </Panel>
+      ) : (
+        <>
+          {error ? (
+            <div className="orders-inline-banner tone-error" role="alert">
+              <span>{error}</span>
+              <Button tone="outline" onClick={() => load()}>
+                {t("Retry")}
+              </Button>
+            </div>
+          ) : null}
+          {tab === "ledger" || tab === "product-ledger" || tab === "transfers" ? (
+            <RecordTable
+              rows={displayRows}
+              mode={tab}
+              assetScales={assetScales}
+              productLine={productLine}
+              loading={loading}
+            />
+          ) : tab === "history" ? (
+            <OrderHistoryTable
+              rows={displayRows}
+              markets={markets}
+              scales={assetScales}
+              productLine={productLine}
+              loading={loading}
+            />
+          ) : tab === "fills" ? (
+            <TradeFillTable
+              rows={displayRows}
+              markets={markets}
+              scales={assetScales}
+              loading={loading}
+            />
+          ) : tab === "algo" ? (
+            <AlgoTable
+              rows={displayRows}
+              productLine={productLine}
+              loading={loading}
+              onDone={(message) => {
+                setActionMessage(message)
+                load()
+              }}
+            />
+          ) : tab === "triggers" ? (
+            <TriggerTable
+              rows={displayRows}
+              productLine={productLine}
+              loading={loading}
+              onDone={(value) => {
+                setActionMessage(value)
+                load()
+              }}
+            />
+          ) : (
+            <OrderTable
+              markets={markets}
+              assetScales={assetScales}
+              commandPending={commandPending}
+              rows={displayRows}
+              canCancel={tab === "open"}
+              productLine={productLine}
+              loading={loading}
+              onDone={(message) => {
+                setActionMessage(message)
+                load()
+              }}
+            />
+          )}
+        </>
+      )}
       {(tab === "fills" || tab === "history") &&
       records.scope === queryScope &&
       records.nextCursor &&

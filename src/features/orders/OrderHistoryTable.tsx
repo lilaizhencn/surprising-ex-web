@@ -24,11 +24,13 @@ export function OrderHistoryTable({
   markets,
   scales,
   productLine,
+  loading = false,
 }: {
   readonly rows: readonly Row[]
   readonly markets: Readonly<Record<string, Market>>
   readonly scales: Readonly<Record<string, string>>
   readonly productLine: ProductLine
+  readonly loading?: boolean
 }) {
   const items = rows.map((row) => {
     const market = markets[`${productLine}:${row["instrumentId"]}`]
@@ -82,7 +84,15 @@ export function OrderHistoryTable({
             </tr>
           </thead>
           <tbody>
-            {items.length === 0 ? (
+            {loading && items.length === 0 ? (
+              [0, 1, 2].map((idx) => (
+                <tr key={idx}>
+                  <td colSpan={2 + ORDER_HISTORY_FIELD_HEADERS.length}>
+                    <span className="asset-table-skeleton" />
+                  </td>
+                </tr>
+              ))
+            ) : items.length === 0 ? (
               <tr>
                 <td colSpan={2 + ORDER_HISTORY_FIELD_HEADERS.length}>
                   <div className="orders-empty-icon-box" aria-hidden="true">
