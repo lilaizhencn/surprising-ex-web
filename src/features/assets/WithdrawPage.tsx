@@ -26,6 +26,7 @@ import { StandardDialog } from "../../components/ui/StandardDialog"
 import { t, useLocale } from "../../i18n"
 import { decimalToUnits, signedUnitsToDecimal } from "../../lib/units"
 import { isParentOperatingAccount, loadSession, useSession } from "../../state/session"
+import { KycExpiredBlocker, useKycExpirationStatus } from "../compliance/KycExpirationGuard"
 import { FundingAssetSelect } from "./FundingAssetSelect"
 import { WithdrawalHistory } from "./WithdrawalHistory"
 import { withdrawalAmount } from "./withdrawalAmount"
@@ -92,6 +93,7 @@ function comparePositiveDecimals(left: string, right: string): number {
 function WithdrawalForm({ session }: { readonly session: AuthSession }) {
   const locale = useLocale()
   const isZh = locale.startsWith("zh")
+  const kycState = useKycExpirationStatus(session)
   const userId = String(session.user.userId)
   const [requestedAsset] = useState(
     () => new URLSearchParams(window.location.search).get("asset")?.toUpperCase() ?? "",
@@ -542,6 +544,8 @@ function WithdrawalForm({ session }: { readonly session: AuthSession }) {
             )}
           </p>
         </Panel>
+      ) : kycState.expired ? (
+        <KycExpiredBlocker action="withdraw" expiresAt={kycState.expiresAt} />
       ) : (
         <>
           <div className="withdraw-layout">

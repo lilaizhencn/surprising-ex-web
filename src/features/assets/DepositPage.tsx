@@ -12,6 +12,7 @@ import { DropdownSelect } from "../../components/ui/DropdownSelect"
 import { Button, Field, Panel, StateView } from "../../components/ui/Primitives"
 import { t, useLocale } from "../../i18n"
 import { operatingAccountCapabilities, useSession } from "../../state/session"
+import { KycExpiredBlocker, useKycExpirationStatus } from "../compliance/KycExpirationGuard"
 import { FundingAssetSelect } from "./FundingAssetSelect"
 import "./WithdrawPage.css"
 import "./DepositPage.css"
@@ -29,6 +30,7 @@ export function DepositPage() {
   const isZh = locale.startsWith("zh")
   const session = useSession()
   const capabilities = operatingAccountCapabilities(session)
+  const kycState = useKycExpirationStatus(session)
   const [requestedAsset] = useState(
     () => new URLSearchParams(window.location.search).get("asset")?.toUpperCase() ?? "",
   )
@@ -191,6 +193,8 @@ export function DepositPage() {
             }
           />
         </Panel>
+      ) : kycState.expired ? (
+        <KycExpiredBlocker action="deposit" expiresAt={kycState.expiresAt} />
       ) : (
         <div className="stack">
           <Panel>

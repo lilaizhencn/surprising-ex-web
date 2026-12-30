@@ -2,6 +2,7 @@ import { type ReactNode, useEffect, useRef } from "react"
 import { authApi } from "../../api/endpoints"
 import { AnnouncementSurfaces } from "../../features/announcements/AnnouncementsPage"
 import { GoogleLogin } from "../../features/auth/GoogleLogin"
+import { KycExpirationGuard } from "../../features/compliance/KycExpirationGuard"
 import { navigateInApplication } from "../../hooks/useBrowserNavigation"
 import { t } from "../../i18n"
 import { saveSession, useSession } from "../../state/session"
@@ -43,6 +44,7 @@ export function AppShell({
   return (
     <div className="app-shell">
       <TopNav session={session} onLogout={logout} />
+      {session ? <KycExpirationGuard session={session} /> : null}
       {!isTradePage ? <AnnouncementSurfaces /> : null}
       {!session && window.location.pathname === "/" ? <GoogleLogin oneTapOnly /> : null}
       {accountArea ? (
