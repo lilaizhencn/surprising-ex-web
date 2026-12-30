@@ -2,10 +2,12 @@ import { ChevronDown, Info, Star } from "lucide-react"
 import { memo, useCallback, useEffect, useMemo, useRef, useState } from "react"
 import { ApiError } from "../../api/client"
 import {
+  type GridStrategyRecord,
   loadAssetScales,
   loadFundingPayments,
   loadFundingRateHistory,
   loadFundingSettlement,
+  loadGridStrategies,
   loadMarket,
   loadMarkets,
 } from "../../api/endpoints"
@@ -187,6 +189,38 @@ export function TradePage({ productKey }: { readonly productKey: string }) {
     userId: string
   } | null>(null)
   const [ticketMode, setTicketMode] = useState<"standard" | "grid">("standard")
+  const [gridStrategies, setGridStrategies] = useState<readonly GridStrategyRecord[]>([])
+  const [gridStrategiesLoading, setGridStrategiesLoading] = useState(false)
+  const refreshGridStrategies = useCallback(async () => {
+    if (!session) {
+      setGridStrategies([])
+      return
+    }
+    setGridStrategiesLoading(true)
+    try {
+      const list = await loadGridStrategies()
+      setGridStrategies(list)
+    } catch {
+      // Non-blocking background preload; explicit user refresh surfaces errors in panel.
+    } finally {
+      setGridStrategiesLoading(false)
+    }
+  }, [session])
+  useEffect(() => {
+    if (!session) {
+      setGridStrategies([])
+      return
+    }
+    let cancelled = false
+    void loadGridStrategies()
+      .then((list) => {
+        if (!cancelled) setGridStrategies(list)
+      })
+      .catch(() => {})
+    return () => {
+      cancelled = true
+    }
+  }, [session?.user.userId])
   const [bookDepth, setBookDepth] = useState<10 | 20 | 50>(50)
   const demo = config.demoDataEnabled && !marketsRequestFinished
   const availableMarkets = markets.length > 0 ? markets : demo ? demoMarkets : []
@@ -1120,10 +1154,15 @@ export function TradePage({ productKey }: { readonly productKey: string }) {
             ) : (
               <GridTradingPanel
                 current={current}
+                markets={availableMarkets}
                 productLine={view.line}
                 session={session}
                 assetScales={assetScales}
                 marketQuote={current ? (marketQuotes[current.instrumentId] ?? current.price) : null}
+                marketQuotes={marketQuotes}
+                strategies={gridStrategies}
+                loadingStrategies={gridStrategiesLoading}
+                onRefreshStrategies={refreshGridStrategies}
                 onNotice={notify}
               />
             )}

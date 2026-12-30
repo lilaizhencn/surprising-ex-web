@@ -1,33 +1,66 @@
-import { useEffect, useId, useMemo, useRef, useState } from "react"
+import {
+  Copy,
+  HelpCircle,
+  LayoutGrid,
+  ListTree,
+  Pause,
+  Play,
+  RefreshCw,
+  Square,
+  Trash2,
+} from "lucide-react"
+import { useId, useMemo, useRef, useState } from "react"
 import "./GridTradingPanel.css"
 import {
   createGridStrategy,
+  deleteGridStrategy,
   type GridStrategyRecord,
-  loadGridStrategies,
+  pauseGridStrategy,
+  resumeGridStrategy,
   stopGridStrategy,
 } from "../../api/endpoints"
 import type { AuthSession } from "../../api/types"
 import { Button } from "../../components/ui/Primitives"
 import { t, tf, useLocale } from "../../i18n"
-import { decimalToStepUnits, stepUnitsToDecimal } from "../../lib/units"
+import { decimalToStepUnits } from "../../lib/units"
 import type { Market, ProductLine } from "../../types/domain"
+import {
+  formatGridStrategyPricing,
+  GridStrategiesModal,
+  type GridStrategyCloneValues,
+  resolveGridStatus,
+} from "./GridStrategiesModal"
+
+const MAX_INLINE_CURRENT_CARDS = 2
+const MAX_LIVE_PER_INSTRUMENT = 3
 
 export function GridTradingPanel({
   current,
+  markets,
   productLine: _productLine,
   session,
   assetScales,
   marketQuote,
+  marketQuotes,
+  strategies,
+  loadingStrategies,
+  onRefreshStrategies,
   onNotice,
 }: {
   readonly current: Market | null
+  readonly markets: readonly Market[]
   readonly productLine: ProductLine
   readonly session: AuthSession | null
   readonly assetScales: Readonly<Record<string, string>>
   readonly marketQuote: number | null
+  readonly marketQuotes: Readonly<Record<string, number>>
+  readonly strategies: readonly GridStrategyRecord[]
+  readonly loadingStrategies: boolean
+  readonly onRefreshStrategies: () => Promise<void>
   readonly onNotice: (message: string, failed?: boolean) => void
 }) {
   const locale = useLocale()
+  const isZh = locale.toLowerCase().startsWith("zh")
   const uid = useId()
   const headingId = `${uid}-heading`
   const lowerId = `${uid}-lower`
@@ -48,43 +81,40 @@ export function GridTradingPanel({
   const [touched, setTouched] = useState<Record<string, boolean>>({})
   const [submittedOnce, setSubmittedOnce] = useState(false)
   const [submitting, setSubmitting] = useState(false)
-  const [strategies, setStrategies] = useState<readonly GridStrategyRecord[]>([])
-  const [loadingList, setLoadingList] = useState(false)
-  const [stoppingId, setStoppingId] = useState<number | null>(null)
+  const [busyKey, setBusyKey] = useState<string | null>(null)
+  const [guideOpen, setGuideOpen] = useState(false)
+  const [allModalOpen, setAllModalOpen] = useState(false)
+  const [modalInitialExpandedId, setModalInitialExpandedId] = useState<number | null>(null)
 
   const quoteAsset = current?.quoteAsset ?? "USDT"
   const priceTickUnits = current?.priceTickUnits ?? "100"
   const quoteScale = current ? (assetScales[current.quoteAsset] ?? "2") : "2"
 
-  const reloadStrategies = async () => {
-    if (!session) return
-    setLoadingList(true)
-    try {
-      const list = await loadGridStrategies()
-      setStrategies(list)
-    } catch (reason: unknown) {
-      onNotice(
-        tf("{p0}: {p1}", {
-          p0: t("Grid trading bot"),
-          p1:
-            reason instanceof Error
-              ? reason.message
-              : t("The service is temporarily unavailable. Please try again shortly."),
-        }),
-        true,
-      )
-    } finally {
-      setLoadingList(false)
-    }
-  }
+  const marketMap = useMemo(() => {
+    const map = new Map<string, Market>()
+    for (const m of markets) map.set(m.instrumentId, m)
+    return map
+  }, [markets])
 
-  useEffect(() => {
-    if (session) {
-      void reloadStrategies()
-    } else {
-      setStrategies([])
-    }
-  }, [session?.user.userId])
+  const currentStrategies = useMemo(() => {
+    if (!current) return []
+    return strategies.filter((s) => s.instrumentId === current.instrumentId)
+  }, [strategies, current])
+
+  const currentLiveCount = useMemo(
+    () =>
+      currentStrategies.filter((s) => {
+        const st = resolveGridStatus(s.status)
+        return st === "RUNNING" || st === "PAUSED"
+      }).length,
+    [currentStrategies],
+  )
+
+  const inlineStrategies = useMemo(
+    () => currentStrategies.slice(0, MAX_INLINE_CURRENT_CARDS),
+    [currentStrategies],
+  )
+  const hiddenCurrentCount = Math.max(0, currentStrategies.length - inlineStrategies.length)
 
   const validation = useMemo(() => {
     const low = Number(lowerPrice)
@@ -131,6 +161,17 @@ export function GridTradingPanel({
 
   const showError = (field: string, msg: string) => (submittedOnce || touched[field]) && msg !== ""
 
+  const applyClone = (values: GridStrategyCloneValues, _instrumentId: string) => {
+    setLowerPrice(values.lowerPrice)
+    setUpperPrice(values.upperPrice)
+    setGridCount(values.gridCount)
+    setTotalInvestment(values.totalInvestment)
+    setIsArithmetic(values.isArithmetic)
+    setTouched({})
+    setSubmittedOnce(false)
+    onNotice(isZh ? "已回填网格参数，可直接微调后启动" : "Grid parameters cloned to form")
+  }
+
   const handleCreate = async () => {
     setSubmittedOnce(true)
     if (!session) {
@@ -139,6 +180,15 @@ export function GridTradingPanel({
     }
     if (!current) {
       onNotice(t("Select a market first"), true)
+      return
+    }
+    if (currentLiveCount >= MAX_LIVE_PER_INSTRUMENT) {
+      onNotice(
+        isZh
+          ? `当前合约最多同时运行 ${MAX_LIVE_PER_INSTRUMENT} 个网格策略，请先停止旧策略`
+          : `At most ${MAX_LIVE_PER_INSTRUMENT} active/paused grid bots per contract`,
+        true,
+      )
       return
     }
     if (validation.lowerErr) {
@@ -190,7 +240,7 @@ export function GridTradingPanel({
       setTotalInvestment("")
       setTouched({})
       setSubmittedOnce(false)
-      await reloadStrategies()
+      await onRefreshStrategies()
     } catch (err: unknown) {
       onNotice(err instanceof Error ? err.message : t("Failed to create grid strategy"), true)
     } finally {
@@ -198,16 +248,19 @@ export function GridTradingPanel({
     }
   }
 
-  const handleStop = async (strategyId: number) => {
-    setStoppingId(strategyId)
+  const runInlineAction = async (key: string, fn: () => Promise<unknown>, successMsg: string) => {
+    setBusyKey(key)
     try {
-      await stopGridStrategy(strategyId)
-      onNotice(t("Grid strategy stopped and open orders canceled"))
-      await reloadStrategies()
+      await fn()
+      onNotice(successMsg)
+      await onRefreshStrategies()
     } catch (err: unknown) {
-      onNotice(err instanceof Error ? err.message : t("Failed to stop grid strategy"), true)
+      onNotice(
+        err instanceof Error ? err.message : isZh ? "操作失败，请重试" : "Action failed",
+        true,
+      )
     } finally {
-      setStoppingId(null)
+      setBusyKey(null)
     }
   }
 
@@ -223,9 +276,28 @@ export function GridTradingPanel({
         }}
       >
         <div className="grid-form-header">
-          <h3 id={headingId}>{t("Grid trading bot")}</h3>
+          <div className="grid-form-title-group">
+            <h3 id={headingId}>{t("Grid trading bot")}</h3>
+            <button
+              type="button"
+              className={`grid-help-toggle${guideOpen ? " is-open" : ""}`}
+              aria-expanded={guideOpen}
+              title={isZh ? "网格玩法说明" : "How grid bot works"}
+              onClick={() => setGuideOpen((prev) => !prev)}
+            >
+              <HelpCircle size={13} aria-hidden="true" />
+            </button>
+          </div>
           <span className="badge-tech">{current?.symbol ?? "BTC-USDT"}</span>
         </div>
+
+        {guideOpen ? (
+          <div className="grid-help-popover">
+            {isZh
+              ? "低于市价自动挂买单、高于市价自动挂卖单；每笔成交后在相邻格自动补反向单循环套利。采用全仓单向模式，每合约最多同时运行 3 个策略。"
+              : "Places buy orders below market and sell orders above market, auto-replenishing counter orders on each fill. Uses Cross + One-Way mode (max 3 live bots per contract)."}
+          </div>
+        ) : null}
 
         <fieldset className="grid-mode-selector" aria-label={t("Grid price mode")}>
           <button
@@ -264,7 +336,7 @@ export function GridTradingPanel({
                 value={lowerPrice}
                 onChange={(e) => setLowerPrice(e.target.value)}
                 onBlur={() => setTouched((prev) => ({ ...prev, lower: true }))}
-                placeholder={marketQuote ? (marketQuote * 0.9).toFixed(2) : "55000"}
+                placeholder={marketQuote ? (marketQuote * 0.95).toFixed(2) : "46000"}
                 aria-invalid={showError("lower", validation.lowerErr) || undefined}
                 aria-describedby={
                   showError("lower", validation.lowerErr) ? `${lowerId}-err` : undefined
@@ -297,7 +369,7 @@ export function GridTradingPanel({
                 value={upperPrice}
                 onChange={(e) => setUpperPrice(e.target.value)}
                 onBlur={() => setTouched((prev) => ({ ...prev, upper: true }))}
-                placeholder={marketQuote ? (marketQuote * 1.1).toFixed(2) : "68000"}
+                placeholder={marketQuote ? (marketQuote * 1.05).toFixed(2) : "52000"}
                 aria-invalid={showError("upper", validation.upperErr) || undefined}
                 aria-describedby={
                   showError("upper", validation.upperErr) ? `${upperId}-err` : undefined
@@ -382,18 +454,18 @@ export function GridTradingPanel({
           </div>
         </div>
 
-        {preview && (
+        {preview ? (
           <div className="grid-preview-box">
             <div className="grid-preview-row">
               <span>{t("Gap per grid")}</span>
-              <strong>{preview.stepText}</strong>
+              <strong className="mono">{preview.stepText}</strong>
             </div>
             <div className="grid-preview-row">
               <span>{t("Estimated amount per grid")}</span>
-              <strong>{preview.perGridText}</strong>
+              <strong className="mono">{preview.perGridText}</strong>
             </div>
           </div>
-        )}
+        ) : null}
 
         {!session ? (
           <a className="ticket-sign-in" href="/auth/login">
@@ -408,129 +480,231 @@ export function GridTradingPanel({
 
       <div className="grid-list-card">
         <div className="grid-list-header">
-          <h4>{tf("Running strategies ({p0})", { p0: strategies.length })}</h4>
-          <button
-            type="button"
-            className="refresh-btn"
-            onClick={() => void reloadStrategies()}
-            disabled={loadingList}
-          >
-            {loadingList ? t("Refreshing...") : t("Refresh")}
-          </button>
+          <div className="grid-list-title-wrap">
+            <h4>
+              {isZh ? "当前合约网格" : "Contract bots"}{" "}
+              <span className="grid-quota-badge mono">
+                {currentLiveCount}/{MAX_LIVE_PER_INSTRUMENT}
+              </span>
+            </h4>
+          </div>
+          <div className="grid-list-header-actions">
+            <button
+              type="button"
+              className="grid-view-all-btn"
+              onClick={() => {
+                setModalInitialExpandedId(null)
+                setAllModalOpen(true)
+              }}
+            >
+              <LayoutGrid size={12} aria-hidden="true" />
+              <span>
+                {isZh ? "查看全部" : "View all"} ({strategies.length})
+              </span>
+            </button>
+            <button
+              type="button"
+              className="grid-icon-btn"
+              title={t("Refresh")}
+              aria-label={t("Refresh")}
+              onClick={() => void onRefreshStrategies()}
+              disabled={loadingStrategies}
+            >
+              <RefreshCw size={13} className={loadingStrategies ? "spin" : ""} aria-hidden="true" />
+            </button>
+          </div>
         </div>
 
-        {strategies.length === 0 ? (
+        {inlineStrategies.length === 0 ? (
           <div className="empty-strategies">
             <p>
-              {t(
-                "No grid strategies yet. Set the parameters above to buy low and sell high automatically.",
-              )}
+              {isZh
+                ? `当前 ${current?.symbol ?? ""} 暂无网格策略`
+                : `No grid bots on ${current?.symbol ?? "this contract"} yet`}
             </p>
           </div>
         ) : (
           <div className="grid-strategy-cards">
-            {strategies.map((st) => {
-              const isRunning = st.status === "ACTIVE" || st.status === "RUNNING"
-              const low = stepUnitsToDecimal(st.lowerPriceTicks, priceTickUnits, quoteScale)
-              const high = stepUnitsToDecimal(st.upperPriceTicks, priceTickUnits, quoteScale)
-              const invest = stepUnitsToDecimal(st.totalInvestmentUnits, "1", quoteScale)
+            {inlineStrategies.map((st) => {
+              const normStatus = resolveGridStatus(st.status)
+              const fmt = formatGridStrategyPricing(st, marketMap, assetScales, quoteAsset)
+              const currentTicks =
+                marketQuote && fmt.market
+                  ? Number(
+                      decimalToStepUnits(String(marketQuote), fmt.priceTickUnits, fmt.quoteScale),
+                    )
+                  : 0
               return (
                 <div key={st.strategyId} className="grid-strategy-item">
                   <div className="grid-strategy-top">
                     <div className="grid-strategy-title">
-                      <span className="symbol-cell">{st.instrumentId}</span>
+                      <span className="symbol-cell">{fmt.symbol}</span>
                       <span className="grid-mode-tag">
                         {st.isArithmetic ? t("Arithmetic") : t("Geometric")}
                       </span>
                     </div>
-                    <span
-                      className={`status-pill ${isRunning ? "status-running" : "status-stopped"}`}
-                    >
-                      {isRunning ? t("Running") : t("Stopped")}
+                    <span className={`status-pill status-${normStatus.toLowerCase()}`}>
+                      {normStatus === "RUNNING"
+                        ? t("Running")
+                        : normStatus === "PAUSED"
+                          ? isZh
+                            ? "已暂停"
+                            : "Paused"
+                          : t("Stopped")}
                     </span>
                   </div>
+
                   <div className="grid-strategy-metrics">
                     <div>
                       <span>{t("Price range")}</span>
-                      <strong>
-                        {low} - {high}
+                      <strong className="mono">
+                        {fmt.low} – {fmt.high}
                       </strong>
                     </div>
                     <div>
                       <span>{t("Grid count")}</span>
-                      <strong>{tf("{p0} grids", { p0: st.gridCount })}</strong>
-                    </div>
-                    <div>
-                      <span>{t("Invested")}</span>
-                      <strong>
-                        {invest} {quoteAsset}
-                      </strong>
-                    </div>
-                    <div>
-                      <span>{t("Filled")}</span>
-                      <strong className="profit-cell">
+                      <strong className="mono">
+                        {tf("{p0} grids", { p0: st.gridCount })} ·{" "}
                         {tf("{p0} fills", { p0: st.matchedTradeCount })}
                       </strong>
                     </div>
                   </div>
-                  {isRunning && (
-                    <div className="grid-strategy-actions">
+
+                  <div className="grid-strategy-actions">
+                    <button
+                      type="button"
+                      className="grid-inline-btn"
+                      title={isZh ? "查看档位明细" : "View levels"}
+                      onClick={() => {
+                        setModalInitialExpandedId(st.strategyId)
+                        setAllModalOpen(true)
+                      }}
+                    >
+                      <ListTree size={12} aria-hidden="true" />
+                      <span>{isZh ? "明细" : "Levels"}</span>
+                    </button>
+                    <button
+                      type="button"
+                      className="grid-inline-btn"
+                      title={isZh ? "复用参数" : "Clone"}
+                      onClick={() =>
+                        applyClone(
+                          {
+                            lowerPrice: fmt.low,
+                            upperPrice: fmt.high,
+                            gridCount: String(st.gridCount),
+                            totalInvestment: fmt.invest,
+                            isArithmetic: st.isArithmetic,
+                          },
+                          st.instrumentId,
+                        )
+                      }
+                    >
+                      <Copy size={11} aria-hidden="true" />
+                    </button>
+                    {normStatus === "RUNNING" ? (
                       <button
                         type="button"
-                        className="stop-btn"
-                        disabled={stoppingId === st.strategyId}
-                        onClick={() => void handleStop(st.strategyId)}
+                        className="grid-inline-btn is-warn"
+                        disabled={busyKey !== null}
+                        onClick={() =>
+                          void runInlineAction(
+                            `pause-${st.strategyId}`,
+                            () => pauseGridStrategy(st.strategyId),
+                            isZh ? "网格策略已暂停" : "Grid strategy paused",
+                          )
+                        }
                       >
-                        {stoppingId === st.strategyId ? t("Stopping...") : t("Stop and cancel")}
+                        <Pause size={11} aria-hidden="true" />
+                        <span>{isZh ? "暂停" : "Pause"}</span>
                       </button>
-                    </div>
-                  )}
+                    ) : null}
+                    {normStatus === "PAUSED" ? (
+                      <button
+                        type="button"
+                        className="grid-inline-btn is-up"
+                        disabled={busyKey !== null}
+                        onClick={() =>
+                          void runInlineAction(
+                            `resume-${st.strategyId}`,
+                            () => resumeGridStrategy(st.strategyId, currentTicks),
+                            isZh ? "网格策略已恢复" : "Grid strategy resumed",
+                          )
+                        }
+                      >
+                        <Play size={11} aria-hidden="true" />
+                        <span>{isZh ? "恢复" : "Resume"}</span>
+                      </button>
+                    ) : null}
+                    {normStatus !== "STOPPED" ? (
+                      <button
+                        type="button"
+                        className="grid-inline-btn is-danger"
+                        disabled={busyKey !== null}
+                        onClick={() =>
+                          void runInlineAction(
+                            `stop-${st.strategyId}`,
+                            () => stopGridStrategy(st.strategyId),
+                            t("Grid strategy stopped and open orders canceled"),
+                          )
+                        }
+                      >
+                        <Square size={10} aria-hidden="true" />
+                        <span>{isZh ? "停止" : "Stop"}</span>
+                      </button>
+                    ) : (
+                      <button
+                        type="button"
+                        className="grid-inline-btn is-danger"
+                        disabled={busyKey !== null}
+                        onClick={() =>
+                          void runInlineAction(
+                            `del-${st.strategyId}`,
+                            () => deleteGridStrategy(st.strategyId),
+                            isZh ? "已删除策略记录" : "Strategy deleted",
+                          )
+                        }
+                      >
+                        <Trash2 size={11} aria-hidden="true" />
+                        <span>{isZh ? "删除" : "Delete"}</span>
+                      </button>
+                    )}
+                  </div>
                 </div>
               )
             })}
+            {hiddenCurrentCount > 0 ? (
+              <button
+                type="button"
+                className="grid-more-banner"
+                onClick={() => {
+                  setModalInitialExpandedId(null)
+                  setAllModalOpen(true)
+                }}
+              >
+                {isZh
+                  ? `还有 ${hiddenCurrentCount} 个当前合约策略，点击查看全部`
+                  : `+${hiddenCurrentCount} more on this contract — view all`}
+              </button>
+            ) : null}
           </div>
         )}
       </div>
 
-      <section
-        className="grid-guide-card"
-        aria-label={t("How grid trading works and how to use it")}
-      >
-        <div className="grid-guide-header">
-          <h4>{t("How grid trading works")}</h4>
-        </div>
-        <p className="grid-guide-summary">
-          {t(
-            "A grid bot places orders across a price range and earns the gap when the market moves back and forth.",
-          )}
-        </p>
-        <ul className="grid-guide-list">
-          <li>
-            <strong>{t("Automatic orders:")}</strong>{" "}
-            {t(
-              "After it starts, buy orders sit below the market and sell orders sit above it. A filled buy places a sell one grid higher, and a filled sell places a buy one grid lower.",
-            )}
-          </li>
-          <li>
-            <strong>{t("Arithmetic vs geometric:")}</strong>{" "}
-            {t(
-              "An arithmetic grid keeps a fixed price gap and suits a narrow range. A geometric grid keeps a fixed percentage and suits a wider range.",
-            )}
-          </li>
-          <li>
-            <strong>{t("Steps:")}</strong>{" "}
-            {t(
-              "Enter the lower price, upper price, and grid count from 2 to 150. Then enter the investment and create the strategy. Fills appear under running strategies, and you can stop and cancel orders at any time.",
-            )}
-          </li>
-          <li>
-            <strong>{t("Risk:")}</strong>{" "}
-            {t(
-              "If price leaves the range, the bot stops opening new arbitrage orders. Keep enough available balance or margin, and choose a range you can hold.",
-            )}
-          </li>
-        </ul>
-      </section>
+      <GridStrategiesModal
+        open={allModalOpen}
+        initialExpandedId={modalInitialExpandedId}
+        currentInstrumentId={current?.instrumentId ?? null}
+        strategies={strategies}
+        markets={markets}
+        assetScales={assetScales}
+        marketQuotes={marketQuotes}
+        loading={loadingStrategies}
+        onClose={() => setAllModalOpen(false)}
+        onRefresh={onRefreshStrategies}
+        onClone={applyClone}
+        onNotice={onNotice}
+      />
     </div>
   )
 }

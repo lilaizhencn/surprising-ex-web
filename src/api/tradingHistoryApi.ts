@@ -146,9 +146,58 @@ export async function loadGridStrategies(): Promise<readonly GridStrategyRecord[
   return res as unknown as readonly GridStrategyRecord[]
 }
 
+export interface GridLevelRecord {
+  readonly levelIndex: number
+  readonly priceTicks: number
+  readonly side: string
+  readonly quantitySteps: number
+  readonly orderId: number
+  readonly status: string
+}
+
+export interface GridStrategyDetailResponse {
+  readonly strategy: GridStrategyRecord
+  readonly levels: readonly GridLevelRecord[]
+}
+
+export async function loadGridStrategyDetail(
+  strategyId: number | string,
+): Promise<GridStrategyDetailResponse> {
+  const res = await request(`/api/v1/trading/grid/${strategyId}`, GenericObjectSchema)
+  return res as unknown as GridStrategyDetailResponse
+}
+
 export async function stopGridStrategy(strategyId: number | string): Promise<GridStrategyRecord> {
   const res = await request(`/api/v1/trading/grid/${strategyId}/stop`, GenericObjectSchema, {
     method: "POST",
   })
   return res as unknown as GridStrategyRecord
+}
+
+export async function pauseGridStrategy(strategyId: number | string): Promise<GridStrategyRecord> {
+  const res = await request(`/api/v1/trading/grid/${strategyId}/pause`, GenericObjectSchema, {
+    method: "POST",
+  })
+  return res as unknown as GridStrategyRecord
+}
+
+export async function resumeGridStrategy(
+  strategyId: number | string,
+  currentPriceTicks = 0,
+): Promise<GridStrategyRecord> {
+  const query = currentPriceTicks > 0 ? `?currentPriceTicks=${currentPriceTicks}` : ""
+  const res = await request(
+    `/api/v1/trading/grid/${strategyId}/resume${query}`,
+    GenericObjectSchema,
+    {
+      method: "POST",
+    },
+  )
+  return res as unknown as GridStrategyRecord
+}
+
+export async function deleteGridStrategy(strategyId: number | string): Promise<void> {
+  await request(`/api/v1/trading/grid/${strategyId}`, GenericObjectSchema.optional(), {
+    method: "DELETE",
+  })
 }
