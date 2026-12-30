@@ -221,7 +221,7 @@
 .compact-trading-table thead {
   position: sticky;
   inset-block-start: 0;
-  z-index: 2;
+  z-index: 4;
 }
 
 .compact-trading-table th {
@@ -231,9 +231,17 @@
   font-weight: 500;
   letter-spacing: 0.02em;
   color: var(--color-ink-subtle, var(--color-ink-muted));
-  background: var(--color-surface-muted);
+  background: var(--bg-elevated-1);
   border-bottom: 1px solid var(--border-subtle, var(--color-border));
   white-space: nowrap;
+}
+
+.compact-trading-table thead th:last-child {
+  position: sticky;
+  right: 0;
+  z-index: 5;
+  background: var(--bg-elevated-1);
+  box-shadow: -1px 0 0 var(--border-subtle, var(--color-border));
 }
 
 .compact-trading-table td {
