@@ -50,7 +50,7 @@ describe("account switcher", () => {
     expect(html).toContain("Switch account")
     expect(html).toContain("Main account")
     expect(html).toContain("bot")
-    expect(html).toContain("Frozen")
+    expect(html).not.toContain("Frozen")
     expect(html).toMatch(/aria-current="true"[^>]*>[\s\S]*Parent/)
   })
 
@@ -59,7 +59,8 @@ describe("account switcher", () => {
       createElement(AccountSwitcher, { session: switched, accounts }),
     )
     expect(html).toContain('aria-current="true"')
-    expect(html).toContain("UID 2001")
+    expect(html).not.toContain("UID 2001")
+    expect(html).toContain("Sub-account")
     const selected = html.split('aria-current="true"')[1] ?? ""
     expect(selected).toContain("bot")
     expect(selected).not.toContain("Main account")

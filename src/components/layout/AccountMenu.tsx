@@ -3,13 +3,14 @@ import {
   ChevronRight,
   CircleUserRound,
   ClipboardList,
+  Crown,
   LogOut,
   ShieldCheck,
   Users,
   Wallet,
 } from "lucide-react"
 import { useEffect, useRef, useState } from "react"
-import { loadSubAccounts, type SubAccountRecord } from "../../api/accountApi"
+import { loadMyVipStatus, loadSubAccounts, type SubAccountRecord } from "../../api/accountApi"
 import { switchOperatingAccount } from "../../api/subAccountApi"
 import type { AuthSession } from "../../api/types"
 import { t } from "../../i18n"
@@ -26,9 +27,25 @@ export function AccountMenu({
   readonly onLogout: () => void
 }) {
   const [open, setOpen] = useState(false)
+  const [vipLevel, setVipLevel] = useState<number>(0)
   const container = useRef<HTMLDivElement>(null)
   const trigger = useRef<HTMLButtonElement>(null)
   useEffect(() => setOpen(false), [pathname])
+  useEffect(() => {
+    let cancelled = false
+    void loadMyVipStatus()
+      .then((status) => {
+        if (cancelled) return
+        const level = Number(status.currentTierLevel ?? 0)
+        if (Number.isFinite(level) && level >= 0) setVipLevel(level)
+      })
+      .catch(() => {
+        // default VIP 0
+      })
+    return () => {
+      cancelled = true
+    }
+  }, [session.user.userId])
   useEffect(() => {
     if (!open) return
     const outside = (event: PointerEvent) => {
@@ -71,18 +88,14 @@ export function AccountMenu({
       <button
         ref={trigger}
         type="button"
-        className={session.user.displayName ? "nav-account nav-account-named" : "nav-account"}
+        className="nav-account"
         aria-label={t("Overview")}
+        title={accountLabel}
         aria-expanded={open}
         aria-haspopup="menu"
         onClick={() => setOpen((value) => !value)}
       >
-        <CircleUserRound size={19} className="nav-account-trigger-icon" />
-        {session.user.displayName ? (
-          <span className="nav-display-name" title={session.user.displayName}>
-            {session.user.displayName}
-          </span>
-        ) : null}
+        <CircleUserRound size={20} className="nav-account-trigger-icon" />
       </button>
       {open ? (
         <div className="nav-account-menu" role="menu">
@@ -93,9 +106,14 @@ export function AccountMenu({
             <div className="nav-account-meta">
               <div className="nav-account-name-row">
                 <strong>{accountLabel}</strong>
-                <span className={`nav-account-role-pill ${isMain ? "main" : "sub"}`}>
-                  {isMain ? t("Main account") : t("Sub-account")}
-                </span>
+                {isMain ? (
+                  <span className="nav-account-vip-pill">
+                    <Crown size={11} aria-hidden="true" />
+                    VIP {vipLevel}
+                  </span>
+                ) : (
+                  <span className="nav-account-role-pill sub">{t("Sub-account")}</span>
+                )}
               </div>
               {session.user.email && session.user.email !== accountLabel ? (
                 <small>{session.user.email}</small>
@@ -202,29 +220,28 @@ export function AccountSwitcher({
       <div className="nav-account-switcher-label">{t("Switch account")}</div>
       <AccountChoice
         label={parentLabel}
-        detail={t("Main account")}
+        badge={t("Main account")}
+        badgeTone="main"
         selected={selected === String(parentId)}
         pending={pending != null && String(pending) === String(parentId)}
         onSelect={() => void select(parentId)}
       />
-      {(loaded ?? []).map((account) => {
-        const status =
-          account.status === "FROZEN"
-            ? t("Frozen")
-            : account.permissions === "READONLY"
-              ? t("Read only")
-              : t("Sub-account")
-        return (
-          <AccountChoice
-            key={String(account.subUserId)}
-            label={account.subAccountName || `UID ${account.subUserId}`}
-            detail={`UID ${account.subUserId} · ${status}`}
-            selected={selected === String(account.subUserId)}
-            pending={pending != null && String(pending) === String(account.subUserId)}
-            onSelect={() => void select(account.subUserId)}
-          />
-        )
-      })}
+      {(loaded ?? [])
+        .filter((account) => account.status.toUpperCase() !== "FROZEN")
+        .map((account) => {
+          const isReadOnly = account.permissions.toUpperCase() === "READONLY"
+          return (
+            <AccountChoice
+              key={String(account.subUserId)}
+              label={account.subAccountName || t("Sub-account")}
+              badge={isReadOnly ? t("Read only") : t("Sub-account")}
+              badgeTone={isReadOnly ? "readonly" : "sub"}
+              selected={selected === String(account.subUserId)}
+              pending={pending != null && String(pending) === String(account.subUserId)}
+              onSelect={() => void select(account.subUserId)}
+            />
+          )
+        })}
       {loadError ? <div className="nav-account-switcher-error">{loadError}</div> : null}
     </div>
   )
@@ -232,13 +249,15 @@ export function AccountSwitcher({
 
 export function AccountChoice({
   label,
-  detail,
+  badge,
+  badgeTone,
   selected,
   pending,
   onSelect,
 }: {
   readonly label: string
-  readonly detail: string
+  readonly badge: string
+  readonly badgeTone: "main" | "sub" | "readonly"
   readonly selected: boolean
   readonly pending?: boolean
   readonly onSelect: () => void
@@ -257,8 +276,8 @@ export function AccountChoice({
         {label.trim().slice(0, 1).toUpperCase()}
       </span>
       <span className="nav-account-choice-label">
-        <span>{label}</span>
-        <small>{detail}</small>
+        <span className="nav-account-choice-name">{label}</span>
+        <span className={`nav-choice-badge tone-${badgeTone}`}>{badge}</span>
       </span>
       {selected ? <Check size={14} className="nav-choice-check" aria-hidden="true" /> : null}
     </button>

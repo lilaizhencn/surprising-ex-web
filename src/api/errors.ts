@@ -90,11 +90,41 @@ register(
   "GATEWAY_BUSY RATE_LIMIT_STORAGE_UNAVAILABLE",
   "The gateway is temporarily busy. Check the result before retrying.",
 )
+register("LOGIN_PASSWORD_INVALID", "Incorrect login password.")
+register("LOGIN_VERIFICATION_INVALID", "Incorrect verification code. Check all required codes.")
+register(
+  "LOGIN_CHALLENGE_EXPIRED",
+  "Verification expired or too many attempts. Please start again.",
+)
+register("LOGIN_VERIFICATION_RATE_LIMITED", "Too many requests. Please wait before trying again.")
+register("LOGIN_SMS_UNAVAILABLE", "SMS verification is not configured yet.")
+register("LOGIN_CODE_DELIVERY_FAILED", "Unable to send verification codes. Please try again later.")
+register("LOGIN_RECENT_AUTHENTICATION_REQUIRED", "Sign in again before changing security settings.")
+register("LOGIN_CONTACT_INVALID", "Enter a valid email address or international phone number.")
+register(
+  "LOGIN_CONTACT_MISSING",
+  "Bind an email address or phone number before enabling this method.",
+)
+register("LOGIN_SECURITY_CHANGED", "Security settings changed. Please contact support.")
+register(
+  "LOGIN_MFA_ENROLLMENT_REQUIRED",
+  "This account requires an enrolled authenticator. Please contact support.",
+)
+register("MAX_SUB_ACCOUNTS_REACHED", "A main account can have at most 10 sub-accounts.")
+register(
+  "WITHDRAWAL_SECURITY_HOLD",
+  "Withdrawals are temporarily restricted for 24 hours after a security change.",
+)
 
 const validationMessages: Record<string, string> = {
   "leveragePpm exceeds instrument max leverage":
     messages["LEVERAGE_EXCEEDS_INSTRUMENT_LIMIT"] ?? "",
   "leveragePpm must be at least 1x": "Please enter leverage within the allowed range.",
+  "current password is invalid": "Incorrect current password.",
+  "invalid totp code": "Incorrect Google Authenticator code.",
+  "invalid email verification code": "Incorrect email verification code.",
+  "withdrawal security scene cannot be disabled":
+    "Withdrawal security verification is required and cannot be disabled.",
 }
 
 export interface AccountFrozenInfo {
@@ -151,6 +181,9 @@ export function apiErrorMessage(payload: unknown, status: number, mutating = fal
   ]
   for (const value of fields) {
     if (typeof value !== "string") continue
+    if (/withdrawals are temporarily restricted until/i.test(value)) {
+      return t("Withdrawals are temporarily restricted for 24 hours after a security change.")
+    }
     for (const token of value.match(/\b[A-Z][A-Z_]{2,}\b/g) ?? []) {
       if (messages[token]) return t(messages[token])
     }

@@ -6,6 +6,7 @@ import {
   issueSecurityChallenge,
   loadAssetScales,
   loadBalances,
+  loadMfaStatus,
   loadRuntimeProducts,
   loadWithdrawalSubmission,
   quoteWithdrawal,
@@ -555,6 +556,33 @@ function WithdrawalForm({ session }: { readonly session: AuthSession }) {
     </Panel>
   )
 
+  const [withdrawRestrictedUntil, setWithdrawRestrictedUntil] = useState<string | null>(null)
+  const [holdNowMs, setHoldNowMs] = useState(() => Date.now())
+
+  useEffect(() => {
+    const controller = new AbortController()
+    void loadMfaStatus(controller.signal)
+      .then((status) => {
+        if (!controller.signal.aborted) {
+          setWithdrawRestrictedUntil(status.withdrawalsRestrictedUntil ?? null)
+        }
+      })
+      .catch(() => {
+        // best-effort check; server still enforces on submit
+      })
+    return () => controller.abort()
+  }, [readScope])
+
+  const holdUntilMs = withdrawRestrictedUntil ? Date.parse(withdrawRestrictedUntil) : Number.NaN
+  const holdRemainingMs =
+    Number.isFinite(holdUntilMs) && holdUntilMs > holdNowMs ? holdUntilMs - holdNowMs : 0
+  const securityHoldActive = holdRemainingMs > 0
+  useEffect(() => {
+    if (!securityHoldActive) return
+    const timer = window.setInterval(() => setHoldNowMs(Date.now()), 1000)
+    return () => window.clearInterval(timer)
+  }, [securityHoldActive])
+
   const withdrawCatalogLoading = catalog?.key !== readScope && !catalogError
   const withdrawUnavailable = Boolean(
     catalogError || (!withdrawCatalogLoading && assets.length === 0),
@@ -574,6 +602,15 @@ function WithdrawalForm({ session }: { readonly session: AuthSession }) {
         <KycExpiredBlocker action="withdraw" expiresAt={kycState.expiresAt} />
       ) : (
         <>
+          {securityHoldActive ? (
+            <div className="security-hold-banner" role="alert">
+              <CircleAlert size={16} aria-hidden="true" />
+              <span>
+                {t("Withdrawals are temporarily restricted for 24 hours after a security change.")}{" "}
+                <strong className="mono">{formatHoldRemaining(holdRemainingMs)}</strong>
+              </span>
+            </div>
+          ) : null}
           <div className="withdraw-layout">
             <div className="withdraw-main">
               {recovery.error ? (
@@ -904,13 +941,14 @@ function WithdrawalForm({ session }: { readonly session: AuthSession }) {
                       key={pending ? "retry-original-withdrawal" : "review-new-withdrawal"}
                       loading={busy}
                       disabled={
-                        !pending &&
-                        (!selectedAsset ||
-                          !network ||
-                          !scale ||
-                          availableUnits === null ||
-                          !!catalogError ||
-                          !!cashError)
+                        securityHoldActive ||
+                        (!pending &&
+                          (!selectedAsset ||
+                            !network ||
+                            !scale ||
+                            availableUnits === null ||
+                            !!catalogError ||
+                            !!cashError))
                       }
                       onClick={() => (pending ? void send(pending, true) : void openReview())}
                     >
@@ -1024,6 +1062,14 @@ function WithdrawalDetails({ intent }: { readonly intent: WithdrawalIntent }) {
       </div>
     </dl>
   )
+}
+function formatHoldRemaining(ms: number): string {
+  const totalSec = Math.max(0, Math.floor(ms / 1000))
+  const hours = Math.floor(totalSec / 3600)
+  const mins = Math.floor((totalSec % 3600) / 60)
+  const secs = totalSec % 60
+  const pad = (n: number) => String(n).padStart(2, "0")
+  return `${pad(hours)}:${pad(mins)}:${pad(secs)}`
 }
 function readRecovery(userId: string): Recovery {
   try {

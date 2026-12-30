@@ -1,5 +1,6 @@
 import { ArrowLeftRight, KeyRound, Lock, LogIn, ShieldAlert, ShieldCheck } from "lucide-react"
 import { useEffect, useRef, useState } from "react"
+import { ApiError } from "../../api/client"
 import {
   changePassword,
   issueSecurityChallenge,
@@ -7,6 +8,7 @@ import {
   loadSecurityScenes,
   updateSecurityScene,
 } from "../../api/endpoints"
+import { FloatingToast, type FloatingToastData } from "../../components/ui/FloatingToast"
 import { Button, Field, Panel, StateView } from "../../components/ui/Primitives"
 import { t } from "../../i18n"
 import { useSession } from "../../state/session"
@@ -53,6 +55,8 @@ function sceneVisual(sceneCode: string) {
 function AccountSecurityForUser() {
   const [scenes, setScenes] = useState<Scene[] | null>(null)
   const [mfa, setMfa] = useState<boolean | null>(null)
+  const [withdrawRestrictedUntil, setWithdrawRestrictedUntil] = useState<string | null>(null)
+  const [nowMs, setNowMs] = useState(() => Date.now())
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState("")
   const [reload, setReload] = useState(0)
@@ -62,13 +66,14 @@ function AccountSecurityForUser() {
   const [confirmation, setConfirmation] = useState("")
   const [email, setEmail] = useState("")
   const [totp, setTotp] = useState("")
-  const [message, setMessage] = useState("")
-  const [info, setInfo] = useState("")
-  const [notice, setNotice] = useState("")
+  const [toast, setToast] = useState<FloatingToastData | null>(null)
   const [busy, setBusy] = useState<"send" | "write" | "">("")
   const [writeBlocked, setWriteBlocked] = useState(false)
   const lifetime = useRef<AbortController | null>(null)
   const lock = useRef(false)
+  const showToast = (message: string, tone: FloatingToastData["tone"] = "error") => {
+    setToast({ id: Date.now(), message, tone })
+  }
   useEffect(() => {
     const abort = new AbortController()
     lifetime.current = abort
@@ -86,8 +91,12 @@ function AccountSecurityForUser() {
         const errors: string[] = []
         if (preferences.status === "fulfilled") setScenes(preferences.value)
         else errors.push(readError(preferences.reason))
-        if (security.status === "fulfilled") setMfa(security.value.enabled)
-        else errors.push(t("Security requirements are unavailable. Refresh before making changes."))
+        if (security.status === "fulfilled") {
+          setMfa(security.value.enabled)
+          setWithdrawRestrictedUntil(security.value.withdrawalsRestrictedUntil ?? null)
+        } else {
+          errors.push(t("Security requirements are unavailable. Refresh before making changes."))
+        }
         if (preferences.status === "fulfilled" && security.status === "fulfilled")
           setWriteBlocked(false)
         setError(errors.join("\n"))
@@ -96,6 +105,16 @@ function AccountSecurityForUser() {
     )
     return () => abort.abort()
   }, [reload])
+  const restrictedUntilMs = withdrawRestrictedUntil
+    ? Date.parse(withdrawRestrictedUntil)
+    : Number.NaN
+  const restrictionRemainingMs =
+    Number.isFinite(restrictedUntilMs) && restrictedUntilMs > nowMs ? restrictedUntilMs - nowMs : 0
+  useEffect(() => {
+    if (restrictionRemainingMs <= 0) return
+    const timer = window.setInterval(() => setNowMs(Date.now()), 1000)
+    return () => window.clearInterval(timer)
+  }, [restrictionRemainingMs > 0])
   const refresh = () => setReload((value) => value + 1)
   const clear = () => {
     setAction(null)
@@ -104,8 +123,6 @@ function AccountSecurityForUser() {
     setConfirmation("")
     setEmail("")
     setTotp("")
-    setMessage("")
-    setInfo("")
   }
   const close = () => {
     if (!lock.current) clear()
@@ -113,7 +130,6 @@ function AccountSecurityForUser() {
   const begin = (next: Action) => {
     if (lock.current || mfa === null || writeBlocked) return
     clear()
-    setNotice("")
     setAction(next)
   }
   const send = async () => {
@@ -121,16 +137,14 @@ function AccountSecurityForUser() {
     if (!action || !signal || signal.aborted || lock.current) return
     lock.current = true
     setBusy("send")
-    setMessage("")
-    setInfo("")
     try {
       await issueSecurityChallenge(
         action.type === "password" ? "CHANGE_PASSWORD" : "SECURITY_SETTINGS",
         signal,
       )
-      if (!signal.aborted) setInfo(t("Verification code sent. Check your email."))
+      if (!signal.aborted) showToast(t("Verification code sent. Check your email."), "info")
     } catch (reason) {
-      if (!signal.aborted) setMessage(readError(reason))
+      if (!signal.aborted) showToast(readError(reason), "error")
     } finally {
       lock.current = false
       if (!signal.aborted) setBusy("")
@@ -139,18 +153,16 @@ function AccountSecurityForUser() {
   const submit = async () => {
     const signal = lifetime.current?.signal
     if (!action || mfa === null || !signal || signal.aborted || lock.current || writeBlocked) return
-    setMessage("")
-    setInfo("")
     if (
       !email.trim() ||
       (mfa && !totp.trim()) ||
       (action.type === "password" && (!currentPassword || !newPassword || !confirmation))
     ) {
-      setMessage(t("Complete the required fields."))
+      showToast(t("Complete the required fields."), "error")
       return
     }
     if (action.type === "password" && newPassword !== confirmation) {
-      setMessage(t("The new passwords do not match."))
+      showToast(t("The new passwords do not match."), "error")
       return
     }
     lock.current = true
@@ -168,15 +180,17 @@ function AccountSecurityForUser() {
         )
       if (!signal.aborted) {
         clear()
-        setNotice(t("Security setting updated."))
+        showToast(t("Security setting updated."), "success")
         refresh()
       }
     } catch (reason) {
       if (!signal.aborted) {
-        setMessage(readError(reason))
+        showToast(readError(reason), "error")
         setEmail("")
         setTotp("")
-        setWriteBlocked(true)
+        const isClientError =
+          reason instanceof ApiError && [400, 401, 403, 404, 422, 429].includes(reason.status)
+        if (!isClientError) setWriteBlocked(true)
       }
     } finally {
       lock.current = false
@@ -185,15 +199,20 @@ function AccountSecurityForUser() {
   }
   return (
     <div className="account-content security-tools-page">
+      <FloatingToast toast={toast} onDismiss={() => setToast(null)} />
+      {restrictionRemainingMs > 0 ? (
+        <div className="security-hold-banner" role="status">
+          <ShieldAlert size={16} aria-hidden="true" />
+          <span>
+            {t("Withdrawals are temporarily restricted for 24 hours after a security change.")}{" "}
+            <strong className="mono">{formatCountdown(restrictionRemainingMs)}</strong>
+          </span>
+        </div>
+      ) : null}
       {error ? (
         <Panel>
           <StateView kind="error" message={error} retry={refresh} />
         </Panel>
-      ) : null}
-      {notice ? (
-        <p role="status" className="security-notice">
-          {notice}
-        </p>
       ) : null}
       {writeBlocked && !action ? (
         <Panel>
@@ -326,12 +345,6 @@ function AccountSecurityForUser() {
               sending={busy === "send"}
               onSend={() => void send()}
             />
-            {info ? <p role="status">{info}</p> : null}
-            {message ? (
-              <p role="alert" className="inline-error">
-                {message}
-              </p>
-            ) : null}
             {writeBlocked ? (
               <>
                 <p>
@@ -377,6 +390,14 @@ function sceneLabel(code: string) {
       } as Record<string, string>
     )[code] ?? code
   )
+}
+function formatCountdown(ms: number): string {
+  const totalSec = Math.max(0, Math.floor(ms / 1000))
+  const hours = Math.floor(totalSec / 3600)
+  const mins = Math.floor((totalSec % 3600) / 60)
+  const secs = totalSec % 60
+  const pad = (n: number) => String(n).padStart(2, "0")
+  return `${pad(hours)}:${pad(mins)}:${pad(secs)}`
 }
 function readError(reason: unknown) {
   return reason instanceof Error ? reason.message : t("Request failed. Please try again later.")

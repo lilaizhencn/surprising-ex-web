@@ -119,6 +119,49 @@
   background: rgba(139, 92, 246, 0.18);
   color: #a78bfa;
 }
+.nav-account-vip-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  flex-shrink: 0;
+  padding: 2px 7px;
+  border-radius: var(--radius-pill);
+  background: linear-gradient(135deg, rgba(245, 158, 11, 0.24), rgba(234, 179, 8, 0.14));
+  border: var(--hairline-width) solid rgba(245, 158, 11, 0.45);
+  color: #fbbf24;
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.03em;
+}
+.nav-account-choice-name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 13px;
+  color: var(--text-primary);
+}
+.nav-choice-badge {
+  display: inline-flex;
+  align-items: center;
+  align-self: flex-start;
+  padding: 1px 6px;
+  border-radius: var(--radius-pill);
+  font-size: 10px;
+  font-weight: 600;
+  line-height: 1.4;
+}
+.nav-choice-badge.tone-main {
+  background: rgba(0, 229, 255, 0.14);
+  color: var(--aurora-cyan);
+}
+.nav-choice-badge.tone-sub {
+  background: rgba(139, 92, 246, 0.18);
+  color: #a78bfa;
+}
+.nav-choice-badge.tone-readonly {
+  background: rgba(148, 163, 184, 0.16);
+  color: var(--text-secondary);
+}
 .nav-account-header small {
   font-size: var(--text-2xs);
   color: var(--text-tertiary);

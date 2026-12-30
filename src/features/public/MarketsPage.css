@@ -150,10 +150,24 @@
 }
 .market-results .markets-table th,
 .market-results .markets-table td {
-  height: 58px;
+  height: 52px;
+  font-size: 13px;
 }
 .market-results .markets-table th {
-  height: 44px;
+  height: 42px;
+  font-size: 12px;
+}
+.market-results .markets-table td.number .mono,
+.market-results .markets-table td.number {
+  font-size: 13px;
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+}
+.market-results .markets-table tbody tr {
+  transition: background-color 140ms var(--ease-standard);
+}
+.market-results .markets-table tbody tr:hover {
+  background: var(--bg-elevated-2);
 }
 .market-list-name {
   display: inline-flex;
@@ -213,8 +227,9 @@
   margin: var(--space-5) 0;
 }
 .market-card-quote > div > .mono {
-  font-size: var(--font-h3);
+  font-size: 17px;
   font-weight: 600;
+  font-variant-numeric: tabular-nums;
   overflow-wrap: anywhere;
 }
 .market-card-quote > .badge {

@@ -1,9 +1,10 @@
 import QRCode from "qrcode"
 import "./LoginVerificationSettings.css"
-import { Fingerprint, KeyRound, Mail, Smartphone } from "lucide-react"
+import { Fingerprint, KeyRound, Mail, ShieldAlert, Smartphone } from "lucide-react"
 import { useEffect, useRef, useState } from "react"
 import { authApi } from "../../api/endpoints"
 import type { LoginChallenge } from "../../api/types"
+import { FloatingToast, type FloatingToastData } from "../../components/ui/FloatingToast"
 import { Button, Field, Panel } from "../../components/ui/Primitives"
 import { t } from "../../i18n"
 import { LoginVerificationDialog, verificationMessage } from "../auth/LoginVerificationDialog"
@@ -39,7 +40,10 @@ export function LoginVerificationSettings({
   const [challenge, setChallenge] = useState<LoginChallenge | null>(null)
   const [enrollment, setEnrollment] = useState<{ secret: string; qr: string } | null>(null)
   const [busy, setBusy] = useState(false)
-  const [error, setError] = useState("")
+  const [toast, setToast] = useState<FloatingToastData | null>(null)
+  const showToast = (message: string, tone: FloatingToastData["tone"] = "error") => {
+    setToast({ id: Date.now(), message, tone })
+  }
   useEffect(() => {
     alive.current = true
     let current = true
@@ -51,7 +55,7 @@ export function LoginVerificationSettings({
         setSettingsLoaded(true)
       })
       .catch((reason) => {
-        if (current) setError(verificationMessage(reason))
+        if (current) showToast(verificationMessage(reason), "error")
       })
     return () => {
       current = false
@@ -81,7 +85,6 @@ export function LoginVerificationSettings({
     setPasswordVerified(false)
     setCodes({})
     setCooldown(0)
-    setError("")
   }
   const beginEdit = (setting: Setting, changeBinding = false) => {
     close()
@@ -92,7 +95,7 @@ export function LoginVerificationSettings({
         if (!alive.current) return
         setPrimary(context)
         if (context.reauthenticationRequired) {
-          setError(t("Sign in again before changing security settings."))
+          showToast(t("Sign in again before changing security settings."), "error")
           return
         }
         setEditing({
@@ -102,7 +105,7 @@ export function LoginVerificationSettings({
         })
       })
       .catch((reason) => {
-        if (alive.current) setError(verificationMessage(reason))
+        if (alive.current) showToast(verificationMessage(reason), "error")
       })
       .finally(() => {
         if (alive.current) setBusy(false)
@@ -155,7 +158,7 @@ export function LoginVerificationSettings({
       <div className="security-section-head">
         <h2>{t("Authentication methods")}</h2>
       </div>
-      {error && !editing ? <p role="alert">{error}</p> : null}
+      <FloatingToast toast={toast} onDismiss={() => setToast(null)} />
       {primary?.reauthenticationRequired ? (
         <a className="route-link" href="/auth/login">
           {t("Sign in again")}
@@ -198,40 +201,22 @@ export function LoginVerificationSettings({
             if (!busy) close()
           }}
         >
-          <p className="muted">
-            {t("Changing a security method disables withdrawals for 24 hours.")}
-          </p>
-          {editing.method === "PHONE" && editing.enabled && primary?.passwordRequired ? (
-            <p className="muted">
-              {t(
-                editing.changeBinding
-                  ? "To change your bound phone, enter your password and the new phone number."
-                  : "To bind a phone, enter your password and phone number. We will send a code to verify it.",
-              )}
-            </p>
-          ) : null}
+          <div className="security-modal-hold-tip">
+            <ShieldAlert size={14} aria-hidden="true" />
+            <span>{t("Changing a security method disables withdrawals for 24 hours.")}</span>
+          </div>
           {challenge?.simulated ? (
             <p className="verification-simulation-hint" role="status">
               {t("Test environment: use 123456 for email or SMS verification.")}
             </p>
           ) : null}
-          <h3>
-            {t(
-              editing.method === "EMAIL"
-                ? "Email login verification"
-                : editing.method === "PHONE"
-                  ? "SMS login verification"
-                  : "Google Authenticator",
-            )}{" "}
-            · {t(editing.enabled ? "Verify and enable" : "Verify and disable")}
-          </h3>
           {stagedEmail && passwordVerified ? (
             <form
+              className="security-modal-form"
               onSubmit={(event) => {
                 event.preventDefault()
                 if (!challenge || busy) return
                 setBusy(true)
-                setError("")
                 void authApi
                   .confirmLoginMethod(
                     editing.method,
@@ -246,9 +231,10 @@ export function LoginVerificationSettings({
                   .then(async () => {
                     setSettings(await authApi.loginMethods())
                     close()
+                    showToast(t("Security setting updated."), "success")
                     onChange()
                   })
-                  .catch((reason) => setError(verificationMessage(reason)))
+                  .catch((reason) => showToast(verificationMessage(reason), "error"))
                   .finally(() => setBusy(false))
               }}
             >
@@ -263,7 +249,9 @@ export function LoginVerificationSettings({
                         : "Google Authenticator code",
                   )}
                 >
-                  {method.destination ? <small>{method.destination}</small> : null}
+                  {method.destination ? (
+                    <small className="security-modal-dest">{method.destination}</small>
+                  ) : null}
                   <div className="login-method-code-row">
                     <input
                       aria-label={t(
@@ -287,18 +275,19 @@ export function LoginVerificationSettings({
                     />
                     {method.type === "EMAIL" ? (
                       <Button
+                        tone="outline"
                         disabled={busy || cooldown > 0}
                         onClick={() => {
                           setBusy(true)
-                          setError("")
                           void authApi
                             .bindLoginMethod("EMAIL", password, "", true)
                             .then((result) => {
                               setChallenge(result.challenge)
                               setCodes({})
                               setCooldown(60)
+                              showToast(t("Verification code sent. Check your email."), "info")
                             })
-                            .catch((reason) => setError(verificationMessage(reason)))
+                            .catch((reason) => showToast(verificationMessage(reason), "error"))
                             .finally(() => setBusy(false))
                         }}
                       >
@@ -308,24 +297,27 @@ export function LoginVerificationSettings({
                   </div>
                 </Field>
               ))}
-              <Button
-                type="submit"
-                loading={busy}
-                disabled={
-                  !challenge ||
-                  verificationMethods.some((method) => !/^\d{6}$/.test(codes[method.type] ?? ""))
-                }
-              >
-                {t("Confirm")}
-              </Button>
+              <div className="security-dialog-actions">
+                <Button
+                  type="submit"
+                  loading={busy}
+                  disabled={
+                    !challenge ||
+                    verificationMethods.some((method) => !/^\d{6}$/.test(codes[method.type] ?? ""))
+                  }
+                >
+                  {t("Confirm")}
+                </Button>
+              </div>
             </form>
           ) : (
-            <>
+            <div className="security-modal-form">
               {primary?.passwordRequired ? (
                 <Field label={t("Login Password")}>
                   <input
                     type="password"
                     autoComplete="current-password"
+                    placeholder={t("Enter your login password")}
                     value={password}
                     onChange={(e) => setPassword(e.target.value)}
                   />
@@ -355,12 +347,11 @@ export function LoginVerificationSettings({
                   }
                   onClick={() => {
                     setBusy(true)
-                    setError("")
                     if (stagedEmail) {
                       void authApi
                         .verifyLoginMethodPassword(editing.method, password)
                         .then(() => setPasswordVerified(true))
-                        .catch((reason) => setError(verificationMessage(reason)))
+                        .catch((reason) => showToast(verificationMessage(reason), "error"))
                         .finally(() => setBusy(false))
                       return
                     }
@@ -374,7 +365,7 @@ export function LoginVerificationSettings({
                           })
                         setChallenge(result.challenge)
                       })
-                      .catch((reason) => setError(verificationMessage(reason)))
+                      .catch((reason) => showToast(verificationMessage(reason), "error"))
                       .finally(() => setBusy(false))
                   }}
                 >
@@ -385,9 +376,8 @@ export function LoginVerificationSettings({
                   )}
                 </Button>
               </div>
-            </>
+            </div>
           )}
-          {error ? <p role="alert">{error}</p> : null}
         </SecurityActionDialog>
       ) : null}
       {challenge && editing && !stagedEmail ? (

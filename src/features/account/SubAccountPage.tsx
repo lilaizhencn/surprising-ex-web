@@ -87,6 +87,8 @@ function formatDateTimeSeconds(value: string): string {
   return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())} ${pad(date.getHours())}:${pad(date.getMinutes())}:${pad(date.getSeconds())}`
 }
 
+const MAX_SUB_ACCOUNTS = 10
+
 export function SubAccountPage() {
   const session = useSession()
   const capabilities = operatingAccountCapabilities(session)
@@ -131,7 +133,16 @@ export function SubAccountPage() {
     void reloadSubAccounts()
   }, [session?.user.userId, capabilities.canManageSubAccounts])
 
+  const subAccountLimitReached = subAccounts.length >= MAX_SUB_ACCOUNTS
+
   const handleCreate = async () => {
+    if (subAccountLimitReached) {
+      setNotice({
+        message: t("A main account can have at most 10 sub-accounts."),
+        failed: true,
+      })
+      return
+    }
     if (!newAccountName.trim()) {
       setNotice({ message: t("Please enter a sub account name"), failed: true })
       return
@@ -247,11 +258,25 @@ export function SubAccountPage() {
   return (
     <div className="container sub-account-container">
       <div className="sub-page-head">
-        <div>
+        <div className="sub-page-title-group">
           <h1>{t("Sub-Accounts")}</h1>
+          {capabilities.canManageSubAccounts ? (
+            <span className="sub-quota-pill mono">
+              {subAccounts.length} / {MAX_SUB_ACCOUNTS}
+            </span>
+          ) : null}
         </div>
         {capabilities.canManageSubAccounts ? (
-          <Button className="sub-gradient-btn" onClick={() => setShowCreateModal(true)}>
+          <Button
+            className="sub-gradient-btn"
+            disabled={subAccountLimitReached}
+            title={
+              subAccountLimitReached
+                ? t("A main account can have at most 10 sub-accounts.")
+                : undefined
+            }
+            onClick={() => setShowCreateModal(true)}
+          >
             <Plus size={15} aria-hidden="true" />
             {t("Create Sub-Account")}
           </Button>

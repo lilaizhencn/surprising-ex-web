@@ -230,8 +230,7 @@ export function AffiliateCommissionsSection({
               placeholder={t("搜索结算币种 / 产品线")}
               ariaLabel={t("搜索结算记录")}
             />
-            <select
-              className="affiliate-compact-select"
+            <DropdownSelect
               aria-label={t("筛选结算状态")}
               value={payoutStatus}
               onChange={(event) => {
@@ -245,7 +244,7 @@ export function AffiliateCommissionsSection({
                   {t(label)}
                 </option>
               ))}
-            </select>
+            </DropdownSelect>
           </div>
         </div>
 

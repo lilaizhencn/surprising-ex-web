@@ -28,6 +28,22 @@
   justify-content: space-between;
   gap: var(--space-4);
 }
+.sub-page-title-group {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.sub-quota-pill {
+  display: inline-flex;
+  align-items: center;
+  padding: 3px 9px;
+  border-radius: var(--radius-pill);
+  background: var(--bg-elevated-2);
+  border: var(--hairline-width) solid var(--border-subtle);
+  color: var(--text-secondary);
+  font-size: 12px;
+  font-weight: 600;
+}
 
 .sub-page-head h1 {
   margin: 0;

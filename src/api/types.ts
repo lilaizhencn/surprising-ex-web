@@ -687,7 +687,13 @@ export const KycProviderSchema = z.object({
     )
     .min(1),
 })
-export const MfaStatusSchema = z.object({ enabled: z.boolean() }).passthrough()
+export const MfaStatusSchema = z
+  .object({
+    enabled: z.boolean(),
+    verifiedAt: z.string().nullable().optional(),
+    withdrawalsRestrictedUntil: z.string().nullable().optional(),
+  })
+  .passthrough()
 export const SecuritySceneSchema = z
   .object({
     sceneCode: z.enum([
