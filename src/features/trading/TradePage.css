@@ -468,21 +468,22 @@
   color: var(--color-primary);
 }
 .ticket-contract-settings {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 6px;
-  align-items: center;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+  width: 100%;
+  align-items: stretch;
 }
 .ticket-contract-settings select,
 .ticket-contract-settings .field-select,
 .ticket-contract-settings > select,
 .ticket-contract-settings > button,
 .ticket-contract-settings > .dropdown-select {
-  height: 30px;
-  min-height: 30px;
-  width: auto;
-  flex: 0 0 auto;
-  padding: 0 9px 0 11px;
+  height: 36px;
+  min-height: 36px;
+  width: 100%;
+  min-width: 0;
+  padding: 0 12px;
   font-size: 13px;
   font-weight: 600;
   line-height: 1;
@@ -493,9 +494,9 @@
   border-radius: var(--radius-xs);
   display: inline-flex;
   align-items: center;
-  justify-content: center;
-  text-align: center;
-  gap: 4px;
+  justify-content: space-between;
+  text-align: left;
+  gap: 6px;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
