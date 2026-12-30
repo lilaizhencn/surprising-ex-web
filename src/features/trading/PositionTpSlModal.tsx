@@ -1,6 +1,6 @@
 import { Plus, Trash2 } from "lucide-react"
 import { useMemo, useState } from "react"
-import { cancelTriggerOrder, placeBatchTriggerOrders, placeTriggerOrder } from "../../api/endpoints"
+import { cancelTriggerOrder, placeTriggerOrder } from "../../api/endpoints"
 import type { ApiTriggerOrder } from "../../api/types"
 import { Button } from "../../components/ui/Primitives"
 import { StandardDialog } from "../../components/ui/StandardDialog"
@@ -27,19 +27,17 @@ export type PositionTpSlTarget = {
   readonly triggers: readonly ApiTriggerOrder[]
 }
 
-type TierDraft = {
+type LegDraft = {
   readonly id: string
-  readonly existingIds: readonly string[]
-  readonly initialTp: string
-  readonly initialSl: string
+  readonly existingId: string | null
+  readonly initialPrice: string
   readonly initialQty: string
   readonly initialSource: "MARK" | "LAST" | "INDEX"
-  tpPrice: string
-  slPrice: string
+  price: string
   qtySteps: string
 }
 
-const MAX_TIERS = 6
+const MAX_TIERS_PER_TYPE = 5
 
 function ticksToEditableDecimal(
   ticks: string | number | null | undefined,
@@ -55,78 +53,28 @@ function ticksToEditableDecimal(
   return value.toFixed(decimals)
 }
 
-function buildInitialTiers(
+function buildInitialLegs(
   triggers: readonly ApiTriggerOrder[],
+  type: "TAKE_PROFIT" | "STOP_LOSS",
   totalQtySteps: number,
   market: Market,
   assetScales: Readonly<Record<string, string>>,
-): TierDraft[] {
-  if (triggers.length === 0) {
-    return [
-      {
-        id: "tier-1",
-        existingIds: [],
-        initialTp: "",
-        initialSl: "",
-        initialQty: String(Math.max(1, totalQtySteps)),
-        initialSource: "MARK",
-        tpPrice: "",
-        slPrice: "",
-        qtySteps: String(Math.max(1, totalQtySteps)),
-      },
-    ]
-  }
-  const byOco = new Map<string, ApiTriggerOrder[]>()
-  const standalone: ApiTriggerOrder[] = []
-  for (const row of triggers) {
-    const group = String(row["ocoGroupId"] ?? "").trim()
-    if (group) {
-      const list = byOco.get(group) ?? []
-      list.push(row)
-      byOco.set(group, list)
-    } else {
-      standalone.push(row)
-    }
-  }
-  const drafts: TierDraft[] = []
-  let idx = 1
-  for (const [, groupRows] of byOco) {
-    const tp = groupRows.find((r) => r.triggerType === "TAKE_PROFIT")
-    const sl = groupRows.find((r) => r.triggerType === "STOP_LOSS")
-    const tpDec = ticksToEditableDecimal(tp?.triggerPriceTicks, market, assetScales)
-    const slDec = ticksToEditableDecimal(sl?.triggerPriceTicks, market, assetScales)
-    const qty = String(Math.max(1, Math.abs(Number((tp ?? sl)?.quantitySteps ?? totalQtySteps))))
-    const src = ((tp ?? sl)?.priceSource as "MARK" | "LAST" | "INDEX" | undefined) ?? "MARK"
-    drafts.push({
-      id: `tier-existing-${idx++}`,
-      existingIds: groupRows.map((r) => String(r.triggerOrderId)),
-      initialTp: tpDec,
-      initialSl: slDec,
-      initialQty: qty,
-      initialSource: src,
-      tpPrice: tpDec,
-      slPrice: slDec,
-      qtySteps: qty,
-    })
-  }
-  for (const row of standalone) {
-    const isTp = row.triggerType === "TAKE_PROFIT"
+): LegDraft[] {
+  const matched = triggers.filter((row) => row.triggerType === type)
+  return matched.map((row, idx) => {
     const dec = ticksToEditableDecimal(row.triggerPriceTicks, market, assetScales)
     const qty = String(Math.max(1, Math.abs(Number(row.quantitySteps ?? totalQtySteps))))
     const src = (row.priceSource as "MARK" | "LAST" | "INDEX" | undefined) ?? "MARK"
-    drafts.push({
-      id: `tier-existing-${idx++}`,
-      existingIds: [String(row.triggerOrderId)],
-      initialTp: isTp ? dec : "",
-      initialSl: isTp ? "" : dec,
+    return {
+      id: `${type.toLowerCase()}-existing-${idx}-${row.triggerOrderId}`,
+      existingId: String(row.triggerOrderId),
+      initialPrice: dec,
       initialQty: qty,
       initialSource: src,
-      tpPrice: isTp ? dec : "",
-      slPrice: isTp ? "" : dec,
+      price: dec,
       qtySteps: qty,
-    })
-  }
-  return drafts
+    }
+  })
 }
 
 export function PositionTpSlModal({
@@ -148,9 +96,48 @@ export function PositionTpSlModal({
   const isZh = locale.startsWith("zh")
   const totalQtySteps = Math.max(1, Math.abs(Math.trunc(Number(target.quantitySteps) || 1)))
 
-  const [tiers, setTiers] = useState<TierDraft[]>(() =>
-    buildInitialTiers(target.triggers, totalQtySteps, target.market, assetScales),
-  )
+  const [tpLegs, setTpLegs] = useState<LegDraft[]>(() => {
+    const existing = buildInitialLegs(
+      target.triggers,
+      "TAKE_PROFIT",
+      totalQtySteps,
+      target.market,
+      assetScales,
+    )
+    if (existing.length > 0 || target.triggers.length > 0) return existing
+    return [
+      {
+        id: "tp-init-1",
+        existingId: null,
+        initialPrice: "",
+        initialQty: "",
+        initialSource: "MARK",
+        price: "",
+        qtySteps: String(totalQtySteps),
+      },
+    ]
+  })
+  const [slLegs, setSlLegs] = useState<LegDraft[]>(() => {
+    const existing = buildInitialLegs(
+      target.triggers,
+      "STOP_LOSS",
+      totalQtySteps,
+      target.market,
+      assetScales,
+    )
+    if (existing.length > 0 || target.triggers.length > 0) return existing
+    return [
+      {
+        id: "sl-init-1",
+        existingId: null,
+        initialPrice: "",
+        initialQty: "",
+        initialSource: "MARK",
+        price: "",
+        qtySteps: String(totalQtySteps),
+      },
+    ]
+  })
   const [priceSource, setPriceSource] = useState<"MARK" | "LAST" | "INDEX">(
     () => (target.triggers[0]?.priceSource as "MARK" | "LAST" | "INDEX" | undefined) ?? "MARK",
   )
@@ -160,17 +147,19 @@ export function PositionTpSlModal({
   const refPrice = target.markPrice ?? target.entryPrice ?? 0
   const quoteAsset = target.market.quoteAsset
 
-  const allocatedQty = useMemo(
-    () =>
-      tiers.reduce((sum, tier) => {
-        const n = Math.trunc(Number(tier.qtySteps))
-        return sum + (Number.isFinite(n) && n > 0 ? n : 0)
-      }, 0),
-    [tiers],
-  )
-  const remainingQty = Math.max(0, totalQtySteps - allocatedQty)
-  const overAllocated = allocatedQty > totalQtySteps
-  const allocationPct = Math.min(100, Math.round((allocatedQty / totalQtySteps) * 100))
+  const sumAllocated = (legs: readonly LegDraft[]) =>
+    legs.reduce((sum, leg) => {
+      if (leg.price.trim() === "" && legs.length === 1 && !leg.existingId) return sum
+      const n = Math.trunc(Number(leg.qtySteps))
+      return sum + (Number.isFinite(n) && n > 0 ? n : 0)
+    }, 0)
+
+  const tpAllocated = useMemo(() => sumAllocated(tpLegs), [tpLegs])
+  const slAllocated = useMemo(() => sumAllocated(slLegs), [slLegs])
+  const tpRemaining = Math.max(0, totalQtySteps - tpAllocated)
+  const slRemaining = Math.max(0, totalQtySteps - slAllocated)
+  const tpOver = tpAllocated > totalQtySteps
+  const slOver = slAllocated > totalQtySteps
 
   const estimatePnl = (
     triggerPriceStr: string,
@@ -203,35 +192,37 @@ export function PositionTpSlModal({
     return Number.isFinite(pnl) ? { pnl, pct } : null
   }
 
-  const updateTier = (
+  const addLeg = (kind: "TP" | "SL") => {
+    const current = kind === "TP" ? tpLegs : slLegs
+    const rem = kind === "TP" ? tpRemaining : slRemaining
+    if (current.length >= MAX_TIERS_PER_TYPE || rem <= 0) return
+    const next: LegDraft = {
+      id: `${kind.toLowerCase()}-new-${Date.now()}-${current.length}`,
+      existingId: null,
+      initialPrice: "",
+      initialQty: "",
+      initialSource: priceSource,
+      price: "",
+      qtySteps: String(rem),
+    }
+    if (kind === "TP") setTpLegs((prev) => [...prev, next])
+    else setSlLegs((prev) => [...prev, next])
+    setError("")
+  }
+
+  const updateLeg = (
+    kind: "TP" | "SL",
     id: string,
-    patch: Partial<Pick<TierDraft, "tpPrice" | "slPrice" | "qtySteps">>,
+    patch: Partial<Pick<LegDraft, "price" | "qtySteps">>,
   ) => {
-    setTiers((prev) => prev.map((row) => (row.id === id ? { ...row, ...patch } : row)))
+    const setter = kind === "TP" ? setTpLegs : setSlLegs
+    setter((prev) => prev.map((row) => (row.id === id ? { ...row, ...patch } : row)))
     setError("")
   }
 
-  const addTier = () => {
-    if (tiers.length >= MAX_TIERS || remainingQty <= 0) return
-    setTiers((prev) => [
-      ...prev,
-      {
-        id: `tier-new-${Date.now()}-${prev.length}`,
-        existingIds: [],
-        initialTp: "",
-        initialSl: "",
-        initialQty: "",
-        initialSource: priceSource,
-        tpPrice: "",
-        slPrice: "",
-        qtySteps: String(remainingQty),
-      },
-    ])
-    setError("")
-  }
-
-  const removeTier = (id: string) => {
-    setTiers((prev) => prev.filter((row) => row.id !== id))
+  const removeLeg = (kind: "TP" | "SL", id: string) => {
+    const setter = kind === "TP" ? setTpLegs : setSlLegs
+    setter((prev) => prev.filter((row) => row.id !== id))
     setError("")
   }
 
@@ -261,19 +252,6 @@ export function PositionTpSlModal({
   }
 
   const handleSave = async () => {
-    const activeTiers = tiers.filter(
-      (tier) => tier.tpPrice.trim() !== "" || tier.slPrice.trim() !== "",
-    )
-    if (activeTiers.length === 0) {
-      if (target.triggers.length > 0) {
-        await handleCancelAll()
-      } else {
-        setError(
-          isZh ? "请至少为一个档位填写止盈价或止损价。" : "Enter at least one TP or SL price.",
-        )
-      }
-      return
-    }
     const tickUnits = target.market.priceTickUnits ?? ""
     const quoteScale = assetScales[quoteAsset] ?? ""
     if (!tickUnits || !quoteScale) {
@@ -281,114 +259,121 @@ export function PositionTpSlModal({
       return
     }
 
-    type ValidatedTier = {
-      draft: TierDraft
+    type ValidatedLeg = {
+      draft: LegDraft
+      triggerType: "TAKE_PROFIT" | "STOP_LOSS"
       qty: number
-      tpTicks: string
-      slTicks: string
+      priceTicks: string
       unchanged: boolean
     }
-    const validated: ValidatedTier[] = []
-    let sumQty = 0
-
-    for (let i = 0; i < activeTiers.length; i++) {
-      const tier = activeTiers[i]
-      if (!tier) continue
-      const label = isZh ? `档位 ${i + 1}` : `Tier ${i + 1}`
-      const qty = Math.trunc(Number(tier.qtySteps))
-      if (!Number.isFinite(qty) || qty <= 0) {
-        setError(isZh ? `${label} 数量必须大于 0。` : `${label} quantity must be positive.`)
-        return
+    const validateGroup = (
+      legs: readonly LegDraft[],
+      triggerType: "TAKE_PROFIT" | "STOP_LOSS",
+    ): ValidatedLeg[] | null => {
+      const active = legs.filter((row) => row.price.trim() !== "")
+      if (active.length > MAX_TIERS_PER_TYPE) {
+        setError(
+          isZh
+            ? `${triggerType === "TAKE_PROFIT" ? "止盈" : "止损"}最多支持 ${MAX_TIERS_PER_TYPE} 个档位。`
+            : `At most ${MAX_TIERS_PER_TYPE} tiers are allowed per side.`,
+        )
+        return null
       }
-      sumQty += qty
-      let tpTicks = "0"
-      let slTicks = "0"
-      if (tier.tpPrice.trim() !== "") {
-        const tpNum = Number(tier.tpPrice)
-        if (!Number.isFinite(tpNum) || tpNum <= 0) {
-          setError(isZh ? `${label} 止盈价格无效。` : `${label} take-profit price is invalid.`)
-          return
+      const out: ValidatedLeg[] = []
+      let sumQty = 0
+      const isTp = triggerType === "TAKE_PROFIT"
+      for (let i = 0; i < active.length; i++) {
+        const leg = active[i]
+        if (!leg) continue
+        const label = isZh
+          ? `${isTp ? "止盈" : "止损"}档位 ${i + 1}`
+          : `${isTp ? "TP" : "SL"} Tier ${i + 1}`
+        const qty = Math.trunc(Number(leg.qtySteps))
+        if (!Number.isFinite(qty) || qty <= 0) {
+          setError(isZh ? `${label} 数量须大于 0。` : `${label} quantity must be positive.`)
+          return null
         }
-        if (refPrice > 0 && (target.isLong ? tpNum <= refPrice : tpNum >= refPrice)) {
-          setError(
-            isZh
-              ? `${label}：${target.isLong ? "多单止盈价须高于标记价" : "空单止盈价须低于标记价"}。`
-              : `${label}: TP must be ${target.isLong ? "above" : "below"} mark price.`,
-          )
-          return
+        sumQty += qty
+        const priceNum = Number(leg.price)
+        if (!Number.isFinite(priceNum) || priceNum <= 0) {
+          setError(isZh ? `${label} 触发价无效。` : `${label} price is invalid.`)
+          return null
         }
+        if (refPrice > 0) {
+          const invalidDir = isTp
+            ? target.isLong
+              ? priceNum <= refPrice
+              : priceNum >= refPrice
+            : target.isLong
+              ? priceNum >= refPrice
+              : priceNum <= refPrice
+          if (invalidDir) {
+            setError(
+              isZh
+                ? `${label}：${
+                    isTp
+                      ? target.isLong
+                        ? "多单止盈价须高于标记价"
+                        : "空单止盈价须低于标记价"
+                      : target.isLong
+                        ? "多单止损价须低于标记价"
+                        : "空单止损价须高于标记价"
+                  }。`
+                : `${label} price direction conflicts with current mark price.`,
+            )
+            return null
+          }
+        }
+        let priceTicks = "0"
         try {
-          tpTicks = decimalToStepUnits(tier.tpPrice.trim(), tickUnits, quoteScale)
+          priceTicks = decimalToStepUnits(leg.price.trim(), tickUnits, quoteScale)
         } catch {
-          setError(isZh ? `${label} 止盈价不符合最小变动价位。` : `${label} TP tick invalid.`)
-          return
+          setError(isZh ? `${label} 不符合最小变动价位。` : `${label} tick size invalid.`)
+          return null
         }
+        const unchanged =
+          leg.existingId !== null &&
+          leg.price.trim() === leg.initialPrice &&
+          String(qty) === leg.initialQty &&
+          priceSource === leg.initialSource
+        out.push({ draft: leg, triggerType, qty, priceTicks, unchanged })
       }
-      if (tier.slPrice.trim() !== "") {
-        const slNum = Number(tier.slPrice)
-        if (!Number.isFinite(slNum) || slNum <= 0) {
-          setError(isZh ? `${label} 止损价格无效。` : `${label} stop-loss price is invalid.`)
-          return
-        }
-        if (refPrice > 0 && (target.isLong ? slNum >= refPrice : slNum <= refPrice)) {
-          setError(
-            isZh
-              ? `${label}：${target.isLong ? "多单止损价须低于标记价" : "空单止损价须高于标记价"}。`
-              : `${label}: SL must be ${target.isLong ? "below" : "above"} mark price.`,
-          )
-          return
-        }
-        try {
-          slTicks = decimalToStepUnits(tier.slPrice.trim(), tickUnits, quoteScale)
-        } catch {
-          setError(isZh ? `${label} 止损价不符合最小变动价位。` : `${label} SL tick invalid.`)
-          return
-        }
+      if (sumQty > totalQtySteps) {
+        setError(
+          isZh
+            ? `${isTp ? "止盈" : "止损"}总数量（${sumQty}）超出当前持仓（${totalQtySteps}）。`
+            : `Total ${isTp ? "TP" : "SL"} quantity (${sumQty}) exceeds position size (${totalQtySteps}).`,
+        )
+        return null
       }
-      if (tpTicks !== "0" && slTicks !== "0") {
-        const tpBig = BigInt(tpTicks)
-        const slBig = BigInt(slTicks)
-        if (target.isLong ? tpBig <= slBig : tpBig >= slBig) {
-          setError(
-            isZh
-              ? `${label} 止盈价与止损价方向冲突。`
-              : `${label} TP and SL prices are in the wrong order.`,
-          )
-          return
-        }
-      }
-      const unchanged =
-        tier.existingIds.length > 0 &&
-        tier.tpPrice.trim() === tier.initialTp &&
-        tier.slPrice.trim() === tier.initialSl &&
-        String(qty) === tier.initialQty &&
-        priceSource === tier.initialSource
-      validated.push({ draft: tier, qty, tpTicks, slTicks, unchanged })
+      return out
     }
 
-    if (sumQty > totalQtySteps) {
-      setError(
-        isZh
-          ? `各档位合计数量（${sumQty}）超出当前持仓（${totalQtySteps}）。`
-          : `Total tier quantity (${sumQty}) exceeds position size (${totalQtySteps}).`,
-      )
+    const validatedTp = validateGroup(tpLegs, "TAKE_PROFIT")
+    if (!validatedTp) return
+    const validatedSl = validateGroup(slLegs, "STOP_LOSS")
+    if (!validatedSl) return
+
+    const allValidated = [...validatedTp, ...validatedSl]
+    if (allValidated.length === 0) {
+      if (target.triggers.length > 0) {
+        await handleCancelAll()
+      } else {
+        setError(isZh ? "请至少设置一个止盈或止损档位。" : "Add at least one TP or SL tier.")
+      }
       return
     }
 
     setBusy("save")
     setError("")
     try {
-      // Determine which existing triggers to keep vs cancel
-      const keptTriggerIds = new Set<string>()
-      for (const item of validated) {
-        if (item.unchanged) {
-          for (const id of item.draft.existingIds) keptTriggerIds.add(id)
-        }
+      const keptIds = new Set<string>()
+      for (const item of allValidated) {
+        if (item.unchanged && item.draft.existingId) keptIds.add(item.draft.existingId)
       }
-      // Cancel all removed or modified triggers first to free position close capacity
       for (const existing of target.triggers) {
         const idStr = String(existing.triggerOrderId)
-        if (!keptTriggerIds.has(idStr)) {
+        if (!keptIds.has(idStr)) {
           await cancelTriggerOrder(
             userId,
             existing.triggerOrderId,
@@ -397,72 +382,33 @@ export function PositionTpSlModal({
           )
         }
       }
-
       const closeSide = target.isLong ? "SELL" : "BUY"
-      for (const item of validated) {
+      for (const item of allValidated) {
         if (item.unchanged) continue
         const rid = crypto.randomUUID().replace(/-/g, "").slice(0, 12)
-        const baseLeg = {
-          userId: Number(userId),
-          instrumentId: target.instrumentId,
-          side: closeSide,
-          priceSource,
-          orderType: "MARKET",
-          timeInForce: "IOC",
-          priceTicks: 0,
-          quantitySteps: item.qty,
-          marginMode: target.marginMode,
-          positionSide: target.positionSide || "NET",
-          reduceOnly: true,
-          postOnly: false,
-        }
-        if (item.tpTicks !== "0" && item.slTicks !== "0") {
-          const ocoGroupId = `pos-oco-${rid}`
-          await placeBatchTriggerOrders(
-            {
-              atomic: true,
-              orders: [
-                {
-                  ...baseLeg,
-                  clientTriggerOrderId: `pos-tp-${rid}`,
-                  ocoGroupId,
-                  triggerType: "TAKE_PROFIT",
-                  triggerPriceTicks: Number(item.tpTicks),
-                },
-                {
-                  ...baseLeg,
-                  clientTriggerOrderId: `pos-sl-${rid}`,
-                  ocoGroupId,
-                  triggerType: "STOP_LOSS",
-                  triggerPriceTicks: Number(item.slTicks),
-                },
-              ],
-            },
-            productLine,
-          )
-        } else if (item.tpTicks !== "0") {
-          await placeTriggerOrder(
-            {
-              ...baseLeg,
-              clientTriggerOrderId: `pos-tp-${rid}`,
-              triggerType: "TAKE_PROFIT",
-              triggerPriceTicks: Number(item.tpTicks),
-            },
-            productLine,
-          )
-        } else {
-          await placeTriggerOrder(
-            {
-              ...baseLeg,
-              clientTriggerOrderId: `pos-sl-${rid}`,
-              triggerType: "STOP_LOSS",
-              triggerPriceTicks: Number(item.slTicks),
-            },
-            productLine,
-          )
-        }
+        const prefix = item.triggerType === "TAKE_PROFIT" ? "pos-tp-" : "pos-sl-"
+        await placeTriggerOrder(
+          {
+            userId: Number(userId),
+            clientTriggerOrderId: `${prefix}${rid}`,
+            instrumentId: target.instrumentId,
+            side: closeSide,
+            triggerType: item.triggerType,
+            priceSource,
+            triggerPriceTicks: Number(item.priceTicks),
+            orderType: "MARKET",
+            timeInForce: "IOC",
+            priceTicks: 0,
+            quantitySteps: item.qty,
+            marginMode: target.marginMode,
+            positionSide: target.positionSide || "NET",
+            reduceOnly: true,
+            postOnly: false,
+          },
+          productLine,
+        )
       }
-      onNotice(isZh ? "仓位止盈止损档位已更新。" : "Position TP/SL tiers updated.", false)
+      onNotice(isZh ? "仓位多档止盈止损已更新。" : "Position TP/SL tiers updated.", false)
       onClose()
     } catch (reason) {
       setError(
@@ -471,6 +417,120 @@ export function PositionTpSlModal({
     } finally {
       setBusy("")
     }
+  }
+
+  const renderSection = (
+    kind: "TP" | "SL",
+    legs: readonly LegDraft[],
+    allocated: number,
+    remaining: number,
+    over: boolean,
+  ) => {
+    const isTp = kind === "TP"
+    return (
+      <div className="pos-tpsl-group">
+        <div className="pos-tpsl-group-head">
+          <div className="pos-tpsl-group-title">
+            <strong className={isTp ? "is-tp" : "is-sl"}>
+              {isTp ? t("Take profit (TP)") : t("Stop loss (SL)")}
+            </strong>
+            <span className={`pos-tpsl-group-quota mono${over ? " is-over" : ""}`}>
+              {allocated} / {totalQtySteps} {t("Contracts")} · {legs.length}/{MAX_TIERS_PER_TYPE}
+            </span>
+          </div>
+          <button
+            type="button"
+            className="pos-tpsl-add-mini-btn"
+            disabled={Boolean(busy) || legs.length >= MAX_TIERS_PER_TYPE || remaining <= 0}
+            onClick={() => addLeg(kind)}
+          >
+            <Plus size={12} aria-hidden="true" />
+            <span>{isZh ? "添加档位" : "Add tier"}</span>
+          </button>
+        </div>
+
+        {legs.length > 0 ? (
+          <div className="pos-tpsl-rows">
+            {legs.map((leg, idx) => {
+              const est = estimatePnl(leg.price, leg.qtySteps)
+              return (
+                <div className="pos-tpsl-row-card" key={leg.id}>
+                  <div className="pos-tpsl-row-inputs">
+                    <span className="pos-tpsl-row-idx">#{idx + 1}</span>
+                    <div className="number-input pos-tpsl-input pos-tpsl-price-field">
+                      <input
+                        type="text"
+                        inputMode="decimal"
+                        autoComplete="off"
+                        aria-label={`${isTp ? t("Take profit (TP)") : t("Stop loss (SL)")} ${idx + 1}`}
+                        disabled={Boolean(busy)}
+                        value={leg.price}
+                        onChange={(e) => updateLeg(kind, leg.id, { price: e.target.value })}
+                        placeholder={isTp ? t("TP Price") : t("SL Price")}
+                      />
+                      <span>{quoteAsset}</span>
+                    </div>
+                    <div className="number-input pos-tpsl-input pos-tpsl-qty-field">
+                      <input
+                        type="text"
+                        inputMode="numeric"
+                        aria-label={`${t("Quantity")} ${idx + 1}`}
+                        disabled={Boolean(busy)}
+                        value={leg.qtySteps}
+                        onChange={(e) =>
+                          updateLeg(kind, leg.id, {
+                            qtySteps: e.target.value.replace(/[^\d]/g, ""),
+                          })
+                        }
+                        placeholder="0"
+                      />
+                      <span>{t("Contracts")}</span>
+                    </div>
+                    <button
+                      type="button"
+                      className="pos-tpsl-remove-btn"
+                      aria-label={isZh ? "删除档位" : "Remove tier"}
+                      disabled={Boolean(busy)}
+                      onClick={() => removeLeg(kind, leg.id)}
+                    >
+                      <Trash2 size={13} aria-hidden="true" />
+                    </button>
+                  </div>
+                  <div className="pos-tpsl-row-meta">
+                    <div className="pos-tpsl-qty-chips">
+                      {[25, 50, 100].map((pct) => (
+                        <button
+                          key={pct}
+                          type="button"
+                          disabled={Boolean(busy)}
+                          onClick={() => {
+                            const val = Math.max(1, Math.round((totalQtySteps * pct) / 100))
+                            updateLeg(kind, leg.id, { qtySteps: String(val) })
+                          }}
+                        >
+                          {pct}%
+                        </button>
+                      ))}
+                    </div>
+                    <span
+                      className={`pos-tpsl-est mono ${est ? (est.pnl >= 0 ? "is-tp" : "is-sl") : ""}`}
+                    >
+                      {est
+                        ? `${est.pnl >= 0 ? "+" : ""}${formatPrice(est.pnl, 2)} ${quoteAsset} (${est.pct >= 0 ? "+" : ""}${est.pct.toFixed(1)}%)`
+                        : "\u00A0"}
+                    </span>
+                  </div>
+                </div>
+              )
+            })}
+          </div>
+        ) : (
+          <div className="pos-tpsl-empty-group">
+            <span>{isZh ? "未设置" : "Not set"}</span>
+          </div>
+        )}
+      </div>
+    )
   }
 
   return (
@@ -505,20 +565,6 @@ export function PositionTpSlModal({
               <strong className="mono">{target.markDisplay}</strong>
             </div>
           </div>
-          <div className="pos-tpsl-alloc">
-            <div className="pos-tpsl-alloc-head">
-              <span>{isZh ? "仓位分配进度" : "Position allocation"}</span>
-              <strong className={`mono${overAllocated ? " is-over" : ""}`}>
-                {allocatedQty} / {totalQtySteps} {t("Contracts")}
-              </strong>
-            </div>
-            <div className="pos-tpsl-alloc-track">
-              <div
-                className={`pos-tpsl-alloc-fill${overAllocated ? " is-over" : ""}`}
-                style={{ width: `${allocationPct}%` }}
-              />
-            </div>
-          </div>
         </div>
 
         <div className="pos-tpsl-source-row">
@@ -545,142 +591,10 @@ export function PositionTpSlModal({
           </div>
         </div>
 
-        <div className="pos-tpsl-tiers">
-          {tiers.map((tier, index) => {
-            const tpEst = estimatePnl(tier.tpPrice, tier.qtySteps)
-            const slEst = estimatePnl(tier.slPrice, tier.qtySteps)
-            return (
-              <div className="pos-tpsl-tier-card" key={tier.id}>
-                <div className="pos-tpsl-tier-head">
-                  <span className="pos-tpsl-tier-badge">
-                    {isZh ? `档位 ${index + 1}` : `Tier ${index + 1}`}
-                  </span>
-                  <div className="pos-tpsl-tier-qty-wrap">
-                    <span className="pos-tpsl-tier-qty-label">{t("Quantity")}</span>
-                    <div className="number-input pos-tpsl-input pos-tpsl-qty-input">
-                      <input
-                        type="text"
-                        inputMode="numeric"
-                        aria-label={`${isZh ? "档位数量" : "Tier quantity"} ${index + 1}`}
-                        disabled={Boolean(busy)}
-                        value={tier.qtySteps}
-                        onChange={(e) =>
-                          updateTier(tier.id, { qtySteps: e.target.value.replace(/[^\d]/g, "") })
-                        }
-                        placeholder="0"
-                      />
-                      <span>{t("Contracts")}</span>
-                    </div>
-                    <div className="pos-tpsl-qty-chips">
-                      {[25, 50, 100].map((pct) => (
-                        <button
-                          key={pct}
-                          type="button"
-                          disabled={Boolean(busy)}
-                          onClick={() => {
-                            const val = Math.max(1, Math.round((totalQtySteps * pct) / 100))
-                            updateTier(tier.id, { qtySteps: String(val) })
-                          }}
-                        >
-                          {pct}%
-                        </button>
-                      ))}
-                    </div>
-                  </div>
-                  <button
-                    type="button"
-                    className="pos-tpsl-remove-btn"
-                    aria-label={isZh ? "删除档位" : "Remove tier"}
-                    disabled={Boolean(busy)}
-                    onClick={() => removeTier(tier.id)}
-                  >
-                    <Trash2 size={13} aria-hidden="true" />
-                  </button>
-                </div>
-
-                <div className="pos-tpsl-tier-prices">
-                  <div className="pos-tpsl-tier-col">
-                    <label className="is-tp" htmlFor={`${tier.id}-tp`}>
-                      {t("Take profit (TP)")}
-                    </label>
-                    <div className="number-input pos-tpsl-input">
-                      <input
-                        id={`${tier.id}-tp`}
-                        type="text"
-                        inputMode="decimal"
-                        autoComplete="off"
-                        disabled={Boolean(busy)}
-                        value={tier.tpPrice}
-                        onChange={(e) => updateTier(tier.id, { tpPrice: e.target.value })}
-                        placeholder={t("TP Price")}
-                      />
-                      <span>{quoteAsset}</span>
-                    </div>
-                    <div className="pos-tpsl-est">
-                      {tpEst ? (
-                        <span className={tpEst.pnl >= 0 ? "is-tp mono" : "is-sl mono"}>
-                          {tpEst.pnl >= 0 ? "+" : ""}
-                          {formatPrice(tpEst.pnl, 2)} ({tpEst.pct >= 0 ? "+" : ""}
-                          {tpEst.pct.toFixed(1)}%)
-                        </span>
-                      ) : (
-                        <span>&nbsp;</span>
-                      )}
-                    </div>
-                  </div>
-
-                  <div className="pos-tpsl-tier-col">
-                    <label className="is-sl" htmlFor={`${tier.id}-sl`}>
-                      {t("Stop loss (SL)")}
-                    </label>
-                    <div className="number-input pos-tpsl-input">
-                      <input
-                        id={`${tier.id}-sl`}
-                        type="text"
-                        inputMode="decimal"
-                        autoComplete="off"
-                        disabled={Boolean(busy)}
-                        value={tier.slPrice}
-                        onChange={(e) => updateTier(tier.id, { slPrice: e.target.value })}
-                        placeholder={t("SL Price")}
-                      />
-                      <span>{quoteAsset}</span>
-                    </div>
-                    <div className="pos-tpsl-est">
-                      {slEst ? (
-                        <span className={slEst.pnl >= 0 ? "is-tp mono" : "is-sl mono"}>
-                          {slEst.pnl >= 0 ? "+" : ""}
-                          {formatPrice(slEst.pnl, 2)} ({slEst.pct >= 0 ? "+" : ""}
-                          {slEst.pct.toFixed(1)}%)
-                        </span>
-                      ) : (
-                        <span>&nbsp;</span>
-                      )}
-                    </div>
-                  </div>
-                </div>
-              </div>
-            )
-          })}
+        <div className="pos-tpsl-groups-scroll">
+          {renderSection("TP", tpLegs, tpAllocated, tpRemaining, tpOver)}
+          {renderSection("SL", slLegs, slAllocated, slRemaining, slOver)}
         </div>
-
-        <button
-          type="button"
-          className="pos-tpsl-add-tier-btn"
-          disabled={Boolean(busy) || tiers.length >= MAX_TIERS || remainingQty <= 0}
-          onClick={addTier}
-        >
-          <Plus size={14} aria-hidden="true" />
-          <span>
-            {remainingQty > 0
-              ? isZh
-                ? `添加档位（剩余可配 ${remainingQty} 张）`
-                : `Add tier (${remainingQty} remaining)`
-              : isZh
-                ? "仓位已全部分配"
-                : "Full position allocated"}
-          </span>
-        </button>
 
         <div className="pos-tpsl-error-slot" role="alert">
           {error || "\u00A0"}
@@ -702,7 +616,7 @@ export function PositionTpSlModal({
             </Button>
           )}
           <Button
-            disabled={Boolean(busy) || overAllocated}
+            disabled={Boolean(busy) || tpOver || slOver}
             loading={busy === "save"}
             onClick={() => void handleSave()}
           >
