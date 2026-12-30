@@ -43,6 +43,32 @@ export const OrderBook = memo(function OrderBook({
   const askSideRef = useRef<HTMLDivElement>(null)
   const askAway = useRef(false)
   const askGap = useRef(0)
+  const prevTradePriceRef = useRef<number | null>(null)
+  const [priceDirection, setPriceDirection] = useState<"up" | "down" | "flat">("flat")
+  const [priceFlash, setPriceFlash] = useState<"up" | "down" | null>(null)
+
+  const latestPriceRaw = text(latestTrade, "price")
+  const latestSide = text(latestTrade, "side")
+
+  useEffect(() => {
+    const parsed = Number(latestPriceRaw)
+    if (!Number.isFinite(parsed) || parsed <= 0) return
+    const prev = prevTradePriceRef.current
+    prevTradePriceRef.current = parsed
+    let nextDir: "up" | "down" | "flat" =
+      latestSide === "SELL" ? "down" : latestSide === "BUY" ? "up" : "flat"
+    if (prev !== null && parsed !== prev) {
+      nextDir = parsed > prev ? "up" : "down"
+      setPriceDirection(nextDir)
+      setPriceFlash(nextDir)
+      const timer = window.setTimeout(() => setPriceFlash(null), 420)
+      return () => window.clearTimeout(timer)
+    }
+    if (prev === null) {
+      setPriceDirection(nextDir)
+    }
+    return undefined
+  }, [latestPriceRaw, latestSide])
   const programmedTop = useRef<number | null>(null)
   const [hovered, setHovered] = useState<{
     readonly side: "ask" | "bid"
@@ -244,17 +270,39 @@ export const OrderBook = memo(function OrderBook({
             </div>
           </div>
         </section>
-        <div className="order-book-last-trade" aria-live="polite">
-          <span>{t("Last trade")}</span>
-          <button
-            type="button"
-            className={`book-price-button ${text(latestTrade, "side") === "SELL" ? "negative" : "positive"} mono`}
-            disabled={!isPositiveDecimal(text(latestTrade, "price"))}
-            onClick={() => onPriceSelect?.(text(latestTrade, "price"))}
-            aria-label={t("Use last trade price")}
-          >
-            {displayPrice(text(latestTrade, "price"), dollar, pricePrecision)}
-          </button>
+        <div
+          className="order-book-last-trade"
+          aria-live="polite"
+          data-direction={priceDirection}
+          data-flash={priceFlash ?? undefined}
+        >
+          <div className="order-book-last-trade-main">
+            <button
+              type="button"
+              className={`book-price-button ${
+                priceDirection === "down" || (priceDirection === "flat" && latestSide === "SELL")
+                  ? "negative"
+                  : priceDirection === "up" || latestSide === "BUY"
+                    ? "positive"
+                    : "neutral"
+              } mono`}
+              disabled={!isPositiveDecimal(latestPriceRaw)}
+              onClick={() => onPriceSelect?.(latestPriceRaw)}
+              aria-label={t("Use last trade price")}
+            >
+              <span>{displayPrice(latestPriceRaw, dollar, pricePrecision)}</span>
+              {priceDirection === "up" ? (
+                <span className="order-book-last-trade-arrow" aria-hidden="true">
+                  ↑
+                </span>
+              ) : priceDirection === "down" ? (
+                <span className="order-book-last-trade-arrow" aria-hidden="true">
+                  ↓
+                </span>
+              ) : null}
+            </button>
+          </div>
+          <span className="order-book-last-trade-label">{t("Last trade")}</span>
         </div>
         <section className="order-book-side" aria-label={t("Bids, high to low")}>
           <div className="order-book-columns">

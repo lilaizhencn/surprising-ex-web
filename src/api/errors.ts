@@ -53,6 +53,10 @@ register(
   "The closing quantity or direction conflicts with the current position or existing close orders.",
 )
 register(
+  "OPEN_ORDER_LIMIT_EXCEEDED",
+  "Maximum of 20 open orders per product line reached. Cancel existing orders before placing new ones.",
+)
+register(
   "SELF_TRADE_PREVENTED",
   "This order would trade with your own order. Cancel the conflicting order first.",
 )
