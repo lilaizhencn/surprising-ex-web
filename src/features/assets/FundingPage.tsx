@@ -1,4 +1,4 @@
-import { ArrowDownUp, Inbox, RefreshCw, X } from "lucide-react"
+import { ArrowDownUp, ArrowRight, Inbox, RefreshCw, X } from "lucide-react"
 import { useEffect, useMemo, useRef, useState } from "react"
 import { ApiError } from "../../api/client"
 import {
@@ -12,6 +12,7 @@ import {
 import { productLineLabels } from "../../components/layout/navigation"
 import { DropdownSelect } from "../../components/ui/DropdownSelect"
 import { AssetIcon, Button, Field, Panel, StateView } from "../../components/ui/Primitives"
+import { StandardDialog } from "../../components/ui/StandardDialog"
 import { navigateInApplication } from "../../hooks/useBrowserNavigation"
 import { t, tf } from "../../i18n"
 import { decimalToUnits, isPositiveDecimal, signedUnitsToDecimal } from "../../lib/units"
@@ -83,6 +84,7 @@ function FundingForm() {
   const [state, setState] = useState<RequestState>("idle")
   const [toast, setToast] = useState<{ text: string; error: boolean } | null>(null)
   const [challengeLoading, setChallengeLoading] = useState(false)
+  const [confirmOpen, setConfirmOpen] = useState(false)
 
   useEffect(() => {
     if (!session) return
@@ -199,7 +201,7 @@ function FundingForm() {
     return submission.current.key
   }
 
-  const submit = async () => {
+  const openConfirm = () => {
     if (submitting.current) return
     if (!session) {
       setState("error")
@@ -229,6 +231,12 @@ function FundingForm() {
       })
       return
     }
+    setConfirmOpen(true)
+  }
+
+  const submit = async () => {
+    if (submitting.current || !session) return
+    setConfirmOpen(false)
     submitting.current = true
     setState("loading")
     try {
@@ -316,6 +324,7 @@ function FundingForm() {
                 <DropdownSelect
                   aria-label={t("Source account")}
                   value={source}
+                  maxMenuWidth={220}
                   onChange={(event) => {
                     const next = event.target.value
                     if (next === target) setTarget(source)
@@ -348,6 +357,7 @@ function FundingForm() {
                 <DropdownSelect
                   aria-label={t("Destination account")}
                   value={target}
+                  maxMenuWidth={220}
                   onChange={(event) => {
                     const next = event.target.value
                     if (next === source) setSource(target)
@@ -362,74 +372,78 @@ function FundingForm() {
                 </DropdownSelect>
               </Field>
             </div>
-            <Field label={t("Asset")}>
-              <DropdownSelect
-                aria-label={t("Asset")}
-                value={asset}
-                onChange={(event) => setAsset(event.target.value)}
-                renderOption={(option) => (
-                  <span className="ledger-asset-option">
-                    {option.value ? <AssetIcon asset={option.value} /> : null}
-                    <span>{option.label}</span>
-                  </span>
-                )}
-              >
-                {[
-                  ...new Set(
-                    [
-                      asset,
-                      ...Object.keys(assetScales),
-                      ...balances.map((row) => text(row, "asset").toUpperCase()),
-                    ].filter(Boolean),
-                  ),
-                ]
-                  .sort()
-                  .map((code) => (
-                    <option key={code} value={code}>
-                      {code}
-                    </option>
-                  ))}
-              </DropdownSelect>
-            </Field>
+            <div className="transfer-asset-amount-row">
+              <Field label={t("Asset")}>
+                <DropdownSelect
+                  aria-label={t("Asset")}
+                  value={asset}
+                  maxMenuWidth={200}
+                  onChange={(event) => setAsset(event.target.value)}
+                  renderOption={(option) => (
+                    <span className="ledger-asset-option">
+                      {option.value ? <AssetIcon asset={option.value} /> : null}
+                      <span>{option.label}</span>
+                    </span>
+                  )}
+                >
+                  {[
+                    ...new Set(
+                      [
+                        asset,
+                        ...Object.keys(assetScales),
+                        ...balances.map((row) => text(row, "asset").toUpperCase()),
+                      ].filter(Boolean),
+                    ),
+                  ]
+                    .sort()
+                    .map((code) => (
+                      <option key={code} value={code}>
+                        {code}
+                      </option>
+                    ))}
+                </DropdownSelect>
+              </Field>
+              <Field label={`${t("Amount")} (${asset})`}>
+                <div className="transfer-amount-box">
+                  <input
+                    value={amount}
+                    onChange={(event) => setAmount(event.target.value)}
+                    inputMode="decimal"
+                    placeholder="0.00"
+                    aria-label={tf("Transfer amount in {p0}", { p0: asset })}
+                  />
+                  <span className="transfer-amount-unit">{asset}</span>
+                </div>
+              </Field>
+            </div>
             <div className="transfer-available-row" role="status">
               <span>
                 {t("Available:")} <strong className="mono">{available}</strong> {asset}
               </span>
               <button
                 type="button"
-                className="funding-banner-retry"
+                className={`transfer-refresh-icon-btn${balanceLoading ? " spinning" : ""}`}
+                aria-label={t("Refresh")}
+                title={t("Refresh")}
                 disabled={balanceLoading}
                 onClick={() => setRefreshVersion((value) => value + 1)}
               >
-                <RefreshCw size={12} aria-hidden="true" />
-                {t("Refresh")}
+                <RefreshCw size={13} aria-hidden="true" />
               </button>
             </div>
-            <Field label={`${t("Amount")} (${asset})`}>
-              <div className="number-input">
-                <input
-                  value={amount}
-                  onChange={(event) => setAmount(event.target.value)}
-                  inputMode="decimal"
-                  placeholder="0.00"
-                  aria-label={tf("Transfer amount in {p0}", { p0: asset })}
-                />
-                <span>{asset}</span>
-              </div>
-              <div className="transfer-pct-row">
-                {[25, 50, 75, 100].map((pct) => (
-                  <button
-                    key={pct}
-                    type="button"
-                    className="transfer-pct-chip"
-                    disabled={!availableUnits}
-                    onClick={() => fillPercent(pct)}
-                  >
-                    {pct === 100 ? "MAX" : `${pct}%`}
-                  </button>
-                ))}
-              </div>
-            </Field>
+            <div className="transfer-pct-row">
+              {[25, 50, 75, 100].map((pct) => (
+                <button
+                  key={pct}
+                  type="button"
+                  className="transfer-pct-chip"
+                  disabled={!availableUnits}
+                  onClick={() => fillPercent(pct)}
+                >
+                  {pct === 100 ? "MAX" : `${pct}%`}
+                </button>
+              ))}
+            </div>
           </Panel>
           <Panel>
             <div className="deposit-panel-title">
@@ -469,7 +483,7 @@ function FundingForm() {
                 className="funding-primary-btn"
                 loading={state === "loading"}
                 disabled={submitDisabled}
-                onClick={() => void submit()}
+                onClick={openConfirm}
               >
                 {t("Confirm transfer")}
               </Button>
@@ -484,6 +498,56 @@ function FundingForm() {
           error={historyError}
         />
       </div>
+      {confirmOpen ? (
+        <StandardDialog
+          title={t("Confirm transfer")}
+          onClose={() => setConfirmOpen(false)}
+          className="transfer-confirm-dialog"
+        >
+          <div className="transfer-confirm-body">
+            <div className="transfer-confirm-route">
+              <span>{accountLabel(source)}</span>
+              <ArrowRight size={15} aria-hidden="true" />
+              <span>{accountLabel(target)}</span>
+            </div>
+            <dl className="transfer-confirm-summary">
+              <div>
+                <dt>{t("Asset")}</dt>
+                <dd>
+                  <span className="ledger-asset-option">
+                    <AssetIcon asset={asset} />
+                    <strong>{asset}</strong>
+                  </span>
+                </dd>
+              </div>
+              <div>
+                <dt>{t("Amount")}</dt>
+                <dd className="mono">
+                  <strong>
+                    {amount} {asset}
+                  </strong>
+                </dd>
+              </div>
+              <div>
+                <dt>{t("Fee")}</dt>
+                <dd className="mono transfer-confirm-free">0 {asset}</dd>
+              </div>
+            </dl>
+            <div className="transfer-confirm-actions">
+              <Button tone="outline" onClick={() => setConfirmOpen(false)}>
+                {t("Cancel")}
+              </Button>
+              <Button
+                className="funding-primary-btn"
+                loading={state === "loading"}
+                onClick={() => void submit()}
+              >
+                {t("Confirm")}
+              </Button>
+            </div>
+          </div>
+        </StandardDialog>
+      ) : null}
     </div>
   )
 
@@ -541,72 +605,73 @@ function RecordPanel({
             </tr>
           </thead>
           <tbody>
-            {loading && records.length === 0 ? (
-              [0, 1, 2, 3].map((idx) => (
-                <tr key={idx}>
-                  <td colSpan={5}>
-                    <span className="ledger-skeleton-bar" style={{ width: "74%" }} />
-                  </td>
-                </tr>
-              ))
-            ) : records.length === 0 ? (
-              <tr>
-                <td colSpan={5} className="funding-empty-cell">
-                  <span className="funding-empty-icon-circle" aria-hidden="true">
-                    <Inbox size={20} />
-                  </span>
-                </td>
-              </tr>
-            ) : (
-              records.map((record, index) => {
-                const assetCode = text(record, "asset") || text(record, "assetSymbol")
-                return (
-                  <tr
-                    key={
-                      text(record, "id") ||
-                      (text(record, "transferId")
-                        ? [
-                            text(record, "transferId"),
-                            text(record, "sourceAccountType"),
-                            text(record, "targetAccountType"),
-                            text(record, "referenceId"),
-                            text(record, "createdAt"),
-                          ].join(":")
-                        : "") ||
-                      text(record, "withdrawalId") ||
-                      String(index)
-                    }
-                  >
-                    <td>
-                      <span className="ledger-asset-cell">
-                        {assetCode ? <AssetIcon asset={assetCode} /> : null}
-                        <strong>{assetCode || "—"}</strong>
-                      </span>
-                    </td>
-                    <td>
-                      {accountLabel(text(record, "sourceAccountType"))} →{" "}
-                      {accountLabel(text(record, "targetAccountType"))}
-                    </td>
-                    <td className="mono">
-                      {text(record, "amount") ||
-                        (text(record, "amountUnits") && scales[assetCode]
-                          ? signedUnitsToDecimal(
-                              text(record, "amountUnits"),
-                              scales[assetCode] ?? "1",
-                            )
-                          : "—")}
-                    </td>
-                    <td>{text(record, "status") || "—"}</td>
-                    <td className="mono">
-                      {formatDateTimeSec(text(record, "createdAt") || text(record, "updatedAt"))}
+            {loading && records.length === 0
+              ? [0, 1, 2, 3].map((idx) => (
+                  <tr key={idx}>
+                    <td colSpan={5}>
+                      <span className="ledger-skeleton-bar" style={{ width: "74%" }} />
                     </td>
                   </tr>
-                )
-              })
-            )}
+                ))
+              : records.length > 0
+                ? records.map((record, index) => {
+                    const assetCode = text(record, "asset") || text(record, "assetSymbol")
+                    return (
+                      <tr
+                        key={
+                          text(record, "id") ||
+                          (text(record, "transferId")
+                            ? [
+                                text(record, "transferId"),
+                                text(record, "sourceAccountType"),
+                                text(record, "targetAccountType"),
+                                text(record, "referenceId"),
+                                text(record, "createdAt"),
+                              ].join(":")
+                            : "") ||
+                          text(record, "withdrawalId") ||
+                          String(index)
+                        }
+                      >
+                        <td>
+                          <span className="ledger-asset-cell">
+                            {assetCode ? <AssetIcon asset={assetCode} /> : null}
+                            <strong>{assetCode || "—"}</strong>
+                          </span>
+                        </td>
+                        <td>
+                          {accountLabel(text(record, "sourceAccountType"))} →{" "}
+                          {accountLabel(text(record, "targetAccountType"))}
+                        </td>
+                        <td className="mono">
+                          {text(record, "amount") ||
+                            (text(record, "amountUnits") && scales[assetCode]
+                              ? signedUnitsToDecimal(
+                                  text(record, "amountUnits"),
+                                  scales[assetCode] ?? "1",
+                                )
+                              : "—")}
+                        </td>
+                        <td>{text(record, "status") || "—"}</td>
+                        <td className="mono">
+                          {formatDateTimeSec(
+                            text(record, "createdAt") || text(record, "updatedAt"),
+                          )}
+                        </td>
+                      </tr>
+                    )
+                  })
+                : null}
           </tbody>
         </table>
       </div>
+      {!loading && records.length === 0 ? (
+        <div className="funding-empty-centered" aria-hidden="true">
+          <span className="funding-empty-icon-circle">
+            <Inbox size={20} />
+          </span>
+        </div>
+      ) : null}
     </Panel>
   )
 }
