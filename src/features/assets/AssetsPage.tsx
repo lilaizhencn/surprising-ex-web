@@ -172,8 +172,7 @@ export function AssetsPage({ account }: { readonly account: string | null }) {
     rawAllocation.length > 0 ? rawPositiveCount : lastStableRef.current.positiveCount
   const transientValuationError =
     error === t("Valuation prices are unavailable or expired.") ||
-    error === t("FX quote has expired") ||
-    error === t("FX unavailable")
+    error === t("FX quote has expired")
   // Only show skeleton before initial data has ever loaded for this scope;
   // never flash back to skeleton during background refreshes or transient valuation hiccups.
   const layoutPending =
@@ -183,10 +182,21 @@ export function AssetsPage({ account }: { readonly account: string | null }) {
     !metadataError &&
     !allReady &&
     (!error || transientValuationError)
+  const [stableValuationWarning, setStableValuationWarning] = useState<string | null>(null)
+  useEffect(() => {
+    if (!transientValuationError || !error || layoutPending) {
+      setStableValuationWarning(null)
+      return
+    }
+    const timer = window.setTimeout(() => {
+      setStableValuationWarning(error)
+    }, 4000)
+    return () => window.clearTimeout(timer)
+  }, [transientValuationError, error, layoutPending])
   const alertError =
     error &&
-    error !== t("The service returned an unexpected response. Please refresh and try again.") &&
-    !(layoutPending && transientValuationError)
+    !transientValuationError &&
+    error !== t("The service returned an unexpected response. Please refresh and try again.")
       ? error
       : null
   const [dismissedToast, setDismissedToast] = useState<{ message: string; at: number } | null>(null)
@@ -347,7 +357,8 @@ export function AssetsPage({ account }: { readonly account: string | null }) {
                 </span>
               </div>
               <p className="assets-valuation-note">
-                {t("USD estimates include unrealized PnL for derivatives.")}
+                {stableValuationWarning ??
+                  t("USD estimates include unrealized PnL for derivatives.")}
               </p>
               {!capabilities.canTransfer && !capabilities.canDeposit ? (
                 <div className="assets-permission-banner" role="status">
