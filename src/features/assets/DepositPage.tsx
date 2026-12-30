@@ -455,101 +455,105 @@ export function DepositPage() {
                     </tr>
                   </thead>
                   <tbody>
-                    {assetCode && networkCode && history?.key !== key ? (
-                      [0, 1, 2].map((idx) => (
-                        <tr key={idx}>
-                          <td colSpan={6}>
-                            <span className="ledger-skeleton-bar" style={{ width: "70%" }} />
-                          </td>
-                        </tr>
-                      ))
-                    ) : history?.key === key && history.rows.length > 0 ? (
-                      history.rows.map((row, index) => {
-                        const rowAsset = String(row["assetSymbol"] ?? row["asset"] ?? assetCode)
-                        const rowChain = String(row["chain"] ?? row["network"] ?? networkCode ?? "")
-                        const txHash = String(
-                          row["txHash"] ?? row["txId"] ?? row["hash"] ?? "",
-                        ).trim()
-                        const matchedTemplate = assets
-                          .find((item) => item.asset.toUpperCase() === rowAsset.toUpperCase())
-                          ?.networks.find(
-                            (net) => net.networkCode.toUpperCase() === rowChain.toUpperCase(),
-                          )?.explorerTxUrlTemplate
-                        const explorerUrl = resolveExplorerTxUrl(rowChain, txHash, matchedTemplate)
-                        const rowKey = String(row["id"] ?? txHash ?? index)
-                        const copyTag = `deposit-tx-${rowKey}`
-                        return (
-                          <tr key={rowKey}>
-                            <td>
-                              <span className="ledger-asset-cell">
-                                {rowAsset ? <AssetIcon asset={rowAsset} /> : null}
-                                <strong>{rowAsset || "—"}</strong>
-                              </span>
+                    {assetCode && networkCode && history?.key !== key
+                      ? [0, 1, 2].map((idx) => (
+                          <tr key={idx}>
+                            <td colSpan={6}>
+                              <span className="ledger-skeleton-bar" style={{ width: "70%" }} />
                             </td>
-                            <td>
-                              <span className="withdraw-chain-pill">{rowChain || "—"}</span>
-                            </td>
-                            <td className="mono">{String(row["amount"] ?? "—")}</td>
-                            <td>{String(row["status"] ?? "—")}</td>
-                            <td className="mono">
-                              {txHash ? (
-                                <span className="withdraw-hash-cell" title={txHash}>
-                                  {explorerUrl ? (
-                                    <a
-                                      href={explorerUrl}
-                                      target="_blank"
-                                      rel="noopener noreferrer"
-                                      className="withdraw-hash-link"
-                                    >
-                                      <span>
-                                        {txHash.length > 16
-                                          ? `${txHash.slice(0, 8)}…${txHash.slice(-6)}`
-                                          : txHash}
-                                      </span>
-                                      <ExternalLink size={12} aria-hidden="true" />
-                                    </a>
-                                  ) : (
-                                    <span>
-                                      {txHash.length > 16
-                                        ? `${txHash.slice(0, 8)}…${txHash.slice(-6)}`
-                                        : txHash}
-                                    </span>
-                                  )}
-                                  <button
-                                    type="button"
-                                    className="withdraw-hash-copy"
-                                    aria-label={t("Copy")}
-                                    onClick={() => copyTxId(copyTag, txHash)}
-                                  >
-                                    {copiedTxId === copyTag ? (
-                                      <Check size={12} />
-                                    ) : (
-                                      <Copy size={12} />
-                                    )}
-                                  </button>
-                                </span>
-                              ) : (
-                                "—"
-                              )}
-                            </td>
-                            <td className="mono">{formatDepositTime(row["createdAt"])}</td>
                           </tr>
-                        )
-                      })
-                    ) : (
-                      <tr>
-                        <td colSpan={6} className="funding-empty-cell">
-                          <div className="funding-empty-box">
-                            <span className="funding-empty-icon-circle" aria-hidden="true">
-                              <Inbox size={20} />
-                            </span>
-                          </div>
-                        </td>
-                      </tr>
-                    )}
+                        ))
+                      : history?.key === key && history.rows.length > 0
+                        ? history.rows.map((row, index) => {
+                            const rowAsset = String(row["assetSymbol"] ?? row["asset"] ?? assetCode)
+                            const rowChain = String(
+                              row["chain"] ?? row["network"] ?? networkCode ?? "",
+                            )
+                            const txHash = String(
+                              row["txHash"] ?? row["txId"] ?? row["hash"] ?? "",
+                            ).trim()
+                            const matchedTemplate = assets
+                              .find((item) => item.asset.toUpperCase() === rowAsset.toUpperCase())
+                              ?.networks.find(
+                                (net) => net.networkCode.toUpperCase() === rowChain.toUpperCase(),
+                              )?.explorerTxUrlTemplate
+                            const explorerUrl = resolveExplorerTxUrl(
+                              rowChain,
+                              txHash,
+                              matchedTemplate,
+                            )
+                            const rowKey = String(row["id"] ?? txHash ?? index)
+                            const copyTag = `deposit-tx-${rowKey}`
+                            return (
+                              <tr key={rowKey}>
+                                <td>
+                                  <span className="ledger-asset-cell">
+                                    {rowAsset ? <AssetIcon asset={rowAsset} /> : null}
+                                    <strong>{rowAsset || "—"}</strong>
+                                  </span>
+                                </td>
+                                <td>
+                                  <span className="withdraw-chain-pill">{rowChain || "—"}</span>
+                                </td>
+                                <td className="mono">{String(row["amount"] ?? "—")}</td>
+                                <td>{String(row["status"] ?? "—")}</td>
+                                <td className="mono">
+                                  {txHash ? (
+                                    <span className="withdraw-hash-cell" title={txHash}>
+                                      {explorerUrl ? (
+                                        <a
+                                          href={explorerUrl}
+                                          target="_blank"
+                                          rel="noopener noreferrer"
+                                          className="withdraw-hash-link"
+                                        >
+                                          <span>
+                                            {txHash.length > 16
+                                              ? `${txHash.slice(0, 8)}…${txHash.slice(-6)}`
+                                              : txHash}
+                                          </span>
+                                          <ExternalLink size={12} aria-hidden="true" />
+                                        </a>
+                                      ) : (
+                                        <span>
+                                          {txHash.length > 16
+                                            ? `${txHash.slice(0, 8)}…${txHash.slice(-6)}`
+                                            : txHash}
+                                        </span>
+                                      )}
+                                      <button
+                                        type="button"
+                                        className="withdraw-hash-copy"
+                                        aria-label={t("Copy")}
+                                        onClick={() => copyTxId(copyTag, txHash)}
+                                      >
+                                        {copiedTxId === copyTag ? (
+                                          <Check size={12} />
+                                        ) : (
+                                          <Copy size={12} />
+                                        )}
+                                      </button>
+                                    </span>
+                                  ) : (
+                                    "—"
+                                  )}
+                                </td>
+                                <td className="mono">{formatDepositTime(row["createdAt"])}</td>
+                              </tr>
+                            )
+                          })
+                        : null}
                   </tbody>
                 </table>
               </div>
+              {!(assetCode && networkCode && history?.key !== key) &&
+              !(history?.key === key && history.rows.length > 0) ? (
+                <div className="funding-empty-centered" aria-hidden="true">
+                  <span className="funding-empty-icon-circle">
+                    <Inbox size={20} />
+                  </span>
+                </div>
+              ) : null}
             </Panel>
           </div>
           {pendingNetwork ? (

@@ -205,6 +205,29 @@
   font-size: var(--font-h3);
   font-weight: 600;
 }
+.funding-history-panel .data-table {
+  min-width: 0;
+}
+.funding-history-panel .data-table th,
+.funding-history-panel .data-table td {
+  padding: 0 10px;
+}
+.funding-empty-centered {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  min-height: 120px;
+  border: var(--hairline-width) solid var(--border-subtle);
+  border-top: 0;
+  border-radius: 0 0 var(--radius-md) var(--radius-md);
+  background: var(--color-surface);
+}
+.funding-history-panel .table-wrap:has(+ .funding-empty-centered) {
+  border-bottom-left-radius: 0;
+  border-bottom-right-radius: 0;
+  border-bottom: 0;
+}
 .data-table td.funding-empty-cell,
 .funding-empty-cell {
   padding: 0 !important;
