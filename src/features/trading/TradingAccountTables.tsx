@@ -772,101 +772,111 @@ function TradingAccountTablesView(props: Props) {
                         className={triggers.length ? "position-tpsl-cell" : "position-muted-cell"}
                       >
                         {loggedIn && userId != null && m && productLine !== "OPTION" ? (
-                          <button
-                            type="button"
-                            className={`position-tpsl-trigger${triggers.length ? " has-values" : ""}`}
-                            title={t("Take profit & stop loss (TP/SL)")}
-                            onClick={() => {
-                              const tickSize =
-                                m.priceTickUnits && assetScales[m.quoteAsset]
-                                  ? Number(m.priceTickUnits) / Number(assetScales[m.quoteAsset])
-                                  : 0
-                              const entryNum =
-                                tickSize > 0 && position["entryPriceTicks"] != null
-                                  ? Number(position["entryPriceTicks"]) * tickSize
-                                  : null
-                              const markNum =
-                                mark?.["markPrice"] != null
-                                  ? Number(mark["markPrice"])
-                                  : tickSize > 0 && markTicks != null
-                                    ? Number(markTicks) * tickSize
-                                    : null
-                              setTpSlTarget({
-                                instrumentId,
-                                symbol: m.symbol,
-                                isLong,
-                                marginMode: mode === "ISOLATED" ? "ISOLATED" : "CROSS",
-                                positionSide: side || "NET",
-                                leverageText,
-                                quantitySteps: String(position["signedQuantitySteps"] ?? "0"),
-                                quantityDisplay: qtyDisplay,
-                                entryPrice:
-                                  entryNum != null && Number.isFinite(entryNum) ? entryNum : null,
-                                entryDisplay,
-                                markPrice:
-                                  markNum != null && Number.isFinite(markNum) ? markNum : null,
-                                markDisplay,
-                                market: m,
-                                triggers,
-                              })
-                            }}
-                          >
-                            {triggers.length ? (
-                              <div className="position-tpsl-list">
-                                {(() => {
-                                  const tpList = triggers.filter(
-                                    (r) => r.triggerType === "TAKE_PROFIT",
-                                  )
-                                  const slList = triggers.filter(
-                                    (r) => r.triggerType === "STOP_LOSS",
-                                  )
-                                  const groups = new Set(
-                                    triggers.map(
-                                      (r) =>
-                                        String(r["ocoGroupId"] ?? "").trim() ||
-                                        String(r.triggerOrderId),
-                                    ),
-                                  )
-                                  const tierCount = groups.size
-                                  const firstTp = tpList[0]
-                                  const firstSl = slList[0]
-                                  return (
-                                    <>
-                                      {firstTp ? (
-                                        <span className="tpsl-tag is-tp mono">
+                          (() => {
+                            const tpList = triggers.filter((r) => r.triggerType === "TAKE_PROFIT")
+                            const slList = triggers.filter((r) => r.triggerType === "STOP_LOSS")
+                            const firstTp = tpList[0]
+                            const firstSl = slList[0]
+                            const tooltipLines: string[] = []
+                            if (tpList.length) {
+                              tooltipLines.push(
+                                `TP (${tpList.length}): ${tpList.map((r) => price(r.triggerPriceTicks, m, assetScales)).join(" / ")}`,
+                              )
+                            }
+                            if (slList.length) {
+                              tooltipLines.push(
+                                `SL (${slList.length}): ${slList.map((r) => price(r.triggerPriceTicks, m, assetScales)).join(" / ")}`,
+                              )
+                            }
+                            return (
+                              <button
+                                type="button"
+                                className={`position-tpsl-trigger${triggers.length ? " has-values" : ""}`}
+                                title={
+                                  tooltipLines.length
+                                    ? tooltipLines.join("\n")
+                                    : t("Take profit & stop loss (TP/SL)")
+                                }
+                                onClick={() => {
+                                  const tickSize =
+                                    m.priceTickUnits && assetScales[m.quoteAsset]
+                                      ? Number(m.priceTickUnits) / Number(assetScales[m.quoteAsset])
+                                      : 0
+                                  const entryNum =
+                                    tickSize > 0 && position["entryPriceTicks"] != null
+                                      ? Number(position["entryPriceTicks"]) * tickSize
+                                      : null
+                                  const markNum =
+                                    mark?.["markPrice"] != null
+                                      ? Number(mark["markPrice"])
+                                      : tickSize > 0 && markTicks != null
+                                        ? Number(markTicks) * tickSize
+                                        : null
+                                  setTpSlTarget({
+                                    instrumentId,
+                                    symbol: m.symbol,
+                                    isLong,
+                                    marginMode: mode === "ISOLATED" ? "ISOLATED" : "CROSS",
+                                    positionSide: side || "NET",
+                                    leverageText,
+                                    quantitySteps: String(position["signedQuantitySteps"] ?? "0"),
+                                    quantityDisplay: qtyDisplay,
+                                    entryPrice:
+                                      entryNum != null && Number.isFinite(entryNum)
+                                        ? entryNum
+                                        : null,
+                                    entryDisplay,
+                                    markPrice:
+                                      markNum != null && Number.isFinite(markNum) ? markNum : null,
+                                    markDisplay,
+                                    market: m,
+                                    triggers,
+                                  })
+                                }}
+                              >
+                                {triggers.length ? (
+                                  <div className="position-tpsl-list">
+                                    {firstTp ? (
+                                      <span className="tpsl-tag is-tp mono">
+                                        <span>
                                           TP {price(firstTp.triggerPriceTicks, m, assetScales)}
-                                          {tpList.length > 1 ? ` (+${tpList.length - 1})` : ""}
                                         </span>
-                                      ) : null}
-                                      {firstSl ? (
-                                        <span className="tpsl-tag is-sl mono">
+                                        {tpList.length > 1 ? (
+                                          <span className="tpsl-count-badge is-tp">
+                                            ×{tpList.length}
+                                          </span>
+                                        ) : null}
+                                      </span>
+                                    ) : null}
+                                    {firstSl ? (
+                                      <span className="tpsl-tag is-sl mono">
+                                        <span>
                                           SL {price(firstSl.triggerPriceTicks, m, assetScales)}
-                                          {slList.length > 1 ? ` (+${slList.length - 1})` : ""}
                                         </span>
-                                      ) : null}
-                                      {tierCount > 1 ? (
-                                        <span className="tpsl-tier-count-pill">
-                                          {tierCount} {t("Tiers")}
-                                        </span>
-                                      ) : null}
-                                    </>
-                                  )
-                                })()}
-                              </div>
-                            ) : (
-                              <span className="position-tpsl-add">
-                                <Plus size={12} aria-hidden="true" />
-                                <span>TP/SL</span>
-                              </span>
-                            )}
-                            {triggers.length ? (
-                              <Pencil
-                                size={12}
-                                className="position-tpsl-edit-icon"
-                                aria-hidden="true"
-                              />
-                            ) : null}
-                          </button>
+                                        {slList.length > 1 ? (
+                                          <span className="tpsl-count-badge is-sl">
+                                            ×{slList.length}
+                                          </span>
+                                        ) : null}
+                                      </span>
+                                    ) : null}
+                                  </div>
+                                ) : (
+                                  <span className="position-tpsl-add">
+                                    <Plus size={12} aria-hidden="true" />
+                                    <span>TP/SL</span>
+                                  </span>
+                                )}
+                                {triggers.length ? (
+                                  <Pencil
+                                    size={12}
+                                    className="position-tpsl-edit-icon"
+                                    aria-hidden="true"
+                                  />
+                                ) : null}
+                              </button>
+                            )
+                          })()
                         ) : triggers.length ? (
                           <div className="position-tpsl-list">
                             {triggers.map((row) => (

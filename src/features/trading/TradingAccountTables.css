@@ -431,16 +431,23 @@
 .tpsl-tag.is-sl {
   color: var(--down-base, #ff5555);
 }
-.tpsl-tier-count-pill {
+.tpsl-count-badge {
   display: inline-flex;
   align-items: center;
-  padding: 1px 6px;
+  padding: 0 5px;
   border-radius: var(--radius-pill);
-  background: rgba(0, 229, 255, 0.12);
-  color: var(--aurora-cyan);
   font-size: 10px;
   font-weight: 600;
-  line-height: 1.4;
+  line-height: 1.5;
+  font-variant-numeric: tabular-nums;
+}
+.tpsl-count-badge.is-tp {
+  background: var(--up-bg);
+  color: var(--up-base);
+}
+.tpsl-count-badge.is-sl {
+  background: var(--down-bg);
+  color: var(--down-base);
 }
 
 .compact-trading-table .trading-order-actions {
