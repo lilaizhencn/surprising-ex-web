@@ -2574,23 +2574,43 @@ progress.loading-spinner:indeterminate {
   display: flex;
   align-items: center;
   gap: var(--space-2);
+  transition: border-color 150ms var(--ease-standard);
 }
-.number-input input {
+.number-input input,
+.field .number-input input {
+  flex: 1 1 0;
+  min-width: 0;
   width: 100%;
-  min-height: 42px;
+  min-height: 0;
+  height: 100%;
+  padding: 0;
   border: 0;
+  border-radius: 0;
   outline: 0;
+  box-shadow: none;
   background: transparent;
   color: var(--color-ink);
 }
-.field .number-input input:focus-visible {
-  outline: 0;
+.number-input input::placeholder,
+.field .number-input input::placeholder {
+  font-size: 12px;
+  color: var(--text-tertiary);
 }
+.field .number-input input:focus,
+.field .number-input input:focus-visible {
+  border: 0;
+  outline: 0;
+  box-shadow: none;
+}
+.field .number-input:focus-within,
 .field .number-input:has(input:focus-visible) {
-  outline: 2px solid var(--color-primary);
-  outline-offset: 2px;
+  outline: none;
+  box-shadow: none;
+  border-color: var(--color-primary);
 }
 .number-input span {
+  flex-shrink: 0;
+  font-size: 12px;
   color: var(--color-ink-muted);
   font-family: var(--font-family-mono);
 }

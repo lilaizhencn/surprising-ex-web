@@ -530,12 +530,19 @@
 
 /* 高级设置：附带止盈止损 (Bracket TP/SL) 与 STP 防自成交 */
 .advanced-order-settings {
-  margin: 12px 0;
-  border-radius: 8px;
-  background: var(--color-surface);
-  border: 1px solid rgba(255, 255, 255, 0.08);
+  margin: 10px 0;
+  border-radius: var(--radius-sm);
+  background: var(--bg-elevated-1);
+  border: var(--hairline-width) solid var(--border-subtle);
   overflow: hidden;
-  transition: all 0.25s ease-out;
+  transition:
+    border-color 160ms var(--ease-standard),
+    background-color 160ms var(--ease-standard);
+}
+
+.advanced-order-settings:hover,
+.advanced-order-settings.is-open {
+  border-color: var(--border-default);
 }
 
 .advanced-toggle-btn {
@@ -543,58 +550,84 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
-  padding: 8px 12px;
+  gap: 8px;
+  padding: 10px 12px;
   background: transparent;
-  border: none;
-  color: var(--color-ink-muted, #b0b0c0);
+  border: 0;
+  color: var(--text-secondary);
   font-size: 12px;
-  font-weight: 500;
+  font-weight: 600;
   cursor: pointer;
-  transition: all 0.2s ease-out;
+  transition:
+    color 150ms var(--ease-standard),
+    background-color 150ms var(--ease-standard);
 }
 
-.advanced-toggle-btn:hover {
-  color: #ffffff;
-  background: rgba(255, 255, 255, 0.03);
+.advanced-toggle-btn:hover,
+.advanced-order-settings.is-open .advanced-toggle-btn {
+  color: var(--text-primary);
+  background: var(--bg-elevated-2);
+}
+
+.advanced-toggle-title {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+}
+
+.advanced-toggle-title svg {
+  color: var(--aurora-cyan);
+  flex-shrink: 0;
+}
+
+.advanced-toggle-chevron {
+  color: var(--text-tertiary);
+  flex-shrink: 0;
+  transition: transform 180ms var(--ease-standard);
+}
+
+.advanced-order-settings.is-open .advanced-toggle-chevron {
+  transform: rotate(180deg);
+  color: var(--text-primary);
 }
 
 .advanced-toggle-btn .badge-pill {
-  padding: 2px 6px;
-  border-radius: 4px;
+  padding: 1px 6px;
+  border-radius: var(--radius-pill);
   font-size: 10px;
   font-weight: 600;
-  background: rgba(0, 198, 255, 0.15);
-  color: #00c6ff;
-  border: 1px solid rgba(0, 198, 255, 0.3);
+  background: rgba(0, 229, 255, 0.14);
+  color: var(--aurora-cyan);
+  border: var(--hairline-width) solid rgba(0, 229, 255, 0.32);
 }
 
 .advanced-content {
-  padding: 12px 12px 14px;
-  border-top: 1px solid rgba(255, 255, 255, 0.06);
+  padding: 12px;
+  border-top: var(--hairline-width) solid var(--border-subtle);
   display: flex;
   flex-direction: column;
-  gap: 12px;
+  gap: 10px;
 }
 
 .bracket-inputs-grid {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 12px;
+  gap: 8px;
 }
 
 .bracket-field {
   min-width: 0;
   display: flex;
   flex-direction: column;
-  gap: 6px;
+  gap: 5px;
 }
 
 .bracket-field label {
   display: block;
-  font-size: 12px;
-  font-weight: 500;
-  color: var(--text-primary);
-  opacity: 0.88;
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--text-secondary);
   margin: 0;
 }
 
@@ -603,49 +636,69 @@
   align-items: center;
   gap: 4px;
   min-width: 0;
-  background: rgba(10, 10, 18, 0.65);
-  border: 1px solid rgba(255, 255, 255, 0.14);
-  border-radius: 6px;
-  padding: 0 8px;
+  min-height: 36px;
   height: 36px;
+  background: var(--bg-elevated-2);
+  border: var(--hairline-width) solid var(--border-default);
+  border-radius: var(--radius-xs);
+  padding: 0 8px;
+  transition: border-color 150ms var(--ease-standard);
 }
 
 .bracket-field .number-input:focus-within {
-  border-color: #00c6ff;
-  box-shadow: 0 0 0 1px rgba(0, 198, 255, 0.3);
+  border-color: var(--color-primary);
+  box-shadow: none;
+  outline: none;
 }
 
+.bracket-field .number-input input,
 .bracket-field input {
   flex: 1 1 0;
   min-width: 0;
   width: 100%;
-  border: none;
+  min-height: 0;
+  height: 100%;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  box-shadow: none;
   background: transparent;
   color: var(--text-primary);
-  font-size: 13px;
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
   outline: none;
+}
+
+.bracket-field input::placeholder {
+  font-size: 11px;
+  color: var(--text-tertiary);
 }
 
 .bracket-field .unit {
   flex-shrink: 0;
   font-size: 11px;
-  color: var(--text-secondary);
+  color: var(--text-tertiary);
 }
 
 .stp-field-row {
   display: flex;
   flex-direction: column;
-  gap: 6px;
-  padding-top: 4px;
-  border-top: 1px dashed rgba(255, 255, 255, 0.08);
+  gap: 5px;
+  padding-top: 8px;
+  border-top: var(--hairline-width) solid var(--border-subtle);
 }
 
 .stp-field-row label,
 .stp-field-row .stp-field-label {
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--text-secondary);
+}
+
+.stp-field-row .dropdown-select {
+  min-height: 34px;
+  height: 34px;
   font-size: 12px;
-  font-weight: 500;
-  color: var(--text-primary);
-  opacity: 0.9;
 }
 
 /* 下单比例彩色进度条 */

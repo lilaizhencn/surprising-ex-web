@@ -1,4 +1,4 @@
-import { CircleHelp } from "lucide-react"
+import { ChevronDown, CircleHelp, ShieldCheck } from "lucide-react"
 import { useEffect, useMemo, useRef, useState } from "react"
 import {
   checkOrderSubmission,
@@ -1086,22 +1086,21 @@ export function TradingOrderTicket({
         </div>
       ) : null}
       {orderType !== "STOP" && !closingTicket ? (
-        <div className="advanced-order-settings">
+        <div className={`advanced-order-settings${bracketExpanded ? " is-open" : ""}`}>
           <button
             type="button"
             className="advanced-toggle-btn"
             onClick={() => setBracketExpanded((prev) => !prev)}
             aria-expanded={bracketExpanded}
           >
-            <span>
-              {t("Take profit & stop loss (TP/SL)")}
+            <span className="advanced-toggle-title">
+              <ShieldCheck size={14} aria-hidden="true" />
+              <span>{t("Take profit & stop loss (TP/SL)")}</span>
               {(bracketTakeProfitPrice || bracketStopLossPrice) && (
-                <span className="badge-pill" style={{ marginLeft: 6 }}>
-                  {t("Active")}
-                </span>
+                <span className="badge-pill">{t("Active")}</span>
               )}
             </span>
-            <span>{bracketExpanded ? "▲" : "▼"}</span>
+            <ChevronDown size={15} className="advanced-toggle-chevron" aria-hidden="true" />
           </button>
           {bracketExpanded && (
             <div className="advanced-content">

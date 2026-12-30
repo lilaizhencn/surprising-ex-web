@@ -1508,6 +1508,10 @@
   border: 1px solid var(--color-border);
   border-radius: 6px;
   min-width: 0;
+  transition: border-color 150ms var(--ease-standard);
+}
+.limit-price-control:focus-within {
+  border-color: var(--color-primary);
 }
 .limit-price-control > .number-input,
 .limit-price-control > .dropdown-select {
@@ -1516,8 +1520,16 @@
   border: 0;
   background: transparent;
 }
+.limit-price-control > .number-input:focus-within,
+.limit-price-control > .number-input:has(input:focus-visible) {
+  border-color: transparent;
+  outline: none;
+  box-shadow: none;
+}
 .limit-price-control .number-input input {
   min-width: 0;
+  border: 0;
+  padding: 0;
 }
 .bbo-toggle-wrap {
   position: relative;
