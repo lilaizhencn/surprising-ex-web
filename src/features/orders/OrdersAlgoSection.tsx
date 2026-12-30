@@ -1,3 +1,4 @@
+import { Inbox } from "lucide-react"
 import { useState } from "react"
 import {
   amendBatchOrders,
@@ -356,18 +357,30 @@ export function AlgoTable({
             <th>{t("Type")}</th>
             <th>{t("Side")}</th>
             <th>{t("Status")}</th>
-            <th />
+            <th>{t("Action")}</th>
           </tr>
         </thead>
         <tbody>
-          {rows.map((row, index) => (
-            <AlgoRow
-              key={text(row, "algoOrderId") || String(index)}
-              row={row}
-              productLine={productLine}
-              onDone={onDone}
-            />
-          ))}
+          {rows.length === 0 ? (
+            <tr>
+              <td colSpan={6}>
+                <div className="orders-empty-icon-box" aria-hidden="true">
+                  <span className="orders-empty-icon-circle">
+                    <Inbox size={22} />
+                  </span>
+                </div>
+              </td>
+            </tr>
+          ) : (
+            rows.map((row, index) => (
+              <AlgoRow
+                key={text(row, "algoOrderId") || String(index)}
+                row={row}
+                productLine={productLine}
+                onDone={onDone}
+              />
+            ))
+          )}
         </tbody>
       </table>
     </div>

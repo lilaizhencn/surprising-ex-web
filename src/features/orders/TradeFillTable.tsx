@@ -1,3 +1,4 @@
+import { Inbox } from "lucide-react"
 import { t } from "../../i18n"
 import { signedUnitsToDecimal, stepUnitsToDecimal } from "../../lib/units"
 import type { Market } from "../../types/domain"
@@ -60,21 +61,33 @@ export function TradeFillTable({
             </tr>
           </thead>
           <tbody>
-            {items.map(({ row, market, price, fee, size, key }) => {
-              return (
-                <tr key={key}>
-                  <td className="mono">{String(row["tradeId"])}</td>
-                  <td className="mono">{String(row["orderId"])}</td>
-                  <td>{market?.symbol ?? String(row["instrumentId"])}</td>
-                  <td>{t(String(row["side"]))}</td>
-                  <td className="mono">{price}</td>
-                  <td className="mono">{size}</td>
-                  <td>{row["liquidityRole"] === "MAKER" ? "Maker" : "Taker"}</td>
-                  <td className="mono">{fee}</td>
-                  <td>{String(row["eventTime"])}</td>
-                </tr>
-              )
-            })}
+            {items.length === 0 ? (
+              <tr>
+                <td colSpan={9}>
+                  <div className="orders-empty-icon-box" aria-hidden="true">
+                    <span className="orders-empty-icon-circle">
+                      <Inbox size={22} />
+                    </span>
+                  </div>
+                </td>
+              </tr>
+            ) : (
+              items.map(({ row, market, price, fee, size, key }) => {
+                return (
+                  <tr key={key}>
+                    <td className="mono">{String(row["tradeId"])}</td>
+                    <td className="mono">{String(row["orderId"])}</td>
+                    <td>{market?.symbol ?? String(row["instrumentId"])}</td>
+                    <td>{t(String(row["side"]))}</td>
+                    <td className="mono">{price}</td>
+                    <td className="mono">{size}</td>
+                    <td>{row["liquidityRole"] === "MAKER" ? "Maker" : "Taker"}</td>
+                    <td className="mono">{fee}</td>
+                    <td>{String(row["eventTime"])}</td>
+                  </tr>
+                )
+              })
+            )}
           </tbody>
         </table>
       </div>

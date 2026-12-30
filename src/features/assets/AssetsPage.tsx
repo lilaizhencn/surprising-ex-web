@@ -505,142 +505,166 @@ export function AssetsPage({ account }: { readonly account: string | null }) {
                 </label>
               </div>
             </div>
-            {layoutPending || filtered.length > 0 ? (
-              <>
-                <section
-                  className="table-wrap assets-desktop-balances"
-                  // biome-ignore lint/a11y/noNoninteractiveTabindex: keyboard scrollability for horizontally overflowing data tables
-                  tabIndex={0}
-                  aria-labelledby="assets-balances-heading"
-                >
-                  <table className="data-table asset-account-table">
-                    <thead>
-                      <tr>
-                        <th scope="col">{t("Asset")}</th>
-                        <th scope="col">{t("Total balance")}</th>
-                        <th scope="col">{t("Available")}</th>
-                        <th scope="col">{t("Frozen")}</th>
-                        <th scope="col">
-                          {t("Estimated value")} ({displayCurrency.code})
-                        </th>
-                        <th scope="col">{t("Action")}</th>
+            <section
+              className="table-wrap assets-desktop-balances"
+              // biome-ignore lint/a11y/noNoninteractiveTabindex: keyboard scrollability for horizontally overflowing data tables
+              tabIndex={0}
+              aria-labelledby="assets-balances-heading"
+            >
+              <table className="data-table asset-account-table">
+                <thead>
+                  <tr>
+                    <th scope="col">{t("Asset")}</th>
+                    <th scope="col">{t("Total balance")}</th>
+                    <th scope="col">{t("Available")}</th>
+                    <th scope="col">{t("Frozen")}</th>
+                    <th scope="col">
+                      {t("Estimated value")} ({displayCurrency.code})
+                    </th>
+                    <th scope="col">{t("Action")}</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {layoutPending ? (
+                    [0, 1, 2, 3].map((row) => (
+                      <tr key={row}>
+                        <td colSpan={6}>
+                          <span className="asset-table-skeleton" />
+                        </td>
                       </tr>
-                    </thead>
-                    <tbody>
-                      {layoutPending
-                        ? [0, 1, 2, 3].map((row) => (
-                            <tr key={row}>
-                              <td colSpan={6}>
-                                <span className="asset-table-skeleton" />
-                              </td>
-                            </tr>
-                          ))
-                        : filtered.map((balance) => (
-                            <tr key={balance.asset}>
-                              <td>
-                                <span className="market-name">
-                                  <AssetIcon asset={balance.asset} />
-                                  <strong>{balance.asset}</strong>
-                                </span>
-                              </td>
-                              <td
-                                className="mono"
-                                title={hidden ? undefined : exactAmount(balance, "total")}
-                              >
-                                {amount(balance, "total")}
-                              </td>
-                              <td
-                                className="mono"
-                                title={hidden ? undefined : exactAmount(balance, "available")}
-                              >
-                                {amount(balance, "available")}
-                              </td>
-                              <td
-                                className="mono"
-                                title={hidden ? undefined : exactAmount(balance, "locked")}
-                              >
-                                {amount(balance, "locked")}
-                              </td>
-                              <td
-                                className="mono"
-                                title={
-                                  !hidden && balance.estimatedUsd !== null
-                                    ? formatFiatValue(balance.estimatedUsd, displayCurrency)
-                                    : undefined
-                                }
-                              >
-                                {fiatCell(balance.estimatedUsd)}
-                              </td>
-                              <td>
-                                <div className="asset-row-actions">{actions(balance.asset)}</div>
-                              </td>
-                            </tr>
-                          ))}
-                    </tbody>
-                  </table>
-                </section>
-                <ul className="assets-mobile-balances">
-                  {layoutPending
-                    ? [0, 1, 2, 3].map((row) => (
-                        <li className="asset-balance-card asset-balance-skeleton-card" key={row}>
-                          <span className="asset-table-skeleton" />
-                          <span className="asset-table-skeleton" />
-                          <span className="asset-table-skeleton" />
-                        </li>
-                      ))
-                    : filtered.map((balance) => (
-                        <li className="asset-balance-card" key={balance.asset}>
-                          <div className="asset-balance-card-heading">
-                            <span className="market-name">
-                              <AssetIcon asset={balance.asset} />
-                              <strong>{balance.asset}</strong>
-                            </span>
-                            <span className="mono">{fiatCell(balance.estimatedUsd)}</span>
-                          </div>
-                          <dl>
-                            {(["total", "available", "locked"] as const).map((kind) => (
-                              <div
-                                key={kind}
-                                data-wide={amount(balance, kind).length >= 16 || undefined}
-                              >
-                                <dt>
-                                  {t(
-                                    kind === "total"
-                                      ? "Total balance"
-                                      : kind === "available"
-                                        ? "Available"
-                                        : "Frozen",
-                                  )}
-                                </dt>
-                                <dd className="mono">{amount(balance, kind)}</dd>
-                              </div>
-                            ))}
-                          </dl>
+                    ))
+                  ) : filtered.length === 0 ? (
+                    <tr>
+                      <td colSpan={6}>
+                        <div className="assets-empty-icon-box">
+                          <span className="assets-empty-icon-circle" aria-hidden="true">
+                            <Inbox size={22} />
+                          </span>
+                          {query || hideZero ? (
+                            <button
+                              type="button"
+                              className="button button-outline assets-reset-btn"
+                              onClick={() => {
+                                setQuery("")
+                                setHideZero(false)
+                              }}
+                            >
+                              {t("Reset filters")}
+                            </button>
+                          ) : null}
+                        </div>
+                      </td>
+                    </tr>
+                  ) : (
+                    filtered.map((balance) => (
+                      <tr key={balance.asset}>
+                        <td>
+                          <span className="market-name">
+                            <AssetIcon asset={balance.asset} />
+                            <strong>{balance.asset}</strong>
+                          </span>
+                        </td>
+                        <td
+                          className="mono"
+                          title={hidden ? undefined : exactAmount(balance, "total")}
+                        >
+                          {amount(balance, "total")}
+                        </td>
+                        <td
+                          className="mono"
+                          title={hidden ? undefined : exactAmount(balance, "available")}
+                        >
+                          {amount(balance, "available")}
+                        </td>
+                        <td
+                          className="mono"
+                          title={hidden ? undefined : exactAmount(balance, "locked")}
+                        >
+                          {amount(balance, "locked")}
+                        </td>
+                        <td
+                          className="mono"
+                          title={
+                            !hidden && balance.estimatedUsd !== null
+                              ? formatFiatValue(balance.estimatedUsd, displayCurrency)
+                              : undefined
+                          }
+                        >
+                          {fiatCell(balance.estimatedUsd)}
+                        </td>
+                        <td>
                           <div className="asset-row-actions">{actions(balance.asset)}</div>
-                        </li>
-                      ))}
-                </ul>
-              </>
+                        </td>
+                      </tr>
+                    ))
+                  )}
+                </tbody>
+              </table>
+            </section>
+            {layoutPending || filtered.length > 0 ? (
+              <ul className="assets-mobile-balances">
+                {layoutPending
+                  ? [0, 1, 2, 3].map((row) => (
+                      <li className="asset-balance-card asset-balance-skeleton-card" key={row}>
+                        <span className="asset-table-skeleton" />
+                        <span className="asset-table-skeleton" />
+                        <span className="asset-table-skeleton" />
+                      </li>
+                    ))
+                  : filtered.map((balance) => (
+                      <li className="asset-balance-card" key={balance.asset}>
+                        <div className="asset-balance-card-heading">
+                          <span className="market-name">
+                            <AssetIcon asset={balance.asset} />
+                            <strong>{balance.asset}</strong>
+                          </span>
+                          <span className="mono">{fiatCell(balance.estimatedUsd)}</span>
+                        </div>
+                        <dl>
+                          {(["total", "available", "locked"] as const).map((kind) => (
+                            <div
+                              key={kind}
+                              data-wide={amount(balance, kind).length >= 16 || undefined}
+                            >
+                              <dt>
+                                {t(
+                                  kind === "total"
+                                    ? "Total balance"
+                                    : kind === "available"
+                                      ? "Available"
+                                      : "Frozen",
+                                )}
+                              </dt>
+                              <dd className="mono">{amount(balance, kind)}</dd>
+                            </div>
+                          ))}
+                        </dl>
+                        <div className="asset-row-actions">{actions(balance.asset)}</div>
+                      </li>
+                    ))}
+              </ul>
             ) : (
-              <Panel>
-                <div className="assets-empty-icon-box">
-                  <span className="assets-empty-icon-circle" aria-hidden="true">
-                    <Inbox size={22} />
-                  </span>
-                  {query || hideZero ? (
-                    <button
-                      type="button"
-                      className="button button-outline assets-reset-btn"
-                      onClick={() => {
-                        setQuery("")
-                        setHideZero(false)
-                      }}
-                    >
-                      {t("Reset filters")}
-                    </button>
-                  ) : null}
-                </div>
-              </Panel>
+              <div className="assets-mobile-balances">
+                <Panel>
+                  <div className="assets-empty-icon-box">
+                    <span className="assets-empty-icon-circle" aria-hidden="true">
+                      <Inbox size={22} />
+                    </span>
+                    {query || hideZero ? (
+                      <button
+                        type="button"
+                        className="button button-outline assets-reset-btn"
+                        onClick={() => {
+                          setQuery("")
+                          setHideZero(false)
+                        }}
+                      >
+                        {t("Reset filters")}
+                      </button>
+                    ) : null}
+                  </div>
+                </Panel>
+              </div>
             )}
           </section>
         </>

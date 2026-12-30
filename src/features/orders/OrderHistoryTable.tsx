@@ -1,8 +1,21 @@
+import { Inbox } from "lucide-react"
 import { t } from "../../i18n"
 import { decimalStepUnitsToDecimal } from "../../lib/units"
 import type { Market, ProductLine } from "../../types/domain"
 import { quantity, statusLabels, timestamp, units } from "../trading/TradingAccountTables"
 import "./TradeHistory.css"
+
+const ORDER_HISTORY_FIELD_HEADERS = [
+  "Order ID",
+  "Price",
+  "Average fill price",
+  "Quantity",
+  "Filled",
+  "Remaining",
+  "Fees",
+  "Created",
+  "Updated",
+] as const
 
 type Row = Readonly<Record<string, unknown>>
 /** Read-only history uses the committed order's fields and immutable contract units. */
@@ -63,23 +76,35 @@ export function OrderHistoryTable({
             <tr>
               <th>{t("Symbol")}</th>
               <th>{t("Side / Type")}</th>
-              {items[0]?.fields.map(([label]) => (
+              {ORDER_HISTORY_FIELD_HEADERS.map((label) => (
                 <th key={label}>{t(label)}</th>
               ))}
             </tr>
           </thead>
           <tbody>
-            {items.map(({ row, fields, symbol, summary }) => (
-              <tr key={String(row["orderId"])}>
-                <td>{symbol}</td>
-                <td>{summary}</td>
-                {fields.map(([label, value]) => (
-                  <td key={label} className="mono">
-                    {value}
-                  </td>
-                ))}
+            {items.length === 0 ? (
+              <tr>
+                <td colSpan={2 + ORDER_HISTORY_FIELD_HEADERS.length}>
+                  <div className="orders-empty-icon-box" aria-hidden="true">
+                    <span className="orders-empty-icon-circle">
+                      <Inbox size={22} />
+                    </span>
+                  </div>
+                </td>
               </tr>
-            ))}
+            ) : (
+              items.map(({ row, fields, symbol, summary }) => (
+                <tr key={String(row["orderId"])}>
+                  <td>{symbol}</td>
+                  <td>{summary}</td>
+                  {fields.map(([label, value]) => (
+                    <td key={label} className="mono">
+                      {value}
+                    </td>
+                  ))}
+                </tr>
+              ))
+            )}
           </tbody>
         </table>
       </div>

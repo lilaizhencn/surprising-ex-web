@@ -1,4 +1,4 @@
-import { XCircle } from "lucide-react"
+import { Inbox, XCircle } from "lucide-react"
 import { useState } from "react"
 import { cancelOrder } from "../../api/endpoints"
 import { useConfirmDialog } from "../../components/ui/ConfirmDialog"
@@ -38,17 +38,29 @@ export function RecordTable({
           </tr>
         </thead>
         <tbody>
-          {rows.map((row, index) => (
-            <tr key={text(row, "id") || text(row, "transferId") || String(index)}>
-              {columns.map((column) => (
-                <td className={column.toLowerCase().includes("units") ? "mono" : ""} key={column}>
-                  {column.toLowerCase().includes("units")
-                    ? units(row[column], text(row, "asset"), assetScales)
-                    : text(row, column) || "—"}
-                </td>
-              ))}
+          {rows.length === 0 ? (
+            <tr>
+              <td colSpan={columns.length}>
+                <div className="orders-empty-icon-box" aria-hidden="true">
+                  <span className="orders-empty-icon-circle">
+                    <Inbox size={22} />
+                  </span>
+                </div>
+              </td>
             </tr>
-          ))}
+          ) : (
+            rows.map((row, index) => (
+              <tr key={text(row, "id") || text(row, "transferId") || String(index)}>
+                {columns.map((column) => (
+                  <td className={column.toLowerCase().includes("units") ? "mono" : ""} key={column}>
+                    {column.toLowerCase().includes("units")
+                      ? units(row[column], text(row, "asset"), assetScales)
+                      : text(row, column) || "—"}
+                  </td>
+                ))}
+              </tr>
+            ))
+          )}
         </tbody>
       </table>
     </div>
@@ -96,18 +108,30 @@ export function OrderTable({
           </tr>
         </thead>
         <tbody>
-          {rows.map((row, index) => (
-            <OrderRow
-              key={text(row, "orderId") || String(index)}
-              row={row}
-              market={markets[`${productLine}:${text(row, "instrumentId")}`]}
-              scales={assetScales}
-              canCancel={canCancel}
-              commandPending={commandPending}
-              productLine={productLine}
-              onDone={onDone}
-            />
-          ))}
+          {rows.length === 0 ? (
+            <tr>
+              <td colSpan={canCancel ? 12 : 11}>
+                <div className="orders-empty-icon-box" aria-hidden="true">
+                  <span className="orders-empty-icon-circle">
+                    <Inbox size={22} />
+                  </span>
+                </div>
+              </td>
+            </tr>
+          ) : (
+            rows.map((row, index) => (
+              <OrderRow
+                key={text(row, "orderId") || String(index)}
+                row={row}
+                market={markets[`${productLine}:${text(row, "instrumentId")}`]}
+                scales={assetScales}
+                canCancel={canCancel}
+                commandPending={commandPending}
+                productLine={productLine}
+                onDone={onDone}
+              />
+            ))
+          )}
         </tbody>
       </table>
     </div>

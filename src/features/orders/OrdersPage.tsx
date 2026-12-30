@@ -1,4 +1,4 @@
-import { Ban, Inbox, Search, Timer, X } from "lucide-react"
+import { Ban, Search, Timer, X } from "lucide-react"
 import { useEffect, useMemo, useRef, useState } from "react"
 import {
   cancelAllAfter,
@@ -814,12 +814,6 @@ export function OrdersPage() {
           <StateView kind="error" message={error} retry={() => load()} />
         ) : loading || snapshotPending ? (
           <StateView kind="loading" message="Loading order state" />
-        ) : displayRows.length === 0 ? (
-          <div className="orders-empty-icon-box" aria-hidden="true">
-            <span className="orders-empty-icon-circle">
-              <Inbox size={22} />
-            </span>
-          </div>
         ) : tab === "ledger" || tab === "product-ledger" || tab === "transfers" ? (
           <RecordTable
             rows={displayRows}

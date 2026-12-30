@@ -251,7 +251,7 @@ function AccountDevices() {
               <span className="sr-only">{t("Loading devices")}</span>
             </div>
           </Panel>
-        ) : rows.length ? (
+        ) : (
           <div className="device-management-table-shell">
             <div className="table-wrap" aria-busy={busy}>
               <table className="data-table device-management-table">
@@ -263,136 +263,160 @@ function AccountDevices() {
                   </tr>
                 </thead>
                 <tbody>
-                  {rows.slice(currentPage * pageSize, (currentPage + 1) * pageSize).map((row) => {
-                    const blocked = row.device?.blocked ?? row.ip?.blocked ?? false
-                    const active = row.device?.active ?? !blocked
-                    const rawIp = row.device?.ipAddress ?? row.ip?.ipAddress ?? null
-                    const shownIp = displayIp(rawIp)
-                    const location = row.device?.location ?? row.ip?.location ?? null
-                    const deviceLabel = row.device
-                      ? describeDevice(row.device.userAgent)
-                      : t("Login IP address")
-                    const deviceKind = detectDeviceKind(
-                      row.device?.userAgent ?? null,
-                      Boolean(row.device),
-                    )
-                    return (
-                      <tr key={row.key}>
-                        <td>
-                          <div className="device-table-identity">
-                            <div className="device-table-title">
-                              <span className="device-table-icon" aria-hidden="true">
-                                {deviceKind === "phone" ? (
-                                  <Smartphone size={15} />
-                                ) : deviceKind === "tablet" ? (
-                                  <Tablet size={15} />
-                                ) : deviceKind === "ip" ? (
-                                  <Globe size={15} />
-                                ) : (
-                                  <Laptop size={15} />
-                                )}
-                              </span>
-                              <strong>{deviceLabel}</strong>
-                              {row.device?.current ? (
-                                <Badge tone="info">{t("Current device")}</Badge>
-                              ) : null}
-                            </div>
-                            <div className="device-table-ip-row">
-                              <span className="device-table-ip mono">{shownIp}</span>
-                              {location ? (
-                                <span className="device-table-location">
-                                  <MapPin size={12} aria-hidden="true" />
-                                  {location}
-                                </span>
-                              ) : null}
-                            </div>
-                            <small className="device-table-date mono">
-                              {t("Last login")}:{" "}
-                              {formatDate(row.device?.lastSeen ?? row.ip?.lastSeen ?? "")}
-                              {row.ip ? ` · ${t("Logins")}: ${row.ip.loginCount}` : ""}
-                            </small>
+                  {rows.length === 0 ? (
+                    <tr>
+                      <td colSpan={3}>
+                        {devicesReady && ipsReady ? (
+                          <div
+                            className="security-empty-icon-box"
+                            role="status"
+                            aria-label={t("No devices yet.")}
+                          >
+                            <span className="security-empty-icon-circle" aria-hidden="true">
+                              <MonitorSmartphone size={22} />
+                            </span>
                           </div>
-                        </td>
-                        <td>
-                          <Badge tone={blocked ? "negative" : active ? "positive" : "neutral"}>
+                        ) : (
+                          <p role="status">
                             {t(
-                              blocked
-                                ? "Blocked"
-                                : row.device
-                                  ? active
-                                    ? "Active"
-                                    : "Signed out"
-                                  : "Allowed",
+                              "Some access records are unavailable. Refresh to check the remaining records.",
                             )}
-                          </Badge>
-                          {row.device && row.ip?.blocked ? (
-                            <Badge tone="negative">{t("IP blocked")}</Badge>
-                          ) : null}
-                        </td>
-                        <td>
-                          <div className="device-table-actions">
-                            {row.device?.active && !row.device.current ? (
-                              <Button
-                                tone="outline"
-                                disabled={busy || loading || writeBlocked}
-                                onClick={() =>
-                                  begin({
-                                    kind: "device",
-                                    value: row.device?.deviceId ?? "",
-                                    mode: "revoke",
-                                    sessionId: String(row.device?.sessionId),
-                                  })
-                                }
-                              >
-                                {t("Sign out")}
-                              </Button>
+                          </p>
+                        )}
+                      </td>
+                    </tr>
+                  ) : (
+                    rows.slice(currentPage * pageSize, (currentPage + 1) * pageSize).map((row) => {
+                      const blocked = row.device?.blocked ?? row.ip?.blocked ?? false
+                      const active = row.device?.active ?? !blocked
+                      const rawIp = row.device?.ipAddress ?? row.ip?.ipAddress ?? null
+                      const shownIp = displayIp(rawIp)
+                      const location = row.device?.location ?? row.ip?.location ?? null
+                      const deviceLabel = row.device
+                        ? describeDevice(row.device.userAgent)
+                        : t("Login IP address")
+                      const deviceKind = detectDeviceKind(
+                        row.device?.userAgent ?? null,
+                        Boolean(row.device),
+                      )
+                      return (
+                        <tr key={row.key}>
+                          <td>
+                            <div className="device-table-identity">
+                              <div className="device-table-title">
+                                <span className="device-table-icon" aria-hidden="true">
+                                  {deviceKind === "phone" ? (
+                                    <Smartphone size={15} />
+                                  ) : deviceKind === "tablet" ? (
+                                    <Tablet size={15} />
+                                  ) : deviceKind === "ip" ? (
+                                    <Globe size={15} />
+                                  ) : (
+                                    <Laptop size={15} />
+                                  )}
+                                </span>
+                                <strong>{deviceLabel}</strong>
+                                {row.device?.current ? (
+                                  <Badge tone="info">{t("Current device")}</Badge>
+                                ) : null}
+                              </div>
+                              <div className="device-table-ip-row">
+                                <span className="device-table-ip mono">{shownIp}</span>
+                                {location ? (
+                                  <span className="device-table-location">
+                                    <MapPin size={12} aria-hidden="true" />
+                                    {location}
+                                  </span>
+                                ) : null}
+                              </div>
+                              <small className="device-table-date mono">
+                                {t("Last login")}:{" "}
+                                {formatDate(row.device?.lastSeen ?? row.ip?.lastSeen ?? "")}
+                                {row.ip ? ` · ${t("Logins")}: ${row.ip.loginCount}` : ""}
+                              </small>
+                            </div>
+                          </td>
+                          <td>
+                            <Badge tone={blocked ? "negative" : active ? "positive" : "neutral"}>
+                              {t(
+                                blocked
+                                  ? "Blocked"
+                                  : row.device
+                                    ? active
+                                      ? "Active"
+                                      : "Signed out"
+                                    : "Allowed",
+                              )}
+                            </Badge>
+                            {row.device && row.ip?.blocked ? (
+                              <Badge tone="negative">{t("IP blocked")}</Badge>
                             ) : null}
-                            {row.device?.deviceId && !row.device.current && mfaStatusLoaded ? (
-                              <Button
-                                tone="outline"
-                                disabled={busy || loading || writeBlocked}
-                                onClick={() =>
-                                  begin({
-                                    kind: "device",
-                                    value: row.device?.deviceId ?? "",
-                                    mode: row.device?.blocked ? "unblock" : "block",
-                                  })
-                                }
-                              >
-                                {t(row.device.blocked ? "Allow login" : "Block login")}
-                              </Button>
-                            ) : null}
-                            {row.ip && mfaStatusLoaded ? (
-                              <Button
-                                tone="outline"
-                                disabled={
-                                  busy ||
-                                  loading ||
-                                  writeBlocked ||
-                                  (!row.ip.blocked && row.ip.ipAddress === currentIp)
-                                }
-                                onClick={() =>
-                                  begin({
-                                    kind: "ip",
-                                    value: row.ip?.ipAddress ?? "",
-                                    mode: row.ip?.blocked ? "unblock" : "block",
-                                  })
-                                }
-                              >
-                                {t(row.ip.blocked ? "Allow IP" : "Block IP")}
-                              </Button>
-                            ) : null}
-                            {(!row.device ||
-                              row.device.current ||
-                              (!row.device.active && !row.device.deviceId)) &&
-                            !row.ip ? (
-                              <span className="muted">—</span>
-                            ) : null}
-                          </div>
-                        </td>
-                      </tr>
-                    )
-                  })}
+                          </td>
+                          <td>
+                            <div className="device-table-actions">
+                              {row.device?.active && !row.device.current ? (
+                                <Button
+                                  tone="outline"
+                                  disabled={busy || loading || writeBlocked}
+                                  onClick={() =>
+                                    begin({
+                                      kind: "device",
+                                      value: row.device?.deviceId ?? "",
+                                      mode: "revoke",
+                                      sessionId: String(row.device?.sessionId),
+                                    })
+                                  }
+                                >
+                                  {t("Sign out")}
+                                </Button>
+                              ) : null}
+                              {row.device?.deviceId && !row.device.current && mfaStatusLoaded ? (
+                                <Button
+                                  tone="outline"
+                                  disabled={busy || loading || writeBlocked}
+                                  onClick={() =>
+                                    begin({
+                                      kind: "device",
+                                      value: row.device?.deviceId ?? "",
+                                      mode: row.device?.blocked ? "unblock" : "block",
+                                    })
+                                  }
+                                >
+                                  {t(row.device.blocked ? "Allow login" : "Block login")}
+                                </Button>
+                              ) : null}
+                              {row.ip && mfaStatusLoaded ? (
+                                <Button
+                                  tone="outline"
+                                  disabled={
+                                    busy ||
+                                    loading ||
+                                    writeBlocked ||
+                                    (!row.ip.blocked && row.ip.ipAddress === currentIp)
+                                  }
+                                  onClick={() =>
+                                    begin({
+                                      kind: "ip",
+                                      value: row.ip?.ipAddress ?? "",
+                                      mode: row.ip?.blocked ? "unblock" : "block",
+                                    })
+                                  }
+                                >
+                                  {t(row.ip.blocked ? "Allow IP" : "Block IP")}
+                                </Button>
+                              ) : null}
+                              {(!row.device ||
+                                row.device.current ||
+                                (!row.device.active && !row.device.deviceId)) &&
+                              !row.ip ? (
+                                <span className="muted">—</span>
+                              ) : null}
+                            </div>
+                          </td>
+                        </tr>
+                      )
+                    })
+                  )}
                 </tbody>
               </table>
             </div>
@@ -418,24 +442,6 @@ function AccountDevices() {
               </nav>
             ) : null}
           </div>
-        ) : (
-          <Panel>
-            {devicesReady && ipsReady ? (
-              <div
-                className="security-empty-icon-box"
-                role="status"
-                aria-label={t("No devices yet.")}
-              >
-                <span className="security-empty-icon-circle" aria-hidden="true">
-                  <MonitorSmartphone size={22} />
-                </span>
-              </div>
-            ) : (
-              <p role="status">
-                {t("Some access records are unavailable. Refresh to check the remaining records.")}
-              </p>
-            )}
-          </Panel>
         )}
       </section>
       {(devices.length === 100 || ips.length === 100) && (
