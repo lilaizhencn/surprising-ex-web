@@ -1283,6 +1283,7 @@
   "Read the current revision": "現在のリビジョンを読む",
   "Read the instrument catalog before trading. priceTicks and quantitySteps are integers; priceTickUnits, quantityStepUnits and asset scales determine their units. Do not assume every asset has 8 decimals. Preserve int64 IDs, sequences and amounts with an integer-safe JSON parser; never round them through JavaScript Number.": "取引する前に商品カタログをお読みください。PriceTicks と amountSteps は整数です。PriceTickUnits、quantityStepUnits、および資産スケールが単位を決定します。すべての資産に小数点以下 8 桁があると想定しないでください。整数セーフな JSON パーサーを使用して int64 ID、シーケンス、および量を保持します。決して JavaScript 数値で四捨五入しないでください。",
   "Read the terms, privacy information and product risk disclosures that apply to AETERN.": "AETERN に適用される規約、プライバシー情報、および製品リスク開示をお読みください。",
+  "Read-only": "読み取り専用",
   "Ready": "準備完了",
   "Realized PnL": "実現 PnL",
   "Realtime": "リアルタイム",

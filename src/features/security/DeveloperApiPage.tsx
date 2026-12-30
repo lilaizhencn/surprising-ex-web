@@ -333,7 +333,11 @@ function AccountApiKeys() {
         </Panel>
       ) : !keys?.length ? (
         <Panel>
-          <StateView kind="empty" message="No API keys yet." />
+          <div className="security-empty-icon-box" role="status" aria-label={t("No API keys yet.")}>
+            <span className="security-empty-icon-circle" aria-hidden="true">
+              <KeyRound size={22} />
+            </span>
+          </div>
         </Panel>
       ) : (
         <>
@@ -395,7 +399,7 @@ function AccountApiKeys() {
                       >
                         {t(
                           (
-                            { READ: "Read", TRADE: "Trade", WITHDRAW: "Withdraw" } as Record<
+                            { READ: "Read-only", TRADE: "Trade", WITHDRAW: "Withdraw" } as Record<
                               string,
                               string
                             >
@@ -501,7 +505,20 @@ function AccountApiKeys() {
                 <strong>{action.key.label}</strong>
                 <code>{action.key.apiKey}</code>
                 <p>
-                  {t("Permissions")}: {action.key.permissions}
+                  {t("Permissions")}:{" "}
+                  {action.key.permissions
+                    .split(",")
+                    .map((permission) =>
+                      t(
+                        (
+                          { READ: "Read-only", TRADE: "Trade", WITHDRAW: "Withdraw" } as Record<
+                            string,
+                            string
+                          >
+                        )[permission] ?? permission,
+                      ),
+                    )
+                    .join(" / ")}
                 </p>
               </div>
             ) : null}
@@ -537,7 +554,7 @@ function AccountApiKeys() {
                   <legend>{t("Permissions")}</legend>
                   <label className="api-perm-card checked locked">
                     <input type="checkbox" checked disabled />
-                    <span>{t("Read")}</span>
+                    <span>{t("Read-only")}</span>
                   </label>
                   <label className={`api-perm-card${trade ? " checked" : ""}`}>
                     <input

@@ -1283,6 +1283,7 @@
   "Read the current revision": "阅读现行版本",
   "Read the instrument catalog before trading. priceTicks and quantitySteps are integers; priceTickUnits, quantityStepUnits and asset scales determine their units. Do not assume every asset has 8 decimals. Preserve int64 IDs, sequences and amounts with an integer-safe JSON parser; never round them through JavaScript Number.": "交易前先读取合约目录。priceTicks、quantitySteps 为整数，实际单位由 priceTickUnits、quantityStepUnits 和币种账务精度决定，不能假设所有币种均为 8 位小数。使用可保留整数精度的 JSON 解析器处理 int64 ID、序号和金额，不得经过 JavaScript Number 舍入。",
   "Read the terms, privacy information and product risk disclosures that apply to AETERN.": "阅读适用于 AETERN 的协议、隐私说明及产品风险披露。",
+  "Read-only": "只读查询",
   "Ready": "已就绪",
   "Realized PnL": "已实现盈亏",
   "Realtime": "实时",

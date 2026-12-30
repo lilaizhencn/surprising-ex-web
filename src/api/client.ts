@@ -140,17 +140,132 @@ async function csrfToken(signal: AbortSignal): Promise<string> {
   return readCookie(CSRF_COOKIE) ?? body.token
 }
 
-function browserDeviceId(): string {
+const DEVICE_ID_COOKIE = "surprising_ex_device_id"
+const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
+let cachedDeviceId: string | null = null
+let cachedDeviceName: string | null = null
+
+function persistDeviceId(id: string) {
+  cachedDeviceId = id
   try {
-    const current = window.localStorage.getItem(DEVICE_ID_KEY)
-    if (current && /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(current))
-      return current
-    const generated = crypto.randomUUID()
-    window.localStorage.setItem(DEVICE_ID_KEY, generated)
-    return generated
+    window.localStorage.setItem(DEVICE_ID_KEY, id)
   } catch {
-    return crypto.randomUUID()
+    // ignore storage errors
   }
+  try {
+    window.sessionStorage.setItem(DEVICE_ID_KEY, id)
+  } catch {
+    // ignore storage errors
+  }
+  try {
+    const store = (
+      window as Window & {
+        cookieStore?: {
+          set: (options: {
+            name: string
+            value: string
+            path: string
+            expires: number
+            sameSite: "lax"
+          }) => Promise<void>
+        }
+      }
+    ).cookieStore
+    if (store?.set) {
+      void store.set({
+        name: DEVICE_ID_COOKIE,
+        value: id,
+        path: "/",
+        expires: Date.now() + 315_360_000_000,
+        sameSite: "lax",
+      })
+    }
+  } catch {
+    // ignore cookieStore errors
+  }
+}
+
+function browserDeviceId(): string {
+  if (cachedDeviceId && UUID_RE.test(cachedDeviceId)) return cachedDeviceId
+  try {
+    const fromStorage =
+      window.localStorage.getItem(DEVICE_ID_KEY) ?? window.sessionStorage.getItem(DEVICE_ID_KEY)
+    if (fromStorage && UUID_RE.test(fromStorage)) {
+      persistDeviceId(fromStorage)
+      return fromStorage
+    }
+  } catch {
+    // fall through to cookie
+  }
+  const fromCookie = readCookie(DEVICE_ID_COOKIE)
+  if (fromCookie && UUID_RE.test(fromCookie)) {
+    persistDeviceId(fromCookie)
+    return fromCookie
+  }
+  const generated = crypto.randomUUID()
+  persistDeviceId(generated)
+  return generated
+}
+
+function browserDeviceName(): string {
+  if (cachedDeviceName) return cachedDeviceName
+  if (typeof navigator === "undefined") return "Web"
+  const ua = navigator.userAgent ?? ""
+  const uaData = (
+    navigator as Navigator & {
+      userAgentData?: {
+        platform?: string
+        mobile?: boolean
+        brands?: Array<{ brand: string; version: string }>
+      }
+    }
+  ).userAgentData
+
+  let os = "Unknown OS"
+  if (/iPhone/i.test(ua)) {
+    const ver = ua.match(/OS (\d+)[_.](\d+)/i)
+    os = ver ? `iPhone · iOS ${ver[1]}.${ver[2]}` : "iPhone"
+  } else if (
+    /iPad/i.test(ua) ||
+    (/Macintosh/i.test(ua) &&
+      typeof navigator.maxTouchPoints === "number" &&
+      navigator.maxTouchPoints > 1)
+  ) {
+    os = "iPad"
+  } else if (/Android/i.test(ua)) {
+    const model = ua.match(/;\s*([^;()]+?)\s+Build\//i)?.[1]?.trim()
+    const ver = ua.match(/Android\s+(\d+(?:\.\d+)?)/i)?.[1]
+    if (model && !/^(Android|Linux|K)$/i.test(model)) {
+      os = ver ? `${model} · Android ${ver}` : model
+    } else {
+      os = ver ? `Android ${ver}` : "Android"
+    }
+  } else if (/CrOS/i.test(ua)) {
+    os = "Chromebook"
+  } else if (/Windows NT 10\.0/i.test(ua) || uaData?.platform === "Windows") {
+    os = "Windows"
+  } else if (/Windows NT/i.test(ua)) {
+    os = "Windows"
+  } else if (/Macintosh|Mac OS X/i.test(ua) || uaData?.platform === "macOS") {
+    os = "Mac"
+  } else if (/Linux/i.test(ua) || uaData?.platform === "Linux") {
+    os = "Linux"
+  }
+
+  let browser = ""
+  const edge = ua.match(/Edg(?:A|iOS)?\/(\d+)/i)
+  const opera = ua.match(/(?:OPR|Opera)\/(\d+)/i)
+  const firefox = ua.match(/(?:Firefox|FxiOS)\/(\d+)/i)
+  const chrome = ua.match(/(?:Chrome|CriOS)\/(\d+)/i)
+  const safari = ua.match(/Version\/(\d+(?:\.\d+)?).*Safari/i)
+  if (edge) browser = `Edge ${edge[1]}`
+  else if (opera) browser = `Opera ${opera[1]}`
+  else if (firefox) browser = `Firefox ${firefox[1]}`
+  else if (chrome) browser = `Chrome ${chrome[1]}`
+  else if (safari) browser = `Safari ${safari[1]}`
+
+  cachedDeviceName = browser ? `${os} · ${browser}` : os
+  return cachedDeviceName
 }
 
 function acceptsExpectedUser(
@@ -189,6 +304,7 @@ export async function request<T>(
     throw new ApiError(t("Session changed. No order was sent."), 401, null, false)
   const headers = new Headers(options.headers)
   headers.set("X-Device-Id", browserDeviceId())
+  headers.set("X-Device-Name", browserDeviceName())
   if (session?.user.userId) headers.set("X-User-Id", String(session.user.userId))
   if (options.productLine) headers.set("X-Product-Line", options.productLine)
   if (options.idempotencyKey) headers.set("Idempotency-Key", options.idempotencyKey)
@@ -266,6 +382,7 @@ export async function requestBlob(
     throw new ApiError(t("Session changed. No request was sent."), 401, null, false)
   const headers = new Headers(options.headers)
   headers.set("X-Device-Id", browserDeviceId())
+  headers.set("X-Device-Name", browserDeviceName())
   if (session?.user.userId) headers.set("X-User-Id", String(session.user.userId))
   if (options.productLine) headers.set("X-Product-Line", options.productLine)
   if (options.idempotencyKey) headers.set("Idempotency-Key", options.idempotencyKey)

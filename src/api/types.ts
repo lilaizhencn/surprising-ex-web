@@ -753,6 +753,7 @@ export const DeviceStatusSchema = z.object({
   deviceId: z.string().nullable(),
   userAgent: z.string().nullable(),
   ipAddress: z.string().nullable(),
+  location: z.string().nullable().optional(),
   lastSeen: z.iso.datetime({ offset: true }),
   active: z.boolean(),
   current: z.boolean(),
@@ -760,6 +761,7 @@ export const DeviceStatusSchema = z.object({
 })
 export const IpStatusSchema = z.object({
   ipAddress: z.string(),
+  location: z.string().nullable().optional(),
   loginCount: NonnegativeInt64TextSchema,
   lastSeen: z.iso.datetime({ offset: true }),
   blocked: z.boolean(),

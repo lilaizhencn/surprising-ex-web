@@ -1283,6 +1283,7 @@
   "Read the current revision": "Lesen Sie die aktuelle Revision",
   "Read the instrument catalog before trading. priceTicks and quantitySteps are integers; priceTickUnits, quantityStepUnits and asset scales determine their units. Do not assume every asset has 8 decimals. Preserve int64 IDs, sequences and amounts with an integer-safe JSON parser; never round them through JavaScript Number.": "Lesen Sie vor dem Handel den Instrumentenkatalog.PriceTicks und QuantitySteps sind Ganzzahlen;PriceTickUnits, QuantityStepUnits und Asset-Skalen bestimmen ihre Einheiten.Gehen Sie nicht davon aus, dass jeder Vermögenswert 8 Dezimalstellen hat.Behalten Sie int64-IDs, -Sequenzen und -Beträge mit einem ganzzahlsicheren JSON-Parser bei.Runden Sie sie niemals durch JavaScript-Zahlen.",
   "Read the terms, privacy information and product risk disclosures that apply to AETERN.": "Lesen Sie die Bedingungen, Datenschutzinformationen und Produktrisikohinweise, die für AETERN gelten.",
+  "Read-only": "Nur Lesen",
   "Ready": "Bereit",
   "Realized PnL": "Realisiert PnL",
   "Realtime": "Echtzeit",

@@ -1,3 +1,4 @@
+import { Globe, Laptop, MapPin, MonitorSmartphone, Smartphone, Tablet } from "lucide-react"
 import { useEffect, useRef, useState } from "react"
 import {
   changeDeviceBlock,
@@ -227,11 +228,6 @@ function AccountDevices() {
   const currentIp = devices.find((device) => device.current)?.ipAddress
   return (
     <div className="account-content security-tools-page">
-      <div className="page-heading">
-        <div>
-          <h1>{t("Device management")}</h1>
-        </div>
-      </div>
       {notice ? (
         <p role="status" className="security-notice">
           {notice}
@@ -248,12 +244,6 @@ function AccountDevices() {
         </Panel>
       ) : null}
       <section className="section-block">
-        <div className="panel-heading">
-          <h2>{t("Devices")}</h2>
-          <Button tone="outline" loading={loading} disabled={busy} onClick={refresh}>
-            {t("Refresh")}
-          </Button>
-        </div>
         {loading ? (
           <Panel>
             <div role="status" aria-busy="true">
@@ -276,24 +266,47 @@ function AccountDevices() {
                   {rows.slice(currentPage * pageSize, (currentPage + 1) * pageSize).map((row) => {
                     const blocked = row.device?.blocked ?? row.ip?.blocked ?? false
                     const active = row.device?.active ?? !blocked
+                    const rawIp = row.device?.ipAddress ?? row.ip?.ipAddress ?? null
+                    const shownIp = displayIp(rawIp)
+                    const location = row.device?.location ?? row.ip?.location ?? null
+                    const deviceLabel = row.device
+                      ? describeDevice(row.device.userAgent)
+                      : t("Login IP address")
+                    const deviceKind = detectDeviceKind(
+                      row.device?.userAgent ?? null,
+                      Boolean(row.device),
+                    )
                     return (
                       <tr key={row.key}>
                         <td>
                           <div className="device-table-identity">
                             <div className="device-table-title">
-                              <strong>
-                                {row.device
-                                  ? describeDevice(row.device.userAgent)
-                                  : t("Login IP address")}
-                              </strong>
+                              <span className="device-table-icon" aria-hidden="true">
+                                {deviceKind === "phone" ? (
+                                  <Smartphone size={15} />
+                                ) : deviceKind === "tablet" ? (
+                                  <Tablet size={15} />
+                                ) : deviceKind === "ip" ? (
+                                  <Globe size={15} />
+                                ) : (
+                                  <Laptop size={15} />
+                                )}
+                              </span>
+                              <strong>{deviceLabel}</strong>
                               {row.device?.current ? (
                                 <Badge tone="info">{t("Current device")}</Badge>
                               ) : null}
                             </div>
-                            <span className="device-table-ip mono">
-                              {displayIp(row.device?.ipAddress ?? row.ip?.ipAddress ?? null)}
-                            </span>
-                            <small className="device-table-date">
+                            <div className="device-table-ip-row">
+                              <span className="device-table-ip mono">{shownIp}</span>
+                              {location ? (
+                                <span className="device-table-location">
+                                  <MapPin size={12} aria-hidden="true" />
+                                  {location}
+                                </span>
+                              ) : null}
+                            </div>
+                            <small className="device-table-date mono">
                               {t("Last login")}:{" "}
                               {formatDate(row.device?.lastSeen ?? row.ip?.lastSeen ?? "")}
                               {row.ip ? ` · ${t("Logins")}: ${row.ip.loginCount}` : ""}
@@ -408,7 +421,15 @@ function AccountDevices() {
         ) : (
           <Panel>
             {devicesReady && ipsReady ? (
-              <StateView kind="empty" message="No devices yet." />
+              <div
+                className="security-empty-icon-box"
+                role="status"
+                aria-label={t("No devices yet.")}
+              >
+                <span className="security-empty-icon-circle" aria-hidden="true">
+                  <MonitorSmartphone size={22} />
+                </span>
+              </div>
             ) : (
               <p role="status">
                 {t("Some access records are unavailable. Refresh to check the remaining records.")}
@@ -503,7 +524,9 @@ function AccountDevices() {
 
 function formatDate(value: string): string {
   const date = new Date(value)
-  return Number.isNaN(date.getTime()) ? value : date.toLocaleString()
+  if (Number.isNaN(date.getTime())) return value
+  const pad = (n: number) => String(n).padStart(2, "0")
+  return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())} ${pad(date.getHours())}:${pad(date.getMinutes())}:${pad(date.getSeconds())}`
 }
 
 function displayIp(value: string | null): string {
@@ -540,18 +563,46 @@ function isPrivateIp(value: string): boolean {
   )
 }
 
+function detectDeviceKind(
+  userAgent: string | null,
+  hasDevice: boolean,
+): "phone" | "tablet" | "desktop" | "ip" {
+  if (!hasDevice) return "ip"
+  const ua = userAgent ?? ""
+  if (/iPad|Tablet|Pad\b|Tab\b|MatePad|Galaxy Tab/i.test(ua)) return "tablet"
+  if (/iPhone|Android|Mobile|HarmonyOS|Pixel|Xiaomi|Redmi|HUAWEI|OPPO|vivo|OnePlus|SM-/i.test(ua))
+    return "phone"
+  return "desktop"
+}
+
 function describeDevice(userAgent: string | null): string {
   const ua = userAgent ?? ""
-  if (/iPhone/i.test(ua)) return "iPhone"
-  if (/iPad/i.test(ua)) return "iPad"
+  const tagged = ua.match(/^\[([^\]]{2,80})\]/)?.[1]?.trim()
+  if (tagged) return tagged
+
+  let browser = ""
+  const edge = ua.match(/Edg(?:A|iOS)?\/(\d+)/i)
+  const opera = ua.match(/(?:OPR|Opera)\/(\d+)/i)
+  const firefox = ua.match(/(?:Firefox|FxiOS)\/(\d+)/i)
+  const chrome = ua.match(/(?:Chrome|CriOS)\/(\d+)/i)
+  const safari = ua.match(/Version\/(\d+(?:\.\d+)?).*Safari/i)
+  if (edge) browser = `Edge ${edge[1]}`
+  else if (opera) browser = `Opera ${opera[1]}`
+  else if (firefox) browser = `Firefox ${firefox[1]}`
+  else if (chrome) browser = `Chrome ${chrome[1]}`
+  else if (safari) browser = `Safari ${safari[1]}`
+
+  if (/iPhone/i.test(ua)) return browser ? `iPhone · ${browser}` : "iPhone"
+  if (/iPad/i.test(ua)) return browser ? `iPad · ${browser}` : "iPad"
   if (/Android/i.test(ua)) {
     const model = ua.match(/;\s*([^;()]+?)\s+Build\//i)?.[1]?.trim()
-    if (model && !/^(Android|Linux|K)$/i.test(model)) return model
-    return "Android device"
+    const base = model && !/^(Android|Linux|K)$/i.test(model) ? model : "Android"
+    return browser ? `${base} · ${browser}` : base
   }
-  if (/Macintosh|Mac OS X/i.test(ua)) return "Mac"
-  if (/Windows NT/i.test(ua)) return "Windows PC"
-  if (/Linux/i.test(ua)) return "Linux PC"
+  if (/CrOS/i.test(ua)) return browser ? `Chromebook · ${browser}` : "Chromebook"
+  if (/Macintosh|Mac OS X/i.test(ua)) return browser ? `Mac · ${browser}` : "Mac"
+  if (/Windows NT/i.test(ua)) return browser ? `Windows · ${browser}` : "Windows PC"
+  if (/Linux/i.test(ua)) return browser ? `Linux · ${browser}` : "Linux PC"
   return t("Unknown device")
 }
 function readError(reason: unknown): string {
