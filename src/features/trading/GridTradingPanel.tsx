@@ -272,11 +272,14 @@ export function GridTradingPanel({
               />
               <span className="unit">{quoteAsset}</span>
             </div>
-            {showError("lower", validation.lowerErr) && (
-              <span id={`${lowerId}-err`} className="grid-field-error" role="status">
-                {validation.lowerErr}
-              </span>
-            )}
+            <span
+              id={`${lowerId}-err`}
+              className="grid-field-error"
+              role="status"
+              title={showError("lower", validation.lowerErr) ? validation.lowerErr : undefined}
+            >
+              {showError("lower", validation.lowerErr) ? validation.lowerErr : "\u00A0"}
+            </span>
           </div>
 
           <div className="grid-field">
@@ -302,11 +305,14 @@ export function GridTradingPanel({
               />
               <span className="unit">{quoteAsset}</span>
             </div>
-            {showError("upper", validation.upperErr) && (
-              <span id={`${upperId}-err`} className="grid-field-error" role="status">
-                {validation.upperErr}
-              </span>
-            )}
+            <span
+              id={`${upperId}-err`}
+              className="grid-field-error"
+              role="status"
+              title={showError("upper", validation.upperErr) ? validation.upperErr : undefined}
+            >
+              {showError("upper", validation.upperErr) ? validation.upperErr : "\u00A0"}
+            </span>
           </div>
 
           <div className="grid-field">
@@ -332,11 +338,14 @@ export function GridTradingPanel({
               />
               <span className="unit">{t("grids")}</span>
             </div>
-            {showError("count", validation.countErr) && (
-              <span id={`${countId}-err`} className="grid-field-error" role="status">
-                {validation.countErr}
-              </span>
-            )}
+            <span
+              id={`${countId}-err`}
+              className="grid-field-error"
+              role="status"
+              title={showError("count", validation.countErr) ? validation.countErr : undefined}
+            >
+              {showError("count", validation.countErr) ? validation.countErr : "\u00A0"}
+            </span>
           </div>
 
           <div className="grid-field">
@@ -362,11 +371,14 @@ export function GridTradingPanel({
               />
               <span className="unit">{quoteAsset}</span>
             </div>
-            {showError("invest", validation.investErr) && (
-              <span id={`${investId}-err`} className="grid-field-error" role="status">
-                {validation.investErr}
-              </span>
-            )}
+            <span
+              id={`${investId}-err`}
+              className="grid-field-error"
+              role="status"
+              title={showError("invest", validation.investErr) ? validation.investErr : undefined}
+            >
+              {showError("invest", validation.investErr) ? validation.investErr : "\u00A0"}
+            </span>
           </div>
         </div>
 
