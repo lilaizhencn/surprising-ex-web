@@ -1,20 +1,24 @@
-import { AlertCircle, ArrowDownUp, Inbox, RefreshCw } from "lucide-react"
+import { ArrowDownUp, Inbox, RefreshCw, X } from "lucide-react"
 import { useEffect, useMemo, useRef, useState } from "react"
+import { ApiError } from "../../api/client"
 import {
   createTransfer,
   issueSecurityChallenge,
   loadAssetScales,
   loadBalances,
+  loadRuntimeProducts,
   loadTransferHistory,
 } from "../../api/endpoints"
 import { productLineLabels } from "../../components/layout/navigation"
 import { DropdownSelect } from "../../components/ui/DropdownSelect"
 import { AssetIcon, Button, Field, Panel, StateView } from "../../components/ui/Primitives"
+import { navigateInApplication } from "../../hooks/useBrowserNavigation"
 import { t, tf } from "../../i18n"
 import { decimalToUnits, isPositiveDecimal, signedUnitsToDecimal } from "../../lib/units"
 import { currentAccountUserId, operatingAccountCapabilities, useSession } from "../../state/session"
 import type { ProductLine } from "../../types/domain"
 import { PRODUCT_LINES } from "../../types/domain"
+import { TradeToast } from "../trading/TradePageOverlays"
 import { productAccounts } from "./assetPortfolio"
 import { DepositPage } from "./DepositPage"
 import { WithdrawPage } from "./WithdrawPage"
@@ -77,9 +81,8 @@ function FundingForm() {
   const [transferRecords, setTransferRecords] = useState<readonly RecordRow[]>([])
   const [assetScales, setAssetScales] = useState<Readonly<Record<string, string>>>({})
   const [state, setState] = useState<RequestState>("idle")
-  const [message, setMessage] = useState("")
+  const [toast, setToast] = useState<{ text: string; error: boolean } | null>(null)
   const [challengeLoading, setChallengeLoading] = useState(false)
-  const [challengeMessage, setChallengeMessage] = useState("")
 
   useEffect(() => {
     if (!session) return
@@ -90,21 +93,28 @@ function FundingForm() {
         (line) => productAccounts[line] === account,
       ) ?? PRODUCT_LINES.spot
     setBalanceRead({ scope: balanceScope, rows: [], error: "", loading: true })
-    void loadBalances(line, account, abort.signal).then(
-      (rows) => {
+    void loadRuntimeProducts(abort.signal)
+      .then(async (enabled) => {
+        if (abort.signal.aborted) return
+        if (!enabled.includes(line)) {
+          setBalanceRead({ scope: balanceScope, rows: [], error: "", loading: false })
+          return
+        }
+        const rows = await loadBalances(line, account, abort.signal)
         if (!abort.signal.aborted)
           setBalanceRead({ scope: balanceScope, rows, error: "", loading: false })
-      },
-      (reason) => {
-        if (!abort.signal.aborted)
+      })
+      .catch((reason) => {
+        if (!abort.signal.aborted) {
+          const isNotFound = reason instanceof ApiError && reason.status === 404
           setBalanceRead({
             scope: balanceScope,
             rows: [],
-            error: readError(reason),
+            error: isNotFound ? "" : readError(reason),
             loading: false,
           })
-      },
-    )
+        }
+      })
     return () => abort.abort()
   }, [balanceScope, source, session, refreshVersion])
 
@@ -180,7 +190,7 @@ function FundingForm() {
     const nextUnits =
       pct === 100 ? availableUnits.units : (availableUnits.units * BigInt(pct)) / 100n
     setAmount(signedUnitsToDecimal(nextUnits.toString(), availableUnits.scale))
-    setMessage("")
+    setToast(null)
   }
   function requestKey() {
     const signature = JSON.stringify([session?.user.userId, source, target, asset, amount])
@@ -193,27 +203,30 @@ function FundingForm() {
     if (submitting.current) return
     if (!session) {
       setState("error")
-      setMessage(t("Please sign in before funding operations."))
+      setToast({ text: t("Please sign in before funding operations."), error: true })
       return
     }
     const capabilities = operatingAccountCapabilities(session)
     if (!capabilities.canTransfer) {
       setState("error")
-      setMessage(
-        capabilities.isFrozen
+      setToast({
+        text: capabilities.isFrozen
           ? t("This sub-account is frozen. Fund operations are disabled.")
           : t("This sub-account is read-only. Fund operations are disabled."),
-      )
+        error: true,
+      })
       return
     }
     if (!assetScales[asset] || balanceLoading || balanceError || precisionError) return
     if (!isPositiveDecimal(amount) || source === target) {
       setState("error")
-      setMessage(
-        source === target
-          ? t("Source and destination accounts must differ.")
-          : t("Enter a valid transfer amount."),
-      )
+      setToast({
+        text:
+          source === target
+            ? t("Source and destination accounts must differ.")
+            : t("Enter a valid transfer amount."),
+        error: true,
+      })
       return
     }
     submitting.current = true
@@ -233,11 +246,12 @@ function FundingForm() {
       )
       const accepted = requestStatusAccepted(response.status)
       setState(accepted ? "success" : "error")
-      setMessage(
-        accepted
+      setToast({
+        text: accepted
           ? `${t("Transfer request accepted")}: ${response.status}`
           : `${t("Transfer not confirmed")}: ${response.status}`,
-      )
+        error: !accepted,
+      })
       if (accepted && !response.status.includes("UNKNOWN")) {
         submission.current = null
         setAmount("")
@@ -247,7 +261,7 @@ function FundingForm() {
       setRefreshVersion((value) => value + 1)
     } catch (reason: unknown) {
       setState("error")
-      setMessage(readError(reason))
+      setToast({ text: readError(reason), error: true })
     } finally {
       submitting.current = false
     }
@@ -273,6 +287,9 @@ function FundingForm() {
 
   return (
     <div className="container section funding-page transfer-page">
+      {toast ? (
+        <TradeToast message={toast.text} error={toast.error} onClose={() => setToast(null)} />
+      ) : null}
       <div className="funding-two-col">
         <fieldset
           className="stack funding-form-fields"
@@ -280,9 +297,19 @@ function FundingForm() {
           aria-busy={state === "loading"}
         >
           <Panel>
-            <div className="deposit-panel-title">
-              <span className="deposit-step">1</span>
-              <h2>{t("Transfer accounts")}</h2>
+            <div className="deposit-panel-title transfer-panel-head">
+              <div className="transfer-panel-title-left">
+                <span className="deposit-step">1</span>
+                <h2>{t("Transfer accounts")}</h2>
+              </div>
+              <button
+                type="button"
+                className="funding-close-btn"
+                aria-label={t("Close")}
+                onClick={() => navigateInApplication("/assets")}
+              >
+                <X size={16} />
+              </button>
             </div>
             <div className="transfer-route-grid">
               <Field label={t("From")}>
@@ -294,7 +321,6 @@ function FundingForm() {
                     if (next === target) setTarget(source)
                     setSource(next)
                     setAmount("")
-                    setMessage("")
                   }}
                 >
                   {transferAccounts.map((account) => (
@@ -314,7 +340,6 @@ function FundingForm() {
                   setSource(target)
                   setTarget(current)
                   setAmount("")
-                  setMessage("")
                 }}
               >
                 <ArrowDownUp size={16} />
@@ -327,7 +352,6 @@ function FundingForm() {
                     const next = event.target.value
                     if (next === source) setSource(target)
                     setTarget(next)
-                    setMessage("")
                   }}
                 >
                   {transferAccounts.map((account) => (
@@ -345,8 +369,8 @@ function FundingForm() {
                 onChange={(event) => setAsset(event.target.value)}
                 renderOption={(option) => (
                   <span className="ledger-asset-option">
-                    <AssetIcon asset={option.value} />
-                    {option.label}
+                    {option.value ? <AssetIcon asset={option.value} /> : null}
+                    <span>{option.label}</span>
                   </span>
                 )}
               >
@@ -381,12 +405,6 @@ function FundingForm() {
                 {t("Refresh")}
               </button>
             </div>
-            {balanceError || precisionError ? (
-              <div className="funding-friendly-banner" role="status">
-                <AlertCircle size={15} aria-hidden="true" />
-                <span>{balanceError || precisionError}</span>
-              </div>
-            ) : null}
             <Field label={`${t("Amount")} (${asset})`}>
               <div className="number-input">
                 <input
@@ -446,19 +464,6 @@ function FundingForm() {
                 />
               </Field>
             </div>
-            {challengeMessage ? (
-              <p role="status" className="funding-callout funding-callout-info">
-                {challengeMessage}
-              </p>
-            ) : null}
-            {message ? (
-              <div
-                className={`funding-submit-msg ${state === "error" ? "is-error" : "is-success"}`}
-                role="status"
-              >
-                {message}
-              </div>
-            ) : null}
             <div className="transfer-submit-row">
               <Button
                 className="funding-primary-btn"
@@ -484,14 +489,29 @@ function FundingForm() {
 
   function sendChallenge(sceneCode: "WITHDRAWAL" | "LARGE_TRANSFER") {
     setChallengeLoading(true)
-    setChallengeMessage("")
     return issueSecurityChallenge(sceneCode)
       .then(() =>
-        setChallengeMessage(t("Verification code sent. Complete verification before it expires.")),
+        setToast({
+          text: t("Verification code sent. Complete verification before it expires."),
+          error: false,
+        }),
       )
-      .catch((reason: unknown) => setChallengeMessage(readError(reason)))
+      .catch((reason: unknown) => {
+        const friendly =
+          reason instanceof ApiError && [400, 429].includes(reason.status)
+            ? reason.message
+            : t("Failed to send verification code. Please try again later.")
+        setToast({ text: friendly, error: true })
+      })
       .finally(() => setChallengeLoading(false))
   }
+}
+
+function formatDateTimeSec(value: string): string {
+  const date = new Date(value)
+  if (!Number.isFinite(date.getTime())) return value || "—"
+  const pad = (n: number) => String(n).padStart(2, "0")
+  return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())} ${pad(date.getHours())}:${pad(date.getMinutes())}:${pad(date.getSeconds())}`
 }
 
 function RecordPanel({
@@ -499,7 +519,6 @@ function RecordPanel({
   records,
   scales,
   loading,
-  error,
 }: {
   readonly loading: boolean
   readonly error: string
@@ -510,14 +529,8 @@ function RecordPanel({
   return (
     <Panel className="funding-history-panel">
       <h2>{title}</h2>
-      {error ? (
-        <div className="funding-friendly-banner" role="alert">
-          <AlertCircle size={15} aria-hidden="true" />
-          <span>{error}</span>
-        </div>
-      ) : null}
       <div className="table-wrap">
-        <table className="data-table">
+        <table className="data-table withdraw-history-table">
           <thead>
             <tr>
               <th>{t("Asset")}</th>
@@ -545,45 +558,51 @@ function RecordPanel({
                 </td>
               </tr>
             ) : (
-              records.map((record, index) => (
-                <tr
-                  key={
-                    text(record, "id") ||
-                    (text(record, "transferId")
-                      ? [
-                          text(record, "transferId"),
-                          text(record, "sourceAccountType"),
-                          text(record, "targetAccountType"),
-                          text(record, "referenceId"),
-                          text(record, "createdAt"),
-                        ].join(":")
-                      : "") ||
-                    text(record, "withdrawalId") ||
-                    String(index)
-                  }
-                >
-                  <td>
-                    <strong>{text(record, "asset") || text(record, "assetSymbol") || "—"}</strong>
-                  </td>
-                  <td>
-                    {accountLabel(text(record, "sourceAccountType"))} →{" "}
-                    {accountLabel(text(record, "targetAccountType"))}
-                  </td>
-                  <td className="mono">
-                    {text(record, "amount") ||
-                      (text(record, "amountUnits") && scales[text(record, "asset")]
-                        ? signedUnitsToDecimal(
-                            text(record, "amountUnits"),
-                            scales[text(record, "asset")] ?? "1",
-                          )
-                        : "—")}
-                  </td>
-                  <td>{text(record, "status") || "—"}</td>
-                  <td className="mono">
-                    {text(record, "createdAt") || text(record, "updatedAt") || "—"}
-                  </td>
-                </tr>
-              ))
+              records.map((record, index) => {
+                const assetCode = text(record, "asset") || text(record, "assetSymbol")
+                return (
+                  <tr
+                    key={
+                      text(record, "id") ||
+                      (text(record, "transferId")
+                        ? [
+                            text(record, "transferId"),
+                            text(record, "sourceAccountType"),
+                            text(record, "targetAccountType"),
+                            text(record, "referenceId"),
+                            text(record, "createdAt"),
+                          ].join(":")
+                        : "") ||
+                      text(record, "withdrawalId") ||
+                      String(index)
+                    }
+                  >
+                    <td>
+                      <span className="ledger-asset-cell">
+                        {assetCode ? <AssetIcon asset={assetCode} /> : null}
+                        <strong>{assetCode || "—"}</strong>
+                      </span>
+                    </td>
+                    <td>
+                      {accountLabel(text(record, "sourceAccountType"))} →{" "}
+                      {accountLabel(text(record, "targetAccountType"))}
+                    </td>
+                    <td className="mono">
+                      {text(record, "amount") ||
+                        (text(record, "amountUnits") && scales[assetCode]
+                          ? signedUnitsToDecimal(
+                              text(record, "amountUnits"),
+                              scales[assetCode] ?? "1",
+                            )
+                          : "—")}
+                    </td>
+                    <td>{text(record, "status") || "—"}</td>
+                    <td className="mono">
+                      {formatDateTimeSec(text(record, "createdAt") || text(record, "updatedAt"))}
+                    </td>
+                  </tr>
+                )
+              })
             )}
           </tbody>
         </table>
@@ -631,19 +650,19 @@ async function loadAllTransferHistory(
   asset: string,
   signal: AbortSignal,
 ): Promise<readonly RecordRow[]> {
-  const productLines: readonly ProductLine[] = [
-    PRODUCT_LINES.spot,
-    PRODUCT_LINES.usdMPerpetual,
-    PRODUCT_LINES.coinMPerpetual,
-    PRODUCT_LINES.usdMDelivery,
-    PRODUCT_LINES.coinMDelivery,
-    PRODUCT_LINES.option,
-  ]
-  const rows = await Promise.all(
-    productLines.map((line) => loadTransferHistory(line, asset, signal)),
+  let enabledLines: readonly ProductLine[] = []
+  try {
+    enabledLines = await loadRuntimeProducts(signal)
+  } catch {
+    return []
+  }
+  if (enabledLines.length === 0) return []
+  const settled = await Promise.allSettled(
+    enabledLines.map((line) => loadTransferHistory(line, asset, signal)),
   )
+  const rows = settled.flatMap((result) => (result.status === "fulfilled" ? result.value : []))
   const unique = new Map<string, RecordRow>()
-  for (const row of rows.flat())
+  for (const row of rows)
     unique.set(
       JSON.stringify([
         row.transferId,

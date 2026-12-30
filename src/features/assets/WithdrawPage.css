@@ -98,6 +98,51 @@
   display: grid;
   gap: var(--space-4);
 }
+.funding-form-fields {
+  border: 0;
+  margin: 0;
+  padding: 0;
+  min-inline-size: 0;
+}
+.transfer-panel-head {
+  justify-content: space-between;
+}
+.transfer-panel-title-left {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+}
+.funding-close-btn {
+  display: inline-grid;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  border-radius: var(--radius-xs);
+  border: var(--hairline-width) solid var(--border-subtle);
+  background: var(--bg-elevated-2);
+  color: var(--text-secondary);
+  cursor: pointer;
+  transition:
+    border-color 140ms var(--ease-standard),
+    color 140ms var(--ease-standard),
+    background-color 140ms var(--ease-standard);
+}
+.funding-close-btn:hover {
+  border-color: var(--border-strong);
+  background: var(--bg-elevated-3);
+  color: var(--text-primary);
+}
+.ledger-asset-option {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  line-height: 1.2;
+}
+.ledger-asset-option .asset-icon {
+  width: 20px;
+  height: 20px;
+  flex-shrink: 0;
+}
 .funding-two-col {
   display: grid;
   grid-template-columns: minmax(0, 1.15fr) minmax(0, 0.85fr);
