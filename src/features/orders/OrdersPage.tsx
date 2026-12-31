@@ -19,6 +19,7 @@ import { mapMarket } from "../../api/mappers"
 import { useConfirmDialog } from "../../components/ui/ConfirmDialog"
 import { DatePicker } from "../../components/ui/DatePicker"
 import { DropdownSelect } from "../../components/ui/DropdownSelect"
+import { FloatingToast, type FloatingToastData } from "../../components/ui/FloatingToast"
 import { AssetIcon, Button, Field, Panel, StateView } from "../../components/ui/Primitives"
 import { useRealtimeFeed } from "../../hooks/useRealtime"
 import { t } from "../../i18n"
@@ -38,7 +39,7 @@ import {
   units,
 } from "../trading/TradingAccountTables"
 import { OrderHistoryTable } from "./OrderHistoryTable"
-import { AdvancedTradingActions, AlgoTable } from "./OrdersAlgoSection"
+import { AlgoTable } from "./OrdersAlgoSection"
 import { OrderTable, RecordTable } from "./OrdersTable"
 import { TriggerTable } from "./OrdersTriggerTable"
 import {
@@ -101,9 +102,13 @@ export function OrdersPage() {
     tab === "history" ? status : "",
   ])
   const { confirm, dialog: confirmDialog } = useConfirmDialog()
-  const [error, setError] = useState("")
+  const [toast, setToast] = useState<FloatingToastData | null>(null)
+  const showToast = (message: string, tone: FloatingToastData["tone"] = "info") => {
+    const trimmed = message.trim()
+    if (!trimmed) return
+    setToast({ id: Date.now(), message: trimmed, tone })
+  }
   const [loading, setLoading] = useState(false)
-  const [actionMessage, setActionMessage] = useState("")
   const [countdownSeconds, setCountdownSeconds] = useState("0")
   const [timerPopoverOpen, setTimerPopoverOpen] = useState(false)
   const timerWrapRef = useRef<HTMLDivElement>(null)
@@ -132,7 +137,6 @@ export function OrdersPage() {
     if (!session) return
     if (more && (records.scope !== queryScope || !records.nextCursor || loading)) return
     const version = ++requestVersion.current
-    if (!silent) setError("")
     if (tab === "open" || tab === "triggers") {
       realtime.refresh()
       setLoading(false)
@@ -202,7 +206,9 @@ export function OrdersPage() {
           })
         },
         (reason: unknown) => {
-          if (version === requestVersion.current) setError(readError(reason))
+          if (version === requestVersion.current && !silent) {
+            showToast(readError(reason), "error")
+          }
         },
       )
       .finally(() => {
@@ -265,7 +271,7 @@ export function OrdersPage() {
         if (active) setAssetScales(value)
       },
       (reason: unknown) => {
-        if (active) setError(readError(reason))
+        if (active) showToast(readError(reason), "error")
       },
     )
     return () => {
@@ -295,7 +301,7 @@ export function OrdersPage() {
         )
       },
       (reason: unknown) => {
-        if (!controller.signal.aborted) setError(readError(reason))
+        if (!controller.signal.aborted) showToast(readError(reason), "error")
       },
     )
     return () => controller.abort()
@@ -318,21 +324,21 @@ export function OrdersPage() {
   })
   const runBulkAction = async (operation: () => Promise<unknown>, success: string) => {
     setLoading(true)
-    setActionMessage("")
     try {
       const result = await operation()
       if (String(loadSession()?.user.userId ?? "") !== String(session?.user.userId ?? "")) return
-      setActionMessage(
+      showToast(
         result &&
           typeof result === "object" &&
           "message" in result &&
           typeof result.message === "string"
           ? result.message
           : success,
+        "success",
       )
       load()
     } catch (reason: unknown) {
-      setActionMessage(readError(reason))
+      showToast(readError(reason), "error")
     } finally {
       setLoading(false)
     }
@@ -350,19 +356,7 @@ export function OrdersPage() {
     )
   return (
     <div className="account-content orders-page">
-      {actionMessage ? (
-        <div className="form-message orders-action-banner" role="status">
-          <span>{actionMessage}</span>
-          <button
-            type="button"
-            className="orders-banner-close"
-            aria-label={t("Close")}
-            onClick={() => setActionMessage("")}
-          >
-            <X size={14} />
-          </button>
-        </div>
-      ) : null}
+      <FloatingToast toast={toast} onDismiss={() => setToast(null)} durationMs={4000} />
       {commandPending && (
         <div className="form-message" role="status">
           <p>
@@ -383,7 +377,7 @@ export function OrdersPage() {
               const task = original.cancelPlan
                 ? continueCancellationPlan(original).then((result) => {
                     if (String(currentAccountUserId(loadSession()) ?? "") === original.userId) {
-                      setActionMessage(result.message)
+                      showToast(result.message, "info")
                       realtime.refresh()
                     }
                     return "handled" as const
@@ -395,7 +389,7 @@ export function OrdersPage() {
                   if (String(currentAccountUserId(loadSession()) ?? "") !== original.userId) return
                   if (result === "pending") return
                   clearPendingCommand(original)
-                  setActionMessage(
+                  showToast(
                     t(
                       original.amendRequestId
                         ? result === "confirmed"
@@ -409,12 +403,13 @@ export function OrdersPage() {
                             ? "Order processing confirmed. Check the latest account state."
                             : "Order was not accepted. Check your order state.",
                     ),
+                    result === "confirmed" ? "success" : "info",
                   )
                   realtime.refresh()
                 })
                 .catch((reason: unknown) => {
                   if (String(currentAccountUserId(loadSession()) ?? "") === original.userId)
-                    setActionMessage(readError(reason))
+                    showToast(readError(reason), "error")
                 })
                 .finally(() => setChecking(false))
             }}
@@ -627,13 +622,6 @@ export function OrdersPage() {
           >
             {t("Transfers")}
           </button>
-          <button
-            type="button"
-            className={tab === "advanced" ? "active" : ""}
-            onClick={() => setTab("advanced")}
-          >
-            {t("Advanced actions")}
-          </button>
         </div>
         <div className="orders-context-actions">
           {tab === "open" ? (
@@ -795,95 +783,67 @@ export function OrdersPage() {
           ) : null}
         </div>
       </div>
-      {tab === "advanced" ? (
-        <Panel>
-          <AdvancedTradingActions
-            session={session}
-            productLine={productLine}
-            instrumentId={instrumentId}
-            symbol={
-              marketOptions?.line === productLine
-                ? (marketOptions.items.find((market) => market.instrumentId === instrumentId)
-                    ?.symbol ?? "—")
-                : "—"
-            }
-            onDone={(value) => setActionMessage(value)}
-          />
-        </Panel>
+      {tab === "ledger" || tab === "product-ledger" || tab === "transfers" ? (
+        <RecordTable
+          rows={displayRows}
+          mode={tab}
+          assetScales={assetScales}
+          productLine={productLine}
+          loading={loading}
+        />
+      ) : tab === "history" ? (
+        <OrderHistoryTable
+          rows={displayRows}
+          markets={markets}
+          scales={assetScales}
+          productLine={productLine}
+          loading={loading}
+        />
+      ) : tab === "fills" ? (
+        <TradeFillTable
+          rows={displayRows}
+          markets={markets}
+          scales={assetScales}
+          loading={loading}
+        />
+      ) : tab === "algo" ? (
+        <AlgoTable
+          rows={displayRows}
+          productLine={productLine}
+          loading={loading}
+          onDone={(message) => {
+            showToast(message, "info")
+            load()
+          }}
+        />
+      ) : tab === "triggers" ? (
+        <TriggerTable
+          rows={displayRows}
+          productLine={productLine}
+          loading={loading}
+          onDone={(value) => {
+            showToast(value, "info")
+            load()
+          }}
+        />
       ) : (
-        <>
-          {error ? (
-            <div className="orders-inline-banner tone-error" role="alert">
-              <span>{error}</span>
-              <Button tone="outline" onClick={() => load()}>
-                {t("Retry")}
-              </Button>
-            </div>
-          ) : null}
-          {tab === "ledger" || tab === "product-ledger" || tab === "transfers" ? (
-            <RecordTable
-              rows={displayRows}
-              mode={tab}
-              assetScales={assetScales}
-              productLine={productLine}
-              loading={loading}
-            />
-          ) : tab === "history" ? (
-            <OrderHistoryTable
-              rows={displayRows}
-              markets={markets}
-              scales={assetScales}
-              productLine={productLine}
-              loading={loading}
-            />
-          ) : tab === "fills" ? (
-            <TradeFillTable
-              rows={displayRows}
-              markets={markets}
-              scales={assetScales}
-              loading={loading}
-            />
-          ) : tab === "algo" ? (
-            <AlgoTable
-              rows={displayRows}
-              productLine={productLine}
-              loading={loading}
-              onDone={(message) => {
-                setActionMessage(message)
-                load()
-              }}
-            />
-          ) : tab === "triggers" ? (
-            <TriggerTable
-              rows={displayRows}
-              productLine={productLine}
-              loading={loading}
-              onDone={(value) => {
-                setActionMessage(value)
-                load()
-              }}
-            />
-          ) : (
-            <OrderTable
-              markets={markets}
-              assetScales={assetScales}
-              commandPending={commandPending}
-              rows={displayRows}
-              canCancel={tab === "open"}
-              productLine={productLine}
-              loading={loading}
-              onDone={(message) => {
-                setActionMessage(message)
-                load()
-              }}
-            />
-          )}
-        </>
+        <OrderTable
+          markets={markets}
+          assetScales={assetScales}
+          commandPending={commandPending}
+          rows={displayRows}
+          canCancel={tab === "open"}
+          productLine={productLine}
+          loading={loading}
+          onDone={(message) => {
+            showToast(message, "info")
+            load()
+          }}
+        />
       )}
       {(tab === "fills" || tab === "history") &&
       records.scope === queryScope &&
-      records.nextCursor &&
-      !error ? (
+      records.nextCursor ? (
         <Button tone="outline" loading={loading} onClick={() => load(true)}>
           {t("Load more")}
         </Button>

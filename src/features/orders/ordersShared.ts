@@ -16,7 +16,6 @@ export type OrdersTab =
   | "transfers"
   | "algo"
   | "triggers"
-  | "advanced"
 
 export function text(row: RecordRow | null | undefined, key: string): string {
   const value = row?.[key]
