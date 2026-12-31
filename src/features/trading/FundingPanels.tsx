@@ -1,6 +1,7 @@
+import { Inbox } from "lucide-react"
 import { useEffect, useState } from "react"
 import type { ApiFundingPayment, ApiFundingRate } from "../../api/types"
-import { Badge, Panel, StateView } from "../../components/ui/Primitives"
+import { Panel, StateView } from "../../components/ui/Primitives"
 import { t } from "../../i18n"
 import { signedUnitsToDecimal } from "../../lib/units"
 
@@ -39,14 +40,8 @@ export function FundingPayments({
 }) {
   return (
     <Panel dense>
-      <div className="panel-heading">
-        <h2>{t("Funding payment history")}</h2>
-        <Badge tone="info">{t("Backend records")}</Badge>
-      </div>
       {error ? (
         <StateView kind="error" message={error} />
-      ) : rows.length === 0 ? (
-        <StateView kind="empty" message="No funding payments returned for this contract." />
       ) : (
         <div className="table-wrap">
           <table className="data-table">
@@ -60,15 +55,27 @@ export function FundingPayments({
               </tr>
             </thead>
             <tbody>
-              {rows.map((row, index) => (
-                <tr key={String(row.paymentId) || String(index)}>
-                  <td>{symbol}</td>
-                  <td>{row.asset || "—"}</td>
-                  <td className="mono">{formatFundingRate(row)}</td>
-                  <td className="mono">{formatFundingAmount(row, assetScales)}</td>
-                  <td>{row.createdAt || "—"}</td>
+              {rows.length === 0 ? (
+                <tr>
+                  <td colSpan={5}>
+                    <div className="orders-empty-icon-box" aria-hidden="true">
+                      <span className="orders-empty-icon-circle">
+                        <Inbox size={20} />
+                      </span>
+                    </div>
+                  </td>
                 </tr>
-              ))}
+              ) : (
+                rows.map((row, index) => (
+                  <tr key={String(row.paymentId) || String(index)}>
+                    <td>{symbol}</td>
+                    <td>{row.asset || "—"}</td>
+                    <td className="mono">{formatFundingRate(row)}</td>
+                    <td className="mono">{formatFundingAmount(row, assetScales)}</td>
+                    <td>{row.createdAt || "—"}</td>
+                  </tr>
+                ))
+              )}
             </tbody>
           </table>
         </div>
@@ -88,10 +95,6 @@ export function FundingMarketHistory({
 }) {
   return (
     <Panel dense>
-      <div className="panel-heading">
-        <h2>{t("Funding market history")}</h2>
-        <Badge tone="info">{t("Backend records")}</Badge>
-      </div>
       {error ? <StateView kind="error" message={error} /> : null}
       <div className="risk-summary-grid">
         <Detail
@@ -101,21 +104,29 @@ export function FundingMarketHistory({
         <Detail label={t("Settlement status")} value={text(settlement, "status") || "—"} />
         <Detail label={t("Settled payments")} value={text(settlement, "positionCount") || "—"} />
       </div>
-      {rows.length === 0 ? (
-        <StateView kind="empty" message="No funding rate history returned for this contract." />
-      ) : (
-        <div className="table-wrap">
-          <table className="data-table">
-            <thead>
+      <div className="table-wrap">
+        <table className="data-table">
+          <thead>
+            <tr>
+              <th>{t("Funding time")}</th>
+              <th>{t("Rate")}</th>
+              <th>{t("Premium")}</th>
+              <th>{t("Status")}</th>
+            </tr>
+          </thead>
+          <tbody>
+            {rows.length === 0 ? (
               <tr>
-                <th>{t("Funding time")}</th>
-                <th>{t("Rate")}</th>
-                <th>{t("Premium")}</th>
-                <th>{t("Status")}</th>
+                <td colSpan={4}>
+                  <div className="orders-empty-icon-box" aria-hidden="true">
+                    <span className="orders-empty-icon-circle">
+                      <Inbox size={20} />
+                    </span>
+                  </div>
+                </td>
               </tr>
-            </thead>
-            <tbody>
-              {rows.slice(0, 8).map((row, index) => (
+            ) : (
+              rows.slice(0, 8).map((row, index) => (
                 <tr key={`${row.sequence}-${index}`}>
                   <td>{row.fundingTime || "—"}</td>
                   <td className="mono">{formatFundingRate(row)}</td>
@@ -124,11 +135,11 @@ export function FundingMarketHistory({
                   </td>
                   <td>{row.status || "—"}</td>
                 </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
-      )}
+              ))
+            )}
+          </tbody>
+        </table>
+      </div>
     </Panel>
   )
 }
