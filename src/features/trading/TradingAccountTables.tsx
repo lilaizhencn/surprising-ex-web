@@ -985,7 +985,9 @@ function TradingAccountTablesView(props: Props) {
                       <td className="trading-order-actions">
                         {loggedIn && userId != null ? (
                           <div className="trading-actions-group">
-                            {productLine !== "SPOT" && productLine !== "OPTION" ? (
+                            {productLine !== "SPOT" &&
+                            productLine !== "OPTION" &&
+                            mode === "ISOLATED" ? (
                               <button
                                 type="button"
                                 className="compact-margin-btn"
