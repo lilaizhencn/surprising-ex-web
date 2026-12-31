@@ -27,6 +27,20 @@ function formatFundingAmount(
   }
 }
 
+function formatCompactTime(raw?: string | null): string {
+  if (!raw) return "—"
+  const date = new Date(raw)
+  if (Number.isNaN(date.getTime())) return raw
+  const pad = (n: number) => String(n).padStart(2, "0")
+  return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())} ${pad(date.getHours())}:${pad(date.getMinutes())}:${pad(date.getSeconds())}`
+}
+
+function fundingToneClass(raw: string | number | null | undefined): string {
+  const num = Number(raw)
+  if (!Number.isFinite(num) || num === 0) return ""
+  return num > 0 ? " positive" : " negative"
+}
+
 export function FundingPayments({
   symbol,
   rows,
@@ -39,12 +53,12 @@ export function FundingPayments({
   readonly assetScales: Readonly<Record<string, string>>
 }) {
   return (
-    <Panel dense>
+    <Panel dense className="trade-orders-panel">
       {error ? (
         <StateView kind="error" message={error} />
       ) : (
-        <div className="table-wrap">
-          <table className="data-table">
+        <div className="table-wrap compact-trading-scroll">
+          <table className="data-table compact-trading-table">
             <thead>
               <tr>
                 <th>{t("Symbol")}</th>
@@ -68,11 +82,17 @@ export function FundingPayments({
               ) : (
                 rows.map((row, index) => (
                   <tr key={String(row.paymentId) || String(index)}>
-                    <td>{symbol}</td>
+                    <td>
+                      <b>{symbol}</b>
+                    </td>
                     <td>{row.asset || "—"}</td>
-                    <td className="mono">{formatFundingRate(row)}</td>
-                    <td className="mono">{formatFundingAmount(row, assetScales)}</td>
-                    <td>{row.createdAt || "—"}</td>
+                    <td className={`mono${fundingToneClass(row.fundingRatePpm)}`}>
+                      {formatFundingRate(row)}
+                    </td>
+                    <td className={`mono${fundingToneClass(row.amountUnits)}`}>
+                      {formatFundingAmount(row, assetScales)}
+                    </td>
+                    <td className="mono">{formatCompactTime(row.createdAt)}</td>
                   </tr>
                 ))
               )}
@@ -94,18 +114,20 @@ export function FundingMarketHistory({
   readonly error: string
 }) {
   return (
-    <Panel dense>
+    <Panel dense className="trade-orders-panel">
       {error ? <StateView kind="error" message={error} /> : null}
       <div className="risk-summary-grid">
         <Detail
           label={t("Latest settlement")}
-          value={text(settlement, "fundingTime") || text(settlement, "eventTime") || "—"}
+          value={formatCompactTime(
+            text(settlement, "fundingTime") || text(settlement, "eventTime") || null,
+          )}
         />
         <Detail label={t("Settlement status")} value={text(settlement, "status") || "—"} />
         <Detail label={t("Settled payments")} value={text(settlement, "positionCount") || "—"} />
       </div>
-      <div className="table-wrap">
-        <table className="data-table">
+      <div className="table-wrap compact-trading-scroll">
+        <table className="data-table compact-trading-table">
           <thead>
             <tr>
               <th>{t("Funding time")}</th>
@@ -128,8 +150,10 @@ export function FundingMarketHistory({
             ) : (
               rows.slice(0, 8).map((row, index) => (
                 <tr key={`${row.sequence}-${index}`}>
-                  <td>{row.fundingTime || "—"}</td>
-                  <td className="mono">{formatFundingRate(row)}</td>
+                  <td className="mono">{formatCompactTime(row.fundingTime)}</td>
+                  <td className={`mono${fundingToneClass(row.fundingRatePpm)}`}>
+                    {formatFundingRate(row)}
+                  </td>
                   <td className="mono">
                     {row.premiumRatePpm == null ? t("Unavailable") : ppmText(row.premiumRatePpm)}
                   </td>
