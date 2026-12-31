@@ -1574,5 +1574,7 @@
   "Too many active WebSocket connections. Close unused connections and retry.": "当前 WebSocket 连接数已达上限，请关闭闲置连接后重试。",
   "Trading is temporarily in cooldown due to frequent requests. Please wait {p0}s and try again.": "操作过于频繁，已触发自动交易冷却，请 {p0} 秒后再试。",
   "Trading is temporarily in cooldown due to frequent requests. Please try again later.": "操作过于频繁，已触发自动交易冷却，请稍后再试。",
-  "Too many requests. Please wait {p0}s and try again.": "请求过于频繁，请等待 {p0} 秒后重试。"
+  "Too many requests. Please wait {p0}s and try again.": "请求过于频繁，请等待 {p0} 秒后重试。",
+  "This product line is not enabled yet.": "该产品线暂未开放。",
+  "The requested resource is unavailable.": "请求的资源暂不可用。"
 }

@@ -51,6 +51,7 @@ register(
   "POSITION_NOT_FOUND REDUCE_ONLY_REQUIRES_POSITION_STATE TRIGGER_POSITION_REQUIRED",
   "The position is no longer open. Refresh and try again.",
 )
+register("PRODUCT_UNAVAILABLE PRODUCT_NOT_ENABLED", "This product line is not enabled yet.")
 register(
   "ORDER_NOT_FOUND ENTITY_NOT_FOUND TRIGGER_ORDER_NOT_FOUND CANCEL_ALL_AFTER_NOT_FOUND",
   "The requested order or record is no longer available.",
@@ -219,6 +220,9 @@ export function apiErrorMessage(payload: unknown, status: number, mutating = fal
   ]
   for (const value of fields) {
     if (typeof value !== "string") continue
+    if (/product is not enabled|product line .* not (enabled|available)/i.test(value)) {
+      return t("This product line is not enabled yet.")
+    }
     if (/withdrawals are temporarily restricted until/i.test(value)) {
       return t("Withdrawals are temporarily restricted for 24 hours after a security change.")
     }
@@ -247,7 +251,7 @@ export function apiErrorMessage(payload: unknown, status: number, mutating = fal
     return mutating
       ? t("The result is not yet confirmed. Check your orders or settings before submitting again.")
       : t("The service is temporarily unavailable. Please try again shortly.")
-  if (status === 404) return t("The requested order or record is no longer available.")
+  if (status === 404) return t("The requested resource is unavailable.")
   return t(
     "The request could not be completed. Refresh your account and check the requested settings.",
   )

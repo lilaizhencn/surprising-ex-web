@@ -64,5 +64,15 @@ describe("public API errors", () => {
       apiErrorMessage({ code: "RATE_LIMITED", group: "ORDER", retryAfterSeconds: 5 }, 429),
     ).toContain("5s")
     expect(apiErrorMessage({ message: "Valkey Lua script failed" }, 500)).not.toMatch(/Valkey|Lua/)
+    expect(
+      apiErrorMessage(
+        { code: "product is not enabled: SPOT", message: "product is not enabled: SPOT" },
+        404,
+      ),
+    ).toBe("This product line is not enabled yet.")
+    expect(apiErrorMessage(null, 404)).toBe("The requested resource is unavailable.")
+    expect(apiErrorMessage({ code: "ORDER_NOT_FOUND" }, 404)).toBe(
+      "The requested order or record is no longer available.",
+    )
   })
 })
