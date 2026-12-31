@@ -1030,6 +1030,7 @@ export function TradePage({ productKey }: { readonly productKey: string }) {
                       loggedIn={!!session}
                       commandPending={pendingForUser}
                       userId={currentAccountUserId(session)}
+                      onRefresh={realtime.refresh}
                       onNotice={(message, failed) => {
                         notify(message, failed)
                       }}

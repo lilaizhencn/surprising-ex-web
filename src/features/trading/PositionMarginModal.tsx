@@ -26,12 +26,14 @@ export function PositionMarginModal({
   productLine,
   userId,
   onClose,
+  onRefresh,
   onNotice,
 }: {
   readonly target: PositionMarginTarget
   readonly productLine: ProductLine
   readonly userId: string | number
   readonly onClose: () => void
+  readonly onRefresh?: (() => void) | undefined
   readonly onNotice?: ((message: string, failed: boolean) => void) | undefined
 }) {
   const [direction, setDirection] = useState<"ADD" | "REDUCE">("ADD")
@@ -111,6 +113,7 @@ export function PositionMarginModal({
         `web-margin-${crypto.randomUUID()}`,
         `web ${direction.toLowerCase()} position margin`,
       )
+      onRefresh?.()
       onNotice?.(t("Position margin adjustment submitted."), false)
       onClose()
     } catch (reason: unknown) {
@@ -162,7 +165,14 @@ export function PositionMarginModal({
             </div>
             <div className="position-margin-summary">
               <span>{t("Available")}</span>
-              <strong className="mono">{target.availableDisplay}</strong>
+              <span className="position-margin-avail-right">
+                <strong className="mono">{target.availableDisplay}</strong>
+                {direction === "ADD" && BigInt(target.availableUnits || "0") <= 0n ? (
+                  <a className="position-margin-transfer-link" href="/assets/transfer">
+                    {t("Transfer")}
+                  </a>
+                ) : null}
+              </span>
             </div>
           </div>
 

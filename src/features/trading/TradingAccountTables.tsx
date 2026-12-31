@@ -50,6 +50,7 @@ type Props = {
   readonly loggedIn: boolean
   readonly commandPending?: boolean
   readonly userId: string | number | undefined
+  readonly onRefresh?: (() => void) | undefined
   readonly onNotice: (message: string, failed: boolean) => void
 }
 const field = (row: Row | undefined, key: string) => (row?.[key] == null ? "" : String(row[key]))
@@ -817,7 +818,14 @@ function TradingAccountTablesView(props: Props) {
                             </span>
                           </div>
                           <div className="position-badges">
-                            <span className="position-mode-pill">
+                            <span
+                              className="position-mode-pill"
+                              title={t(
+                                mode === "ISOLATED"
+                                  ? "Isolated margin allocates fixed margin to this position; click Margin to adjust."
+                                  : "Cross margin shares your available wallet balance across cross positions.",
+                              )}
+                            >
                               {t(mode === "ISOLATED" ? "Isolated" : "Cross")}
                             </span>
                             <span className="position-lev-pill">{leverageText}</span>
@@ -1301,6 +1309,7 @@ function TradingAccountTablesView(props: Props) {
           productLine={productLine}
           userId={userId}
           onClose={() => setMarginTarget(null)}
+          onRefresh={props.onRefresh}
           onNotice={onNotice}
         />
       ) : null}

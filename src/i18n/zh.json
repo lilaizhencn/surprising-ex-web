@@ -1586,5 +1586,7 @@
   "Margin": "保证金",
   "Only isolated positions support manual margin adjustment.": "仅逐仓持仓支持手动调整保证金，全仓模式自动共享账户可用余额。",
   "Reduction amount must be less than current position margin.": "减少金额须小于当前仓位保证金。",
-  "Reducing margin increases liquidation risk and must stay above maintenance margin.": "减少保证金会提高预估强平风险，且剩余保证金须高于维持保证金要求。"
+  "Reducing margin increases liquidation risk and must stay above maintenance margin.": "减少保证金会提高预估强平风险，且剩余保证金须高于维持保证金要求。",
+  "Cross margin shares your available wallet balance across cross positions.": "全仓模式共享账户全部可用余额作为保证金，无需单独调整。",
+  "Isolated margin allocates fixed margin to this position; click Margin to adjust.": "逐仓模式为当前仓位独立分配保证金，可点击「保证金」进行追加或减少。"
 }
