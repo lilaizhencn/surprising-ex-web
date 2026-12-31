@@ -313,3 +313,103 @@
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 10px;
 }
+.pos-tpsl-error {
+  margin: 0;
+  padding: var(--space-2) var(--space-3);
+  border-radius: var(--radius-xs);
+  background: var(--down-soft-bg);
+  border: var(--hairline-width) solid color-mix(in oklab, var(--down-base) 36%, transparent);
+  color: var(--down-base);
+  font-size: var(--text-xs);
+  line-height: 1.5;
+}
+.order-bracket-footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  padding-top: var(--space-2);
+  border-top: var(--hairline-width) solid var(--border-subtle);
+}
+.pos-tpsl-footer-right {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  margin-left: auto;
+}
+.pos-tpsl-clear-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  height: var(--control-md);
+  padding: 0 var(--space-3);
+  border-radius: var(--radius-xs);
+  border: var(--hairline-width) solid color-mix(in oklab, var(--down-base) 42%, transparent);
+  background: var(--down-soft-bg);
+  color: var(--down-base);
+  font-size: var(--text-xs);
+  font-weight: 600;
+  white-space: nowrap;
+  cursor: pointer;
+  transition:
+    background-color 140ms var(--ease-standard),
+    border-color 140ms var(--ease-standard),
+    opacity 140ms var(--ease-standard);
+}
+.pos-tpsl-clear-btn:hover:not(:disabled) {
+  background: color-mix(in oklab, var(--down-base) 20%, transparent);
+  border-color: var(--down-base);
+}
+.pos-tpsl-cancel-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  height: var(--control-md);
+  min-width: 72px;
+  padding: 0 var(--space-3);
+  border-radius: var(--radius-xs);
+  border: var(--hairline-width) solid var(--border-default);
+  background: var(--bg-elevated-2);
+  color: var(--text-secondary);
+  font-size: var(--text-xs);
+  font-weight: 600;
+  white-space: nowrap;
+  cursor: pointer;
+  transition:
+    background-color 140ms var(--ease-standard),
+    border-color 140ms var(--ease-standard),
+    color 140ms var(--ease-standard);
+}
+.pos-tpsl-cancel-btn:hover:not(:disabled) {
+  background: var(--bg-elevated-3);
+  border-color: var(--border-strong);
+  color: var(--text-primary);
+}
+.pos-tpsl-confirm-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  height: var(--control-md);
+  min-width: 88px;
+  padding: 0 var(--space-4);
+  border-radius: var(--radius-xs);
+  border: 0;
+  background: var(--gradient-brand);
+  color: #ffffff;
+  font-size: var(--text-xs);
+  font-weight: 600;
+  white-space: nowrap;
+  cursor: pointer;
+  transition:
+    filter 140ms var(--ease-standard),
+    opacity 140ms var(--ease-standard);
+}
+.pos-tpsl-confirm-btn:hover:not(:disabled) {
+  filter: brightness(1.08);
+}
+.pos-tpsl-clear-btn:disabled,
+.pos-tpsl-cancel-btn:disabled,
+.pos-tpsl-confirm-btn:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}

@@ -6,7 +6,6 @@ import {
   type OrderBracketRecord,
   updateOrderBracket,
 } from "../../api/endpoints"
-import { Button } from "../../components/ui/Primitives"
 import { StandardDialog } from "../../components/ui/StandardDialog"
 import { t, useLocale } from "../../i18n"
 import { decimalToStepUnits, isPositiveDecimal, stepUnitsToDecimal } from "../../lib/units"
@@ -250,9 +249,13 @@ export function OrderBracketModal({
           </div>
         </div>
 
-        {errorMsg ? <p className="pos-tpsl-error">{errorMsg}</p> : null}
+        {errorMsg ? (
+          <p className="pos-tpsl-error" role="alert">
+            {errorMsg}
+          </p>
+        ) : null}
 
-        <div className="pos-tpsl-footer">
+        <div className="order-bracket-footer">
           {target.bracket ? (
             <button
               type="button"
@@ -260,8 +263,16 @@ export function OrderBracketModal({
               disabled={Boolean(busy)}
               onClick={() => void handleClear()}
             >
-              <Trash2 size={13} aria-hidden="true" />
-              <span>{isZh ? "取消止盈止损" : "Clear TP/SL"}</span>
+              <Trash2 size={14} aria-hidden="true" />
+              <span>
+                {busy === "clear"
+                  ? isZh
+                    ? "撤销中..."
+                    : "Clearing..."
+                  : isZh
+                    ? "撤销止盈止损"
+                    : "Clear TP/SL"}
+              </span>
             </button>
           ) : (
             <span />
@@ -275,15 +286,14 @@ export function OrderBracketModal({
             >
               {t("Cancel")}
             </button>
-            <Button
+            <button
               type="button"
-              tone="positive"
-              loading={busy === "save"}
+              className="pos-tpsl-confirm-btn"
               disabled={Boolean(busy)}
               onClick={() => void handleSave()}
             >
-              {t("Confirm")}
-            </Button>
+              {busy === "save" ? (isZh ? "保存中..." : "Saving...") : t("Confirm")}
+            </button>
           </div>
         </div>
       </div>
