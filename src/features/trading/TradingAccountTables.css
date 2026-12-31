@@ -525,7 +525,7 @@
   min-width: 68px;
   width: auto;
   padding: 6px 8px;
-  text-align: right;
+  text-align: left;
   background: var(--bg-elevated-1, var(--color-surface, #131622));
   box-shadow: -1px 0 0 var(--border-subtle, var(--color-border));
 }
@@ -545,7 +545,7 @@
 .trading-actions-group {
   display: inline-flex;
   align-items: center;
-  justify-content: flex-end;
+  justify-content: flex-start;
   gap: 6px;
   white-space: nowrap;
 }
@@ -814,8 +814,72 @@
   color: var(--text-primary);
 }
 
+.position-margin-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 1200;
+  display: grid;
+  place-items: center;
+  padding: var(--space-4);
+  background: rgba(0, 0, 0, 0.65);
+}
+
 .position-margin-modal {
   width: min(92vw, 400px);
+  border-radius: var(--radius-md);
+  background: var(--bg-elevated-2);
+  border: var(--hairline-width) solid var(--border-strong);
+  box-shadow: var(--shadow-elevation-3);
+  overflow: hidden;
+}
+
+.position-margin-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+  padding: var(--space-3) var(--space-4);
+  border-bottom: var(--hairline-width) solid var(--border-subtle);
+}
+
+.position-margin-title-group {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+
+.position-margin-title-group h3 {
+  margin: 0;
+  font-size: var(--text-sm);
+  font-weight: 600;
+  color: var(--text-primary);
+}
+
+.position-margin-close {
+  display: inline-grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  border: 0;
+  border-radius: var(--radius-xs);
+  background: transparent;
+  color: var(--text-tertiary);
+  cursor: pointer;
+}
+
+.position-margin-close:hover {
+  background: var(--bg-elevated-3);
+  color: var(--text-primary);
+}
+
+.position-margin-footer {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: var(--space-2);
+  padding: var(--space-3) var(--space-4);
+  border-top: var(--hairline-width) solid var(--border-subtle);
 }
 
 .position-margin-body {

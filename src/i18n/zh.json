@@ -1582,5 +1582,6 @@
   "Position mode updated.": "持仓模式已更新。",
   "Enter an amount greater than 0.": "请输入大于 0 的金额。",
   "Enter a valid numeric amount.": "请输入有效的数字金额。",
-  "Position margin adjustment failed.": "保证金调整失败，请重试。"
+  "Position margin adjustment failed.": "保证金调整失败，请重试。",
+  "Margin": "保证金"
 }
