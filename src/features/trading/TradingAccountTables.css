@@ -472,6 +472,52 @@
   color: var(--down-base);
 }
 
+.liquidation-clarity-banner {
+  padding: var(--space-2) var(--space-3);
+  border-bottom: var(--hairline-width) solid var(--border-subtle);
+  background: color-mix(in oklab, var(--down-base) 10%, var(--bg-elevated-1));
+  color: var(--text-secondary);
+  font-size: var(--text-xs);
+  line-height: 1.45;
+}
+
+.liquidation-clarity-banner strong {
+  color: var(--down-base);
+  font-weight: 600;
+}
+
+.order-origin-badge {
+  display: inline-flex;
+  align-items: center;
+  margin-left: var(--space-1);
+  padding: 0 var(--space-1);
+  border-radius: var(--radius-2xs);
+  font-size: 10px;
+  font-weight: 600;
+  line-height: 1.5;
+  vertical-align: middle;
+}
+
+.order-origin-badge.is-liq {
+  background: var(--down-soft-bg);
+  color: var(--down-base);
+}
+
+.order-origin-badge.is-tp {
+  background: var(--up-soft-bg);
+  color: var(--up-base);
+}
+
+.order-origin-badge.is-sl {
+  background: color-mix(in oklab, var(--color-warning) 18%, transparent);
+  color: var(--color-warning);
+}
+
+.order-origin-badge.is-grid {
+  background: color-mix(in oklab, var(--aurora-cyan) 16%, transparent);
+  color: var(--aurora-cyan);
+}
+
 .compact-trading-table .trading-order-actions {
   position: sticky;
   right: 0;

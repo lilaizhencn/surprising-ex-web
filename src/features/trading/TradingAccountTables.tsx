@@ -7,7 +7,9 @@ import {
   closePosition,
   loadOrderBrackets,
   loadPositionRisk,
+  loadUserLiquidations,
   type OrderBracketRecord,
+  type UserLiquidationRecord,
 } from "../../api/endpoints"
 import type { ApiOrder, ApiTriggerOrder } from "../../api/types"
 import { useConfirmDialog } from "../../components/ui/ConfirmDialog"
@@ -298,7 +300,7 @@ function TradingAccountTablesView(props: Props) {
     userId,
     onNotice,
   } = props
-  const [tab, setTab] = useState<"positions" | "orders" | "history">("orders")
+  const [tab, setTab] = useState<"positions" | "orders" | "history" | "liquidations">("orders")
   const [onlyCurrent, setOnlyCurrent] = useState(true)
   const [cancelingAll, setCancelingAll] = useState(false)
   const [closingAll, setClosingAll] = useState(false)
@@ -309,6 +311,8 @@ function TradingAccountTablesView(props: Props) {
     {},
   )
   const [bracketsNonce, setBracketsNonce] = useState(0)
+  const [liquidations, setLiquidations] = useState<readonly UserLiquidationRecord[]>([])
+  const seenLiquidationIdsRef = useRef<Set<string> | null>(null)
   const openOrderIdsSignature = props.orders.map((r) => field(r, "orderId")).join(",")
   useEffect(() => {
     if (!loggedIn || userId == null || productLine === "SPOT") {
@@ -395,10 +399,52 @@ function TradingAccountTablesView(props: Props) {
         return JSON.stringify(merged) === JSON.stringify(previous) ? previous : merged
       })
   }, [events, productLine, loggedIn, userId])
+  useEffect(() => {
+    if (!loggedIn || userId == null || productLine === "SPOT") {
+      setLiquidations([])
+      seenLiquidationIdsRef.current = null
+      return
+    }
+    let cancelled = false
+    void loadUserLiquidations(userId, productLine, 30)
+      .then((rows) => {
+        if (cancelled) return
+        setLiquidations(rows)
+        const ids = rows.map((r) => String(r.liquidationOrderId))
+        if (seenLiquidationIdsRef.current === null) {
+          seenLiquidationIdsRef.current = new Set(ids)
+          return
+        }
+        const newlyLiquidated = rows.find(
+          (r) => !seenLiquidationIdsRef.current?.has(String(r.liquidationOrderId)),
+        )
+        for (const id of ids) seenLiquidationIdsRef.current.add(id)
+        if (newlyLiquidated) {
+          const m =
+            market?.instrumentId === newlyLiquidated.instrumentId
+              ? market
+              : markets.find((item) => item.instrumentId === newlyLiquidated.instrumentId)
+          const sym = m?.symbol ?? newlyLiquidated.instrumentId
+          const px = price(newlyLiquidated.takeoverPriceTicks, m, assetScales)
+          onNotice(
+            `【风控强平通知】${sym} 已因保证金不足被系统强制平仓（接管价 ${px}，非止盈止损触发），相关委托与 TP/SL 已自动撤销。`,
+            true,
+          )
+        }
+      })
+      .catch(() => {})
+    return () => {
+      cancelled = true
+    }
+  }, [loggedIn, userId, productLine, positionVersion, positions.length, tab])
+  const liquidationOrderIds = new Set(liquidations.map((r) => String(r.orderId)))
   const filter = (row: Row) => !onlyCurrent || field(row, "instrumentId") === market?.instrumentId
   const positionRows = positions.filter(filter),
     orderRows = orders.filter(filter),
-    orderTableRows = tab === "orders" ? orderRows : history.filter(filter)
+    orderTableRows = tab === "orders" ? orderRows : history.filter(filter),
+    liquidationRows = liquidations.filter(
+      (r) => !onlyCurrent || r.instrumentId === market?.instrumentId,
+    )
   const marketFor = (instrumentId: string) =>
     market?.instrumentId === instrumentId
       ? market
@@ -414,6 +460,9 @@ function TradingAccountTablesView(props: Props) {
                 : ([["positions", t("Positions"), positionRows.length]] as const)),
               ["orders", t("Open orders"), orderRows.length],
               ["history", t("Recent order updates"), null],
+              ...(productLine === "SPOT"
+                ? []
+                : ([["liquidations", "强平记录", liquidationRows.length]] as const)),
             ] as const
           ).map(([value, label, count]) => (
             <button
@@ -1068,6 +1117,79 @@ function TradingAccountTablesView(props: Props) {
             </table>
           </section>
         )
+      ) : tab === "liquidations" ? (
+        <div className="table-wrap account-table-scroll" onWheel={handleHorizontalWheel}>
+          <div className="liquidation-clarity-banner">
+            <strong>风控强平与止盈止损区分说明：</strong>
+            此处记录均为保证金不足由风控系统触发的强制平仓（非止盈止损触发）；强平归零后，该仓位关联的未成交委托与
+            TP/SL 触发单已由系统自动撤销。
+          </div>
+          {liquidationRows.length === 0 ? (
+            <p className="account-table-empty">{t("No liquidations.")}</p>
+          ) : (
+            <table className="data-table compact-trading-table">
+              <thead>
+                <tr>
+                  <th>{t("Symbol")}</th>
+                  <th>强平时间</th>
+                  <th>{t("Side / Margin")}</th>
+                  <th>强平数量</th>
+                  <th>强平接管价</th>
+                  <th>强平手续费</th>
+                  <th>平仓来源</th>
+                  <th>{t("Status")}</th>
+                </tr>
+              </thead>
+              <tbody>
+                {liquidationRows.map((liq) => {
+                  const m = marketFor(liq.instrumentId)
+                  const isLongLiq = liq.side === "SELL"
+                  const createdLabel = liq.createdAt
+                    ? new Date(liq.createdAt).toLocaleString(undefined, {
+                        month: "2-digit",
+                        day: "2-digit",
+                        hour: "2-digit",
+                        minute: "2-digit",
+                        second: "2-digit",
+                        hour12: false,
+                      })
+                    : "—"
+                  return (
+                    <tr key={String(liq.liquidationOrderId)}>
+                      <td>
+                        <b>{m?.symbol ?? liq.instrumentId}</b>
+                        <small className="mono">#{String(liq.liquidationOrderId)}</small>
+                      </td>
+                      <td className="mono">{createdLabel}</td>
+                      <td className={isLongLiq ? "positive" : "negative"}>
+                        {isLongLiq ? "平多 (强平)" : "平空 (强平)"}
+                        <small>
+                          {liq.marginMode} · {liq.positionSide}
+                        </small>
+                      </td>
+                      <td className="mono">{quantity(liq.quantitySteps, m, assetScales)}</td>
+                      <td className="mono">{price(liq.takeoverPriceTicks, m, assetScales)}</td>
+                      <td className="mono">
+                        {units(
+                          liq.liquidationFeeUnits,
+                          m?.settleAsset ?? m?.quoteAsset ?? "USDT",
+                          assetScales,
+                        )}
+                      </td>
+                      <td>
+                        <span className="order-origin-badge is-liq">风控强平</span>
+                        {liq.reason ? <small>{liq.reason}</small> : null}
+                      </td>
+                      <td>
+                        <b>{liq.status}</b>
+                      </td>
+                    </tr>
+                  )
+                })}
+              </tbody>
+            </table>
+          )}
+        </div>
       ) : orderTableRows.length === 0 ? (
         <p className="account-table-empty">{t("No orders.")}</p>
       ) : (
@@ -1112,6 +1234,7 @@ function TradingAccountTablesView(props: Props) {
                     scales={assetScales}
                     productLine={productLine}
                     bracket={orderBrackets[orderIdStr] ?? null}
+                    isLiquidationOrder={liquidationOrderIds.has(orderIdStr)}
                     onEditBracket={
                       loggedIn && userId != null && productLine !== "SPOT"
                         ? (target) => setOrderBracketTarget(target)
@@ -1156,6 +1279,7 @@ function TradingOrderRow({
   scales,
   productLine,
   bracket,
+  isLiquidationOrder,
   onEditBracket,
   onNotice,
   commandPending,
@@ -1165,6 +1289,7 @@ function TradingOrderRow({
   readonly scales: Props["assetScales"]
   readonly productLine: ProductLine
   readonly bracket: OrderBracketRecord | null
+  readonly isLiquidationOrder?: boolean
   readonly onEditBracket?: ((target: OrderBracketTarget) => void) | undefined
   readonly onNotice: Props["onNotice"]
   readonly commandPending?: boolean
@@ -1172,14 +1297,30 @@ function TradingOrderRow({
   const [canceling, setCanceling] = useState(false)
   const status = orderStatus(row),
     id = field(row, "orderId"),
+    clientOrderId = field(row, "clientOrderId"),
     createdText = timestamp(row, "created"),
     updatedText = timestamp(row, "updated")
   const open = ["ACCEPTED", "PARTIALLY_FILLED", "PENDING_RESERVE"].includes(status)
+  const originTag =
+    isLiquidationOrder || clientOrderId.startsWith("liq-")
+      ? { label: "风控强平", cls: "is-liq" }
+      : clientOrderId.startsWith("tp-") || clientOrderId.startsWith("web-tp-")
+        ? { label: "止盈触发", cls: "is-tp" }
+        : clientOrderId.startsWith("sl-") || clientOrderId.startsWith("web-trigger-")
+          ? { label: "止损触发", cls: "is-sl" }
+          : clientOrderId.startsWith("grid-")
+            ? { label: "网格委托", cls: "is-grid" }
+            : null
   return (
     <tr>
       <td>
         <b>{market?.symbol ?? "—"}</b>
-        <small>{field(row, "orderType")}</small>
+        <small>
+          {field(row, "orderType")}
+          {originTag ? (
+            <span className={`order-origin-badge ${originTag.cls}`}>{originTag.label}</span>
+          ) : null}
+        </small>
       </td>
       <td>
         <span>{createdText}</span>

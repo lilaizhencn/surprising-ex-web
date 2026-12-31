@@ -255,3 +255,35 @@ export async function deleteOrderBracket(
     },
   )
 }
+
+export interface UserLiquidationRecord {
+  readonly liquidationOrderId: number | string
+  readonly candidateId: number | string
+  readonly orderId: number | string
+  readonly userId: number
+  readonly instrumentId: string
+  readonly marginMode: string
+  readonly positionSide: string
+  readonly side: string
+  readonly quantitySteps: number | string
+  readonly takeoverPriceTicks: number | string
+  readonly liquidationFeeRatePpm: number | string
+  readonly liquidationFeeUnits: number | string
+  readonly status: string
+  readonly reason?: string | null
+  readonly createdAt: string
+}
+
+export async function loadUserLiquidations(
+  userId: number | string,
+  productLine: ProductLine,
+  limit = 30,
+): Promise<readonly UserLiquidationRecord[]> {
+  const res = await request(
+    `/api/v1/liquidations/orders?userId=${encodeURIComponent(String(userId))}&limit=${limit}`,
+    GenericObjectSchema,
+    { productLine },
+  )
+  const raw = res as { readonly orders?: readonly UserLiquidationRecord[] }
+  return Array.isArray(raw.orders) ? raw.orders : []
+}
