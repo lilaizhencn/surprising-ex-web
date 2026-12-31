@@ -1583,5 +1583,8 @@
   "Enter an amount greater than 0.": "请输入大于 0 的金额。",
   "Enter a valid numeric amount.": "请输入有效的数字金额。",
   "Position margin adjustment failed.": "保证金调整失败，请重试。",
-  "Margin": "保证金"
+  "Margin": "保证金",
+  "Only isolated positions support manual margin adjustment.": "仅逐仓持仓支持手动调整保证金，全仓模式自动共享账户可用余额。",
+  "Reduction amount must be less than current position margin.": "减少金额须小于当前仓位保证金。",
+  "Reducing margin increases liquidation risk and must stay above maintenance margin.": "减少保证金会提高预估强平风险，且剩余保证金须高于维持保证金要求。"
 }

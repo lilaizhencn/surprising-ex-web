@@ -4,7 +4,7 @@ import { createPortal } from "react-dom"
 import { adjustPositionMargin } from "../../api/endpoints"
 import { Button } from "../../components/ui/Primitives"
 import { t } from "../../i18n"
-import { decimalToUnits } from "../../lib/units"
+import { decimalToUnits, unitsToDecimal } from "../../lib/units"
 import type { ProductLine } from "../../types/domain"
 
 export type PositionMarginTarget = Readonly<{
@@ -15,7 +15,10 @@ export type PositionMarginTarget = Readonly<{
   positionSide: string
   settleAsset: string
   assetScale: string | undefined
+  currentMarginUnits: string
   currentMarginDisplay: string
+  availableUnits: string
+  availableDisplay: string
 }>
 
 export function PositionMarginModal({
@@ -44,7 +47,27 @@ export function PositionMarginModal({
     return () => window.removeEventListener("keydown", onKey)
   }, [onClose])
 
+  const applyPercent = (pct: number) => {
+    if (!target.assetScale) return
+    try {
+      const avail = BigInt(target.availableUnits || "0")
+      if (avail <= 0n) {
+        setAmount("")
+        return
+      }
+      const slice = pct === 100 ? avail : (avail * BigInt(pct)) / 100n
+      setAmount(unitsToDecimal(slice.toString(), target.assetScale))
+      setError("")
+    } catch {
+      // Ignore malformed scale/balance
+    }
+  }
+
   const submit = async () => {
+    if (target.marginMode !== "ISOLATED") {
+      setError(t("Only isolated positions support manual margin adjustment."))
+      return
+    }
     if (!target.assetScale) {
       setError(t("Account syncing"))
       return
@@ -55,6 +78,19 @@ export function PositionMarginModal({
       if (positive <= 0n) {
         setError(t("Enter an amount greater than 0."))
         return
+      }
+      if (direction === "ADD") {
+        const avail = BigInt(target.availableUnits || "0")
+        if (positive > avail) {
+          setError(t("Insufficient available balance."))
+          return
+        }
+      } else {
+        const curMargin = BigInt(target.currentMarginUnits || "0")
+        if (curMargin > 0n && positive >= curMargin) {
+          setError(t("Reduction amount must be less than current position margin."))
+          return
+        }
       }
       unitsText = (direction === "REDUCE" ? -positive : positive).toString()
     } catch {
@@ -119,9 +155,15 @@ export function PositionMarginModal({
         </div>
 
         <div className="position-margin-body">
-          <div className="position-margin-summary">
-            <span>{t("Position margin")}</span>
-            <strong className="mono">{target.currentMarginDisplay}</strong>
+          <div className="position-margin-summary-grid">
+            <div className="position-margin-summary">
+              <span>{t("Position margin")}</span>
+              <strong className="mono">{target.currentMarginDisplay}</strong>
+            </div>
+            <div className="position-margin-summary">
+              <span>{t("Available")}</span>
+              <strong className="mono">{target.availableDisplay}</strong>
+            </div>
           </div>
 
           <div className="position-margin-tabs" role="tablist">
@@ -164,6 +206,22 @@ export function PositionMarginModal({
             />
             <span className="position-margin-asset mono">{target.settleAsset}</span>
           </div>
+
+          {direction === "ADD" ? (
+            <div className="position-margin-presets">
+              {[25, 50, 75, 100].map((pct) => (
+                <button key={pct} type="button" onClick={() => applyPercent(pct)}>
+                  {pct === 100 ? "MAX" : `${pct}%`}
+                </button>
+              ))}
+            </div>
+          ) : (
+            <p className="position-margin-hint">
+              {t(
+                "Reducing margin increases liquidation risk and must stay above maintenance margin.",
+              )}
+            </p>
+          )}
 
           {error ? (
             <p className="position-margin-error" role="alert">

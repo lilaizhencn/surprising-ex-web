@@ -992,18 +992,28 @@ function TradingAccountTablesView(props: Props) {
                                 type="button"
                                 className="compact-margin-btn"
                                 title={t("Adjust margin")}
-                                onClick={() =>
+                                onClick={() => {
+                                  const settleCode = settle || "USDT"
+                                  const balRow = account
+                                    ?.rows("balance")
+                                    .find((b) => String(b["asset"] ?? "") === settleCode)
+                                  const availUnits = String(balRow?.["availableUnits"] ?? "0")
                                   setMarginTarget({
                                     instrumentId,
                                     symbol: m?.symbol ?? instrumentId,
                                     isLong,
-                                    marginMode: mode === "ISOLATED" ? "ISOLATED" : "CROSS",
+                                    marginMode: "ISOLATED",
                                     positionSide: side || "NET",
-                                    settleAsset: settle || "USDT",
-                                    assetScale: settle ? assetScales[settle] : undefined,
+                                    settleAsset: settleCode,
+                                    assetScale: assetScales[settleCode],
+                                    currentMarginUnits: String(
+                                      position["positionMarginUnits"] ?? "0",
+                                    ),
                                     currentMarginDisplay: positionMargin,
+                                    availableUnits: availUnits,
+                                    availableDisplay: units(availUnits, settleCode, assetScales),
                                   })
-                                }
+                                }}
                               >
                                 {t("Margin")}
                               </button>
