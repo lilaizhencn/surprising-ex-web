@@ -248,7 +248,6 @@ export function DevelopersPage() {
     () =>
       JSON.stringify(
         {
-          userId: "<authenticated userId or subUserId>",
           clientOrderId: "strategy-20261231-001",
           instrumentId: "<catalog instrumentId>",
           side: "BUY",
@@ -418,8 +417,8 @@ export function DevelopersPage() {
                 </h3>
                 <p>
                   {isZh
-                    ? "主账号可在「开发者 API」为指定子账号签发独立 API Key。该 Key 自动绑定子账号的 subUserId，查询余额、持仓、委托和下单全部仅作用于该子账号自身资产；网关同时强制校验 URL Query 与 JSON Body 中的 userId，杜绝跨账号越权。"
-                    : "Master accounts can issue API keys scoped to a specific subUserId. Balances, positions, orders, and trades stay strictly isolated to that sub-account, with gateway enforcement on both query and JSON body userId."}
+                    ? "主账号可在「开发者 API」为指定子账号签发独立 API Key。该 Key 自动绑定子账号身份，调用下单/撤单/查余额等所有接口均无需传入 userId（网关按鉴权身份自动注入）；若显式传入不匹配的 userId 将直接返回 403 拒绝。"
+                    : "Master accounts can issue API keys scoped to a specific sub-account. Callers do not need to pass userId in REST requests—the gateway injects the authenticated identity automatically and rejects any mismatched userId with 403."}
                 </p>
               </div>
               <div className="dev-rule-box">
