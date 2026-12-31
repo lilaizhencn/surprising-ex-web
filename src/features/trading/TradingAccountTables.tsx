@@ -1283,6 +1283,14 @@ function TradingAccountTablesView(props: Props) {
                         ? (target) => setOrderBracketTarget(target)
                         : undefined
                     }
+                    onConfirmCancel={(description) =>
+                      confirm({
+                        title: t("Cancel this order?"),
+                        description,
+                        confirmLabel: t("Confirm"),
+                        danger: true,
+                      })
+                    }
                     commandPending={props.commandPending ?? false}
                     onNotice={onNotice}
                   />
@@ -1334,6 +1342,7 @@ function TradingOrderRow({
   bracket,
   isLiquidationOrder,
   onEditBracket,
+  onConfirmCancel,
   onNotice,
   commandPending,
 }: {
@@ -1344,6 +1353,7 @@ function TradingOrderRow({
   readonly bracket: OrderBracketRecord | null
   readonly isLiquidationOrder?: boolean
   readonly onEditBracket?: ((target: OrderBracketTarget) => void) | undefined
+  readonly onConfirmCancel?: ((description: string) => Promise<boolean>) | undefined
   readonly onNotice: Props["onNotice"]
   readonly commandPending?: boolean
 }) {
@@ -1513,13 +1523,27 @@ function TradingOrderRow({
               type="button"
               disabled={commandPending || canceling}
               onClick={() => {
-                setCanceling(true)
-                void cancelOrder(field(row, "instrumentId"), id, productLine)
-                  .then(() => onNotice(t("Cancellation requested."), false))
-                  .catch((reason) =>
-                    onNotice(reason instanceof Error ? reason.message : String(reason), true),
-                  )
-                  .finally(() => setCanceling(false))
+                const summary = [
+                  market?.symbol ?? field(row, "instrumentId"),
+                  t(row["side"] === "BUY" ? "Buy" : "Sell"),
+                  row["orderType"] === "MARKET"
+                    ? t("Market")
+                    : price(row["priceTicks"], market, scales),
+                  quantity(row["remainingQuantitySteps"], market, scales),
+                ]
+                  .filter(Boolean)
+                  .join(" · ")
+                const proceed = onConfirmCancel ? onConfirmCancel(summary) : Promise.resolve(true)
+                void proceed.then((ok) => {
+                  if (!ok) return
+                  setCanceling(true)
+                  void cancelOrder(field(row, "instrumentId"), id, productLine)
+                    .then(() => onNotice(t("Cancellation requested."), false))
+                    .catch((reason) =>
+                      onNotice(reason instanceof Error ? reason.message : String(reason), true),
+                    )
+                    .finally(() => setCanceling(false))
+                })
               }}
             >
               {t(canceling ? "Canceling" : "Cancel")}
