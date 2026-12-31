@@ -118,7 +118,7 @@ export async function renderInvitationPoster(options: PosterOptions): Promise<st
 
   // Three feature pillars
   const pillars = [
-    { title: "微秒级撮合", desc: "Aeron 确定性核心引擎" },
+    { title: "微秒级撮合", desc: "微秒级确定性撮合引擎" },
     { title: "全产品矩阵", desc: "现货 / 永续 / 交割 / 期权" },
     { title: "专属返佣", desc: `最高 ${options.rebateRatePercent}% 手续费回馈` },
   ]

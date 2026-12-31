@@ -1,5 +1,7 @@
 import {
+  AlertTriangle,
   Check,
+  Code2,
   Copy,
   Download,
   KeyRound,
@@ -13,7 +15,10 @@ import {
 import { useMemo, useState } from "react"
 import { t, useLocale } from "../../i18n"
 import { config } from "../../lib/config"
-import clientSource from "./native-client.mjs?raw"
+import javaSdkSource from "./sdks/SurprisingClient.java?raw"
+import goSdkSource from "./sdks/surprising_client.go?raw"
+import pySdkSource from "./sdks/surprising_client.py?raw"
+import jsSdkSource from "./sdks/surprising-client.mjs?raw"
 import "./DevelopersPage.css"
 
 const sections = [
@@ -23,8 +28,206 @@ const sections = [
   ["rest", "REST API"],
   ["websocket", "WebSocket"],
   ["limits", "Rate limits"],
-  ["example", "Executable example"],
+  ["errors", "Error codes"],
+  ["example", "Multi-language SDKs"],
 ] as const
+
+type SdkLanguage = "node" | "python" | "go" | "java"
+
+interface SdkSpec {
+  readonly id: SdkLanguage
+  readonly label: string
+  readonly runtime: string
+  readonly filename: string
+  readonly mime: string
+  readonly runCmd: string
+  readonly source: string
+}
+
+const sdkSpecs: readonly [SdkSpec, ...SdkSpec[]] = [
+  {
+    id: "node",
+    label: "Node.js",
+    runtime: "Node.js 22+ · 0 deps",
+    filename: "surprising-client.mjs",
+    mime: "text/javascript;charset=utf-8",
+    runCmd:
+      "API_BASE_URL=https://... API_KEY=sx_... API_SECRET=... PRODUCT_LINE=LINEAR_PERPETUAL MODE=rest node surprising-client.mjs",
+    source: jsSdkSource,
+  },
+  {
+    id: "python",
+    label: "Python",
+    runtime: "Python 3.10+ · stdlib",
+    filename: "surprising_client.py",
+    mime: "text/x-python;charset=utf-8",
+    runCmd:
+      "API_BASE_URL=https://... API_KEY=sx_... API_SECRET=... PRODUCT_LINE=LINEAR_PERPETUAL python3 surprising_client.py",
+    source: pySdkSource,
+  },
+  {
+    id: "go",
+    label: "Go",
+    runtime: "Go 1.22+ · stdlib",
+    filename: "surprising_client.go",
+    mime: "text/plain;charset=utf-8",
+    runCmd:
+      "API_BASE_URL=https://... API_KEY=sx_... API_SECRET=... PRODUCT_LINE=LINEAR_PERPETUAL go run surprising_client.go",
+    source: goSdkSource,
+  },
+  {
+    id: "java",
+    label: "Java",
+    runtime: "Java 17+ · stdlib",
+    filename: "SurprisingClient.java",
+    mime: "text/x-java-source;charset=utf-8",
+    runCmd:
+      "API_BASE_URL=https://... API_KEY=sx_... API_SECRET=... PRODUCT_LINE=LINEAR_PERPETUAL java SurprisingClient.java",
+    source: javaSdkSource,
+  },
+]
+
+interface ErrorCodeDoc {
+  readonly status: string
+  readonly code: string
+  readonly causeZh: string
+  readonly causeEn: string
+  readonly actionZh: string
+  readonly actionEn: string
+}
+
+const errorCodeDocs: readonly ErrorCodeDoc[] = [
+  {
+    status: "400",
+    code: "INVALID_REQUEST / INVALID_ORDER_PRICE",
+    causeZh: "请求 JSON 格式错误、字段缺失、价格超出合约保护区间或批量大小超限。",
+    causeEn:
+      "Malformed JSON, missing required fields, price outside contract bands, or batch too large.",
+    actionZh: "检查合约步长与必填字段（如 takeProfitPriceTicks 默认传 0），修正参数后再提交。",
+    actionEn:
+      "Validate contract tick/step bounds and required fields (default TP/SL ticks to 0) before retrying.",
+  },
+  {
+    status: "400",
+    code: "OPEN_ORDER_LIMIT_EXCEEDED",
+    causeZh: "单账号在单条产品线下未成交挂单数量已达到上限（20 笔，reduceOnly 豁免）。",
+    causeEn:
+      "Account reached the 20 open-order cap for this product line (reduceOnly orders exempt).",
+    actionZh: "先撤销部分不活跃挂单或停止冗余网格策略后再提交新委托。",
+    actionEn:
+      "Cancel stale open orders or pause/stop unused grid strategies before placing new orders.",
+  },
+  {
+    status: "401",
+    code: "UNAUTHORIZED",
+    causeZh:
+      "API Key 无效、签名不匹配、时间戳超出 recvWindow（默认 5000ms）或混用了 Bearer Token。",
+    causeEn:
+      "Invalid API Key, signature mismatch, timestamp outside recvWindow (default 5000ms), or mixed Bearer auth.",
+    actionZh: "调用 /api/v1/time 校准时钟，确保仅携带 X-API-Key 且签名体与发送字节流完全一致。",
+    actionEn:
+      "Sync clock with /api/v1/time, send only X-API-Key, and hash the exact transmitted JSON bytes.",
+  },
+  {
+    status: "403",
+    code: "ACCOUNT_FROZEN / ACCESS_DENIED",
+    causeZh:
+      "账号/子账号已冻结、API Key 权限不足（如 READONLY 调写接口）、IP 不在白名单或传入了不匹配的 userId。",
+    causeEn:
+      "Account/sub-account frozen, insufficient API Key scope, IP not in allowlist, or mismatched userId.",
+    actionZh:
+      "核对子账号状态、API Key 权限与 IP 白名单；请求体切勿传入他人 userId（建议直接省略）。",
+    actionEn:
+      "Check sub-account status, key scopes, and IP allowlist; omit userId from request bodies.",
+  },
+  {
+    status: "404",
+    code: "ORDER_NOT_FOUND / INSTRUMENT_NOT_FOUND",
+    causeZh: "目标订单已成交/已撤单、策略不存在或指定合约/产品线不可用。",
+    causeEn:
+      "Order already filled/canceled, strategy missing, or contract/product line unavailable.",
+    actionZh: "刷新未成交委托与合约列表，切勿重复撤单。",
+    actionEn:
+      "Refresh open orders and instrument catalog; do not retry canceling a terminal order.",
+  },
+  {
+    status: "409",
+    code: "INSUFFICIENT_AVAILABLE_BALANCE",
+    causeZh: "可用余额或可用保证金不足（不含账户未开立情况）。",
+    causeEn:
+      "Insufficient available balance or margin (distinct from missing account/asset balance).",
+    actionZh: "减少下单数量或先完成资产划转后再下单。",
+    actionEn: "Reduce order size or transfer collateral into the product line before retrying.",
+  },
+  {
+    status: "409",
+    code: "USER_NOT_FOUND / BALANCE_NOT_FOUND",
+    causeZh: "当前产品线交易账户尚未开通，或该币种尚未产生资产记录。",
+    causeEn: "Trading account or asset balance has not been initialized in this product line.",
+    actionZh: "请先划转对应资产激活产品线账户，切勿误判为普通余额不足。",
+    actionEn:
+      "Transfer funds to initialize the account/asset balance instead of treating as margin shortfall.",
+  },
+  {
+    status: "409",
+    code: "REDUCE_ONLY_CAPACITY_EXCEEDED",
+    causeZh: "只减仓数量或方向与当前持仓/已有平仓挂单冲突。",
+    causeEn:
+      "Reduce-only quantity or side conflicts with current position or existing closing orders.",
+    actionZh: "查询当前持仓与未成交平仓单，或直接调用 close-position 市价全平。",
+    actionEn:
+      "Reconcile position & open reduce-only orders, or use close-position for full market close.",
+  },
+  {
+    status: "409",
+    code: "SELF_TRADE_PREVENTED",
+    causeZh: "新委托将与本人已有挂单自成交，被防自成交保护拦截。",
+    causeEn: "Order would match against your own resting order and was blocked by STP.",
+    actionZh: "调整委托价格或先撤回对侧挂单。",
+    actionEn: "Adjust order price or cancel your opposing resting order first.",
+  },
+  {
+    status: "409",
+    code: "DUPLICATE_CLIENT_ORDER_ID",
+    causeZh: "clientOrderId 已存在或与此前请求参数冲突。",
+    causeEn: "clientOrderId already used or conflicts with an earlier request.",
+    actionZh:
+      "调用 /api/v1/trading/orders/by-client-order-id 查询原单终态；新订单请生成全局唯一 ID。",
+    actionEn:
+      "Query /api/v1/trading/orders/by-client-order-id for the existing order; use a unique ID for new orders.",
+  },
+  {
+    status: "409",
+    code: "LEVERAGE_UPDATE_BLOCKED / POSITION_MODE_SWITCH_BLOCKED",
+    causeZh: "存在未平持仓或未成交委托时，禁止切换持仓模式或调高/变更杠杆。",
+    causeEn:
+      "Open positions or resting orders prevent switching position mode or changing leverage.",
+    actionZh: "先撤销全部挂单并平掉持仓后再修改杠杆或持仓模式。",
+    actionEn:
+      "Cancel all open orders and close positions before changing leverage or position mode.",
+  },
+  {
+    status: "429",
+    code: "RATE_LIMITED (group: TRADING_COOLDOWN)",
+    causeZh:
+      "超出接口频率限制；若 2 分钟内连续 3 次触发下单/撤单限流，将自动进入 30s~300s 交易冷却。",
+    causeEn:
+      "Rate limit exceeded; 3 order/cancel violations within 2 min trigger 30s–300s automatic trading cooldown.",
+    actionZh:
+      "读取响应头 Retry-After 或 retryAfterSeconds 退避等待；冷却期间只读接口仍可正常调用。",
+    actionEn:
+      "Back off for Retry-After / retryAfterSeconds; read endpoints remain available during cooldown.",
+  },
+  {
+    status: "503 / 504",
+    code: "RESULT_UNKNOWN / MATCHING_BACKPRESSURE",
+    causeZh: "请求超时或撮合链路短暂繁忙，无法确认写操作是否已落盘。",
+    causeEn: "Timeout or temporary backpressure; write outcome is not yet confirmed.",
+    actionZh: "严禁盲目重发！必须通过 getCommandReceipt 或 getOrderByClientOrderId 查询权威回执。",
+    actionEn:
+      "NEVER blind-retry! Query getCommandReceipt or getOrderByClientOrderId to confirm final state.",
+  },
+]
 
 const products = [
   "SPOT",
@@ -77,8 +280,8 @@ const endpoints: readonly EndpointDoc[] = [
     path: "/api/v1/trading/market/orderbook",
     permission: "Public",
     category: "PUBLIC",
-    purposeEn: "L2 Order book snapshot (symbol & depth)",
-    purposeZh: "L2 深度盘口快照",
+    purposeEn: "L2 Order book snapshot (instrumentId & depth)",
+    purposeZh: "L2 深度盘口快照（instrumentId 与 depth）",
   },
   {
     method: "GET",
@@ -146,11 +349,19 @@ const endpoints: readonly EndpointDoc[] = [
   },
   {
     method: "GET",
+    path: "/api/v1/trading/orders/by-client-order-id",
+    permission: "READ",
+    category: "TRADING",
+    purposeEn: "Query order by clientOrderId (idempotency check)",
+    purposeZh: "按 clientOrderId 查询订单（超时幂等对账必用）",
+  },
+  {
+    method: "GET",
     path: "/api/v1/trading/orders/brackets",
     permission: "READ",
     category: "TRADING",
     purposeEn: "List TP/SL brackets bound to resting open orders",
-    purposeZh: "查询未成交委托绑定的止盈止损（Valkey 持久化）",
+    purposeZh: "查询未成交委托绑定的止盈止损",
   },
   {
     method: "PUT",
@@ -169,6 +380,14 @@ const endpoints: readonly EndpointDoc[] = [
     purposeZh: "取消未成交委托绑定的止盈止损",
   },
   {
+    method: "GET",
+    path: "/api/v1/trading/trigger-orders/open",
+    permission: "READ",
+    category: "TRADING",
+    purposeEn: "List active trigger / TP / SL / OCO orders",
+    purposeZh: "查询待触发条件单（含多档止盈止损与 OCO）",
+  },
+  {
     method: "POST",
     path: "/api/v1/trading/trigger-orders/batch",
     permission: "TRADE",
@@ -177,12 +396,20 @@ const endpoints: readonly EndpointDoc[] = [
     purposeZh: "批量创建多档止盈止损或原子 OCO 条件单（单边上限 5 档）",
   },
   {
+    method: "GET",
+    path: "/api/v1/trading/grid/list",
+    permission: "READ",
+    category: "AUTOMATION",
+    purposeEn: "List all grid trading strategies for the account",
+    purposeZh: "查询账号下全部网格策略",
+  },
+  {
     method: "POST",
     path: "/api/v1/trading/grid/create",
     permission: "TRADE",
     category: "AUTOMATION",
     purposeEn: "Create and start a grid trading bot",
-    purposeZh: "创建并启动网格机器人策略（Valkey 持久化）",
+    purposeZh: "创建并启动网格机器人策略",
   },
   {
     method: "POST",
@@ -208,6 +435,14 @@ const endpoints: readonly EndpointDoc[] = [
     purposeEn: "Stop a grid bot and cancel all grid orders",
     purposeZh: "停止网格策略并撤销全部挂单",
   },
+  {
+    method: "DELETE",
+    path: "/api/v1/trading/grid/{strategyId}",
+    permission: "TRADE",
+    category: "AUTOMATION",
+    purposeEn: "Delete a stopped grid strategy record",
+    purposeZh: "删除已停止的网格策略记录",
+  },
 ]
 
 const limits = [
@@ -227,7 +462,13 @@ export function DevelopersPage() {
   const origin = config.apiBaseUrl || window.location.origin
   const [activeProduct, setActiveProduct] = useState<ProductCode>("LINEAR_PERPETUAL")
   const [endpointFilter, setEndpointFilter] = useState<EndpointCategory>("ALL")
+  const [activeSdkLang, setActiveSdkLang] = useState<SdkLanguage>("node")
   const [copiedId, setCopiedId] = useState<string | null>(null)
+
+  const activeSdk = useMemo(
+    () => sdkSpecs.find((spec) => spec.id === activeSdkLang) ?? sdkSpecs[0],
+    [activeSdkLang],
+  )
 
   const copyText = (id: string, value: string) => {
     void navigator.clipboard?.writeText(value).then(() => {
@@ -316,7 +557,13 @@ export function DevelopersPage() {
           <span className="developers-toc-title">{isZh ? "文档目录" : "Contents"}</span>
           {sections.map(([id, title]) => (
             <a key={id} href={`#${id}`}>
-              {id === "subaccounts" && isZh ? "子账号与权限隔离" : t(title)}
+              {id === "subaccounts" && isZh
+                ? "子账号与权限隔离"
+                : id === "errors" && isZh
+                  ? "错误码参考"
+                  : id === "example" && isZh
+                    ? "多语言 SDK 示例"
+                    : t(title)}
             </a>
           ))}
         </nav>
@@ -437,8 +684,8 @@ export function DevelopersPage() {
                 <h3>{isZh ? "3. 冻结即时熔断（REST + WS）" : "3. Instant Freeze Kill-Switch"}</h3>
                 <p>
                   {isZh
-                    ? "主账号在子账号管理页冻结某子账号后，状态实时同步至 Valkey：该子账号名下所有 API Key 的 REST 读/写请求与私有 WebSocket 订阅立即全部拒绝（403 / 1008），无需等待缓存过期。"
-                    : "Freezing a sub-account immediately invalidates all REST reads, writes, and private WebSocket sessions for its API keys via Valkey state checks."}
+                    ? "主账号在子账号管理页冻结某子账号后，冻结状态实时生效：该子账号名下所有 API Key 的 REST 读/写请求与私有 WebSocket 订阅将立即全部拒绝（403 / 1008），无需等待缓存过期。"
+                    : "Freezing a sub-account takes effect immediately: all REST reads, writes, and private WebSocket sessions for its API keys are rejected right away (403 / 1008)."}
                 </p>
               </div>
               <div className="dev-rule-box">
@@ -641,8 +888,8 @@ export function DevelopersPage() {
             </div>
             <p>
               {isZh
-                ? "所有请求采用 Redis Lua 原子令牌桶跨网关限流。当同一账号 2 分钟内连续触发 3 次下单/撤单限流时，自动进入渐进式交易冷却（30s → 60s → 120s → 240s → 300s），冷却期间仅拦截交易写操作，读接口不受影响，到期自动解除。"
-                : "All requests share atomic Redis Lua token buckets across Gateway nodes. Triggering 3 order/cancel rejections within 2 minutes activates progressive trading cooldown (30s up to 300s); read endpoints remain unaffected."}
+                ? "所有接口均受全局统一频控策略保护。当同一账号 2 分钟内连续触发 3 次下单/撤单限流时，自动进入渐进式交易冷却（30s → 60s → 120s → 240s → 300s），冷却期间仅拦截交易写操作，只读接口不受影响，到期自动解除。"
+                : "All requests are protected by unified global rate limits. Triggering 3 order/cancel rejections within 2 minutes activates progressive trading cooldown (30s up to 300s); read endpoints remain unaffected."}
             </p>
             <div className="developers-table">
               <table>
@@ -678,47 +925,179 @@ export function DevelopersPage() {
             </div>
           </section>
 
-          <section id="example" className="dev-card">
+          <section id="errors" className="dev-card">
             <div className="dev-section-head">
-              <h2>{t("Executable example")}</h2>
-              <span className="dev-section-tag">Node.js 22+</span>
+              <h2>{isZh ? "错误码与状态码参考" : "Error Codes & HTTP Status"}</h2>
+              <span className="dev-section-tag">
+                <AlertTriangle size={11} aria-hidden="true" />{" "}
+                {isZh ? "结构化错误体" : "Structured Errors"}
+              </span>
             </div>
             <p>
-              {t(
-                "Download the Node.js 22+ example. Set API_BASE_URL, API_KEY, API_SECRET and PRODUCT_LINE locally; MODE=rest reads balances and MODE=ws authenticates and watches accountState for one minute. Keep your clock synchronized for WS proofs. The example prints financial JSON as raw text and performs no automatic retries.",
-              )}
+              {isZh
+                ? "所有非 2xx 响应均返回结构化 JSON（包含 code、message，限流/冷却额外包含 group 与 retryAfterSeconds）。请优先按 HTTP 状态码与 code 枚举分支处理，切勿依赖自由文本匹配。"
+                : "All non-2xx responses return structured JSON (including code, message, and group/retryAfterSeconds for throttling). Branch on HTTP status and structured code rather than parsing message text."}
             </p>
-            <div className="dev-example-actions">
-              <a
-                className="button button-primary"
-                href={`data:text/javascript;charset=utf-8,${encodeURIComponent(clientSource)}`}
-                download="native-client.mjs"
-              >
-                <Download size={15} aria-hidden="true" /> native-client.mjs
-              </a>
-              <button
-                type="button"
-                className="button button-outline"
-                onClick={() => copyText("client-src", clientSource)}
-              >
-                {copiedId === "client-src" ? <Check size={15} /> : <Copy size={15} />}
-                <span>
-                  {copiedId === "client-src"
-                    ? isZh
-                      ? "已复制源码"
-                      : "Source copied"
-                    : isZh
-                      ? "复制完整源码"
-                      : "Copy source"}
-                </span>
-              </button>
+            <div className="developers-table">
+              <table>
+                <thead>
+                  <tr>
+                    <th>HTTP</th>
+                    <th>{isZh ? "错误码（code）" : "Error Code"}</th>
+                    <th>{isZh ? "常见原因" : "Cause"}</th>
+                    <th>{isZh ? "建议处理方式" : "Recommended Action"}</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {errorCodeDocs.map((item) => (
+                    <tr key={`${item.status}:${item.code}`}>
+                      <td className="mono">{item.status}</td>
+                      <td>
+                        <code className="mono dev-error-code">{item.code}</code>
+                      </td>
+                      <td>{isZh ? item.causeZh : item.causeEn}</td>
+                      <td>{isZh ? item.actionZh : item.actionEn}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
             </div>
-            <details className="dev-source-details">
-              <summary>{t("View source")}</summary>
+          </section>
+
+          <section id="example" className="dev-card">
+            <div className="dev-section-head">
+              <h2>{isZh ? "多语言 SDK 与完整示例" : "Multi-language SDKs"}</h2>
+              <span className="dev-section-tag is-up">
+                <Code2 size={11} aria-hidden="true" /> {activeSdk.runtime}
+              </span>
+            </div>
+            <p>
+              {isZh
+                ? "以下提供 Node.js、Python、Go、Java 四大主流语言的零依赖统一客户端：已完整封装公共行情、账户持仓、强平记录、下单/撤单/全平、未成交 TP/SL 绑定、多档条件单、网格机器人及 WebSocket Challenge 签名，接口命名与错误处理结构完全一致，可直接复制或下载接入生产。"
+                : "Zero-dependency, unified-structure SDK clients in Node.js, Python, Go, and Java—covering public market data, balances, positions, liquidations, order/cancel/close, resting TP/SL brackets, multi-tier triggers, grid bots, and WebSocket challenge auth."}
+            </p>
+
+            <div className="dev-sdk-toolbar">
+              <div className="dev-filter-tabs" role="tablist" aria-label="SDK language">
+                {sdkSpecs.map((spec) => (
+                  <button
+                    key={spec.id}
+                    type="button"
+                    role="tab"
+                    aria-selected={activeSdkLang === spec.id}
+                    className={activeSdkLang === spec.id ? "active" : ""}
+                    onClick={() => setActiveSdkLang(spec.id)}
+                  >
+                    {spec.label}
+                  </button>
+                ))}
+              </div>
+              <div className="dev-example-actions">
+                <a
+                  className="button button-primary"
+                  href={`data:${activeSdk.mime},${encodeURIComponent(activeSdk.source)}`}
+                  download={activeSdk.filename}
+                >
+                  <Download size={15} aria-hidden="true" /> {activeSdk.filename}
+                </a>
+                <button
+                  type="button"
+                  className="button button-outline"
+                  onClick={() => copyText(`sdk-${activeSdk.id}`, activeSdk.source)}
+                >
+                  {copiedId === `sdk-${activeSdk.id}` ? <Check size={15} /> : <Copy size={15} />}
+                  <span>
+                    {copiedId === `sdk-${activeSdk.id}`
+                      ? isZh
+                        ? "已复制源码"
+                        : "Source copied"
+                      : isZh
+                        ? "复制完整代码"
+                        : "Copy full SDK"}
+                  </span>
+                </button>
+              </div>
+            </div>
+
+            <div className="dev-code-wrap">
+              <div className="dev-code-bar">
+                <span>{isZh ? "本地运行命令" : "Run locally"}</span>
+                <button
+                  type="button"
+                  className="dev-copy-btn"
+                  onClick={() => copyText(`cmd-${activeSdk.id}`, activeSdk.runCmd)}
+                >
+                  {copiedId === `cmd-${activeSdk.id}` ? <Check size={12} /> : <Copy size={12} />}
+                  <span>
+                    {copiedId === `cmd-${activeSdk.id}`
+                      ? isZh
+                        ? "已复制"
+                        : "Copied"
+                      : isZh
+                        ? "复制"
+                        : "Copy"}
+                  </span>
+                </button>
+              </div>
               <pre>
-                <code>{clientSource}</code>
+                <code>{activeSdk.runCmd}</code>
               </pre>
-            </details>
+            </div>
+
+            <div className="dev-checklist">
+              <h3>{isZh ? "生产接入必读检查清单" : "Production Integration Checklist"}</h3>
+              <ul>
+                <li>
+                  {isZh
+                    ? "无需传 userId：网关根据 API Key 所属主/子账号自动绑定身份，切勿混传 Authorization: Bearer。"
+                    : "Omit userId: gateway injects the authenticated master/sub-account identity automatically. Never mix Bearer and API Key auth."}
+                </li>
+                <li>
+                  {isZh
+                    ? "int64 精度安全：orderId、金额与序列号均为 64 位整数，JS/Go 请保留原始文本或使用 UseNumber/int64，切勿经浮点数中转。"
+                    : "int64 safety: keep orderId, amounts, and sequences integer-safe (raw text/BigInt in JS, UseNumber/int64 in Go, long in Java)."}
+                </li>
+                <li>
+                  {isZh
+                    ? "超时/5xx 严禁盲目重试：务必先用相同 clientOrderId 调用 getOrderByClientOrderId 或 getCommandReceipt 核对终态。"
+                    : "Never blind-retry on timeout/5xx: query getOrderByClientOrderId or getCommandReceipt first."}
+                </li>
+                <li>
+                  {isZh
+                    ? "429 冷却退避：检测到 TRADING_COOLDOWN 时请严格等待 retryAfterSeconds 秒再发交易写请求。"
+                    : "429 cooldown backoff: wait retryAfterSeconds before sending new trade writes when TRADING_COOLDOWN is returned."}
+                </li>
+              </ul>
+            </div>
+
+            <div className="dev-code-wrap dev-sdk-code">
+              <div className="dev-code-bar">
+                <span className="mono">{activeSdk.filename}</span>
+                <button
+                  type="button"
+                  className="dev-copy-btn"
+                  onClick={() => copyText(`sdk-bar-${activeSdk.id}`, activeSdk.source)}
+                >
+                  {copiedId === `sdk-bar-${activeSdk.id}` ? (
+                    <Check size={12} />
+                  ) : (
+                    <Copy size={12} />
+                  )}
+                  <span>
+                    {copiedId === `sdk-bar-${activeSdk.id}`
+                      ? isZh
+                        ? "已复制"
+                        : "Copied"
+                      : isZh
+                        ? "复制"
+                        : "Copy"}
+                  </span>
+                </button>
+              </div>
+              <pre>
+                <code>{activeSdk.source}</code>
+              </pre>
+            </div>
           </section>
         </div>
       </div>

@@ -24,8 +24,24 @@ register(
   "Only lowering leverage is supported while repricing margin.",
 )
 register(
-  "INSUFFICIENT_BALANCE INSUFFICIENT_AVAILABLE_BALANCE INSUFFICIENT_LOCKED_BALANCE POSITION_MARGIN_INSUFFICIENT",
+  "INSUFFICIENT_BALANCE INSUFFICIENT_AVAILABLE_BALANCE INSUFFICIENT_LOCKED_BALANCE INSUFFICIENT_ORDER_RESERVATION POSITION_MARGIN_INSUFFICIENT",
   "Insufficient available balance.",
+)
+register("USER_NOT_FOUND", "The trading account does not exist.")
+register("BALANCE_NOT_FOUND", "The requested asset balance does not exist.")
+register("INSTRUMENT_NOT_FOUND", "The specified contract or instrument does not exist.")
+register(
+  "ORDER_OWNER_MISMATCH TRIGGER_ORDER_OWNER_MISMATCH ALGO_ORDER_OWNER_MISMATCH CANCEL_ALL_AFTER_OWNER_MISMATCH",
+  "You do not have permission to operate on this order.",
+)
+register("REDUCE_ONLY_UNSUPPORTED", "Reduce-only is not supported for this product or order type.")
+register("POSITION_MARGIN_ADJUSTMENT_INVALID", "Invalid position margin adjustment amount or mode.")
+register("TRIGGER_CONDITION_NOT_MET", "Trigger condition is not met for the current market price.")
+register("ARITHMETIC_OVERFLOW", "The order price or quantity exceeds supported numeric limits.")
+register("INVALID_REQUEST", "Invalid request format or payload size.")
+register(
+  "WEBSOCKET_CONNECTION_LIMIT",
+  "Too many active WebSocket connections. Close unused connections and retry.",
 )
 register(
   "POSITION_MODE_SWITCH_BLOCKED",
@@ -65,7 +81,7 @@ register(
   "The selected order type or contract is currently unavailable for trading.",
 )
 register(
-  "DUPLICATE_ORDER_ID DUPLICATE_CLIENT_ORDER_ID DUPLICATE_CLIENT_TRIGGER_ORDER_ID DUPLICATE_CLIENT_ALGO_ORDER_ID IDEMPOTENCY_CONFLICT",
+  "DUPLICATE_ORDER_ID DUPLICATE_CLIENT_ORDER_ID DUPLICATE_TRIGGER_ORDER_ID DUPLICATE_CLIENT_TRIGGER_ORDER_ID DUPLICATE_CLIENT_ALGO_ORDER_ID IDEMPOTENCY_CONFLICT",
   "This request conflicts with an earlier request. Check its result before submitting again.",
 )
 register(
@@ -174,6 +190,24 @@ export function apiErrorMessage(payload: unknown, status: number, mutating = fal
   const frozen = extractAccountFrozen(payload)
   if (frozen) return formatAccountFrozenMessage(frozen)
   const row = record(payload) ? payload : {}
+  const retryAfterRaw = row["retryAfterSeconds"]
+  const retryAfterSeconds =
+    typeof retryAfterRaw === "number" && Number.isFinite(retryAfterRaw) && retryAfterRaw > 0
+      ? Math.ceil(retryAfterRaw)
+      : null
+  if (row["group"] === "TRADING_COOLDOWN") {
+    return retryAfterSeconds
+      ? t(
+          "Trading is temporarily in cooldown due to frequent requests. Please wait {p0}s and try again.",
+        ).replace("{p0}", String(retryAfterSeconds))
+      : t("Trading is temporarily in cooldown due to frequent requests. Please try again later.")
+  }
+  if (row["code"] === "RATE_LIMITED" && retryAfterSeconds) {
+    return t("Too many requests. Please wait {p0}s and try again.").replace(
+      "{p0}",
+      String(retryAfterSeconds),
+    )
+  }
   const fields = [
     row["code"],
     row["errorCode"],
@@ -198,7 +232,7 @@ export function apiErrorMessage(payload: unknown, status: number, mutating = fal
     if (
       typeof value === "string" &&
       Object.hasOwn(translations, value) &&
-      !/Aeron|API |HTTP|SQL|Kafka|Redis|Exception/i.test(value)
+      !/Aeron|Valkey|Lua|API |HTTP|SQL|Kafka|Redis|Exception/i.test(value)
     )
       return t(value)
   }

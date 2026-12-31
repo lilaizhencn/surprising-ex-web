@@ -1560,5 +1560,19 @@
   "{p0} {p1} favorite": "{p0} {p1} 自选",
   "© 2026 AETERN. All rights reserved.": "© 2026 AETERN。保留所有权利。",
   "· Memo/Tag:": "· 备注 / 标签：",
-  "☆ Favorites": "☆ 自选"
+  "☆ Favorites": "☆ 自选",
+  "Maximum of 20 open orders per product line reached. Cancel existing orders before placing new ones.": "单条产品线最多允许 20 笔未成交挂单，请先撤销部分委托后再下单。",
+  "The trading account does not exist.": "当前交易账户不存在，请刷新或联系客服。",
+  "The requested asset balance does not exist.": "当前币种资产账户不存在，请先划转对应资产。",
+  "The specified contract or instrument does not exist.": "所选合约或交易对不存在。",
+  "You do not have permission to operate on this order.": "无权操作该订单。",
+  "Reduce-only is not supported for this product or order type.": "当前产品或订单类型不支持只减仓（Reduce-Only）。",
+  "Invalid position margin adjustment amount or mode.": "保证金调整金额或模式无效。",
+  "Trigger condition is not met for the current market price.": "当前市场价格不满足条件单触发条件。",
+  "The order price or quantity exceeds supported numeric limits.": "下单价格或数量超出系统支持的数值范围。",
+  "Invalid request format or payload size.": "请求格式有误或请求体过大。",
+  "Too many active WebSocket connections. Close unused connections and retry.": "当前 WebSocket 连接数已达上限，请关闭闲置连接后重试。",
+  "Trading is temporarily in cooldown due to frequent requests. Please wait {p0}s and try again.": "操作过于频繁，已触发自动交易冷却，请 {p0} 秒后再试。",
+  "Trading is temporarily in cooldown due to frequent requests. Please try again later.": "操作过于频繁，已触发自动交易冷却，请稍后再试。",
+  "Too many requests. Please wait {p0}s and try again.": "请求过于频繁，请等待 {p0} 秒后重试。"
 }

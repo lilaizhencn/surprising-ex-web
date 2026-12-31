@@ -44,4 +44,25 @@ describe("public API errors", () => {
     expect(apiErrorMessage(null, 403)).toContain("permission")
     expect(apiErrorMessage(null, 429)).toContain("wait")
   })
+  it("maps account, instrument, cooldown and open-order limit codes accurately", () => {
+    expect(apiErrorMessage({ code: "USER_NOT_FOUND" }, 409)).toBe(
+      "The trading account does not exist.",
+    )
+    expect(apiErrorMessage({ code: "BALANCE_NOT_FOUND" }, 409)).toBe(
+      "The requested asset balance does not exist.",
+    )
+    expect(apiErrorMessage({ code: "INSTRUMENT_NOT_FOUND" }, 409)).toContain("contract")
+    expect(apiErrorMessage({ code: "ORDER_OWNER_MISMATCH" }, 409)).toContain("permission")
+    expect(apiErrorMessage({ code: "OPEN_ORDER_LIMIT_EXCEEDED" }, 400)).toContain("20 open orders")
+    expect(
+      apiErrorMessage(
+        { code: "RATE_LIMITED", group: "TRADING_COOLDOWN", retryAfterSeconds: 30 },
+        429,
+      ),
+    ).toContain("30s")
+    expect(
+      apiErrorMessage({ code: "RATE_LIMITED", group: "ORDER", retryAfterSeconds: 5 }, 429),
+    ).toContain("5s")
+    expect(apiErrorMessage({ message: "Valkey Lua script failed" }, 500)).not.toMatch(/Valkey|Lua/)
+  })
 })
