@@ -1,5 +1,6 @@
 import { X } from "lucide-react"
 import { useEffect, useState } from "react"
+import { createPortal } from "react-dom"
 import { adjustPositionMargin } from "../../api/endpoints"
 import { Button } from "../../components/ui/Primitives"
 import { t } from "../../i18n"
@@ -85,9 +86,9 @@ export function PositionMarginModal({
     }
   }
 
-  return (
+  const modal = (
     <div
-      className="tpsl-modal-backdrop"
+      className="position-margin-backdrop"
       role="dialog"
       aria-modal="true"
       aria-label={t("Adjust margin")}
@@ -95,9 +96,9 @@ export function PositionMarginModal({
         if (event.target === event.currentTarget) onClose()
       }}
     >
-      <div className="tpsl-modal position-margin-modal">
-        <div className="tpsl-modal-header">
-          <div className="tpsl-modal-title-group">
+      <div className="position-margin-modal">
+        <div className="position-margin-header">
+          <div className="position-margin-title-group">
             <h3>{t("Adjust margin")}</h3>
             <span className="mono">{target.symbol}</span>
             <span className={`position-side-pill ${target.isLong ? "is-long" : "is-short"}`}>
@@ -109,7 +110,7 @@ export function PositionMarginModal({
           </div>
           <button
             type="button"
-            className="tpsl-modal-close"
+            className="position-margin-close"
             aria-label={t("Close")}
             onClick={onClose}
           >
@@ -171,7 +172,7 @@ export function PositionMarginModal({
           ) : null}
         </div>
 
-        <div className="tpsl-modal-footer">
+        <div className="position-margin-footer">
           <Button tone="outline" onClick={onClose} disabled={saving}>
             {t("Cancel")}
           </Button>
@@ -186,4 +187,6 @@ export function PositionMarginModal({
       </div>
     </div>
   )
+
+  return typeof document === "undefined" ? modal : createPortal(modal, document.body)
 }
