@@ -56,7 +56,6 @@ import type { TradingOrderSettings } from "./TradingAccountControls"
 import { TradingAccountTables } from "./TradingAccountTables"
 import { TradingOrderTicket } from "./TradingOrderTicket"
 import type { LeverageSettings } from "./TradingTicketControls"
-import { TriggerOrders } from "./TriggerOrders"
 import { formatTradeQuantity, isDollarQuote, priceDisplayPrecision } from "./tradeFormatting"
 import { useDayStats } from "./useDayStats"
 import { useTradeMarketData } from "./useTradeMarketData"
@@ -142,20 +141,17 @@ export function TradePage({ productKey }: { readonly productKey: string }) {
   const [marketsRequestFinished, setMarketsRequestFinished] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [period, setPeriod] = useState("15m")
-  const [accountTab, setAccountTab] = useState<
-    "positions" | "triggers" | "fundingMarket" | "fundingPayments"
-  >("positions")
+  const [accountTab, setAccountTab] = useState<"positions" | "fundingMarket" | "fundingPayments">(
+    "positions",
+  )
   useEffect(() => {
     setAccountTab((tab) => {
       if (!fundingProduct && (tab === "fundingMarket" || tab === "fundingPayments")) {
         return "positions"
       }
-      if (view.line === PRODUCT_LINES.spot && tab === "triggers") {
-        return "positions"
-      }
       return tab
     })
-  }, [fundingProduct, view.line])
+  }, [fundingProduct])
   const [orderSettings, setOrderSettings] = useState<TradingOrderSettings>({
     marginMode: "CROSS",
     positionMode: "ONE_WAY",
@@ -976,18 +972,6 @@ export function TradePage({ productKey }: { readonly productKey: string }) {
                   {" "}
                   {t("Positions & order state")}{" "}
                 </button>
-                {view.line !== PRODUCT_LINES.spot ? (
-                  <button
-                    type="button"
-                    role="tab"
-                    aria-selected={accountTab === "triggers"}
-                    className={accountTab === "triggers" ? "active" : ""}
-                    onClick={() => setAccountTab("triggers")}
-                  >
-                    {" "}
-                    {t("TP & SL")}{" "}
-                  </button>
-                ) : null}
                 {fundingProduct ? (
                   <>
                     <button
@@ -1033,22 +1017,6 @@ export function TradePage({ productKey }: { readonly productKey: string }) {
                       onRefresh={realtime.refresh}
                       onNotice={(message, failed) => {
                         notify(message, failed)
-                      }}
-                    />
-                  </Panel>
-                ) : null}
-                {accountTab === "triggers" && view.line !== PRODUCT_LINES.spot ? (
-                  <Panel dense className="trade-orders-panel">
-                    <TriggerOrders
-                      rows={triggerOrders}
-                      pending={pendingForUser}
-                      productLine={view.line}
-                      userId={currentAccountUserId(session)}
-                      market={current}
-                      assetScales={assetScales}
-                      onDone={(value) => {
-                        notify(value)
-                        realtime.refresh()
                       }}
                     />
                   </Panel>
