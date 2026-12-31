@@ -52,7 +52,7 @@ import { ReferencePrice } from "./ReferencePrice"
 import { TradeMarketPanel } from "./TradeMarketPanel"
 import "./TradePage.css"
 import { DeliveryDetails, TradePageErrorToast, TradeToast } from "./TradePageOverlays"
-import { TradingAccountControls, type TradingOrderSettings } from "./TradingAccountControls"
+import type { TradingOrderSettings } from "./TradingAccountControls"
 import { TradingAccountTables } from "./TradingAccountTables"
 import { TradingOrderTicket } from "./TradingOrderTicket"
 import type { LeverageSettings } from "./TradingTicketControls"
@@ -143,14 +143,14 @@ export function TradePage({ productKey }: { readonly productKey: string }) {
   const [error, setError] = useState<string | null>(null)
   const [period, setPeriod] = useState("15m")
   const [accountTab, setAccountTab] = useState<
-    "positions" | "triggers" | "fundingMarket" | "fundingPayments" | "settings"
+    "positions" | "triggers" | "fundingMarket" | "fundingPayments"
   >("positions")
   useEffect(() => {
     setAccountTab((tab) => {
       if (!fundingProduct && (tab === "fundingMarket" || tab === "fundingPayments")) {
         return "positions"
       }
-      if (view.line === PRODUCT_LINES.spot && (tab === "triggers" || tab === "settings")) {
+      if (view.line === PRODUCT_LINES.spot && tab === "triggers") {
         return "positions"
       }
       return tab
@@ -283,6 +283,20 @@ export function TradePage({ productKey }: { readonly productKey: string }) {
   )
   const dayStats = useDayStats(current?.instrumentId, view.line, realtime.events, realtime.state)
   const privateAccount = realtime.views[view.line]
+  const snapshotPositionMode = privateAccount?.positionMode
+  useEffect(() => {
+    if (!snapshotPositionMode) return
+    const nextMode = snapshotPositionMode === "HEDGE" ? "HEDGE" : "ONE_WAY"
+    setOrderSettings((previous) =>
+      previous.positionMode === nextMode
+        ? previous
+        : {
+            ...previous,
+            positionMode: nextMode,
+            positionSide: nextMode === "HEDGE" ? "LONG" : "NET",
+          },
+    )
+  }, [snapshotPositionMode])
   const [accountProjectionReady, setAccountProjectionReady] = useState(false)
   const accountReady = Boolean(session && accountProjectionReady && privateAccount?.ready())
   const {
@@ -998,47 +1012,8 @@ export function TradePage({ productKey }: { readonly productKey: string }) {
                     </button>
                   </>
                 ) : null}
-                {view.line !== PRODUCT_LINES.spot ? (
-                  <button
-                    type="button"
-                    role="tab"
-                    aria-selected={accountTab === "settings"}
-                    className={accountTab === "settings" ? "active" : ""}
-                    onClick={() => setAccountTab("settings")}
-                  >
-                    {" "}
-                    {t("Account settings & risk")}{" "}
-                  </button>
-                ) : null}
               </div>
               <div className="trade-account-body" role="tabpanel">
-                {accountTab === "settings" ? (
-                  <TradingAccountControls
-                    marginMode={orderSettings.marginMode}
-                    userId={currentAccountUserId(session)}
-                    instrumentId={current?.instrumentId ?? ""}
-                    symbol={current?.symbol ?? ""}
-                    productLine={view.line}
-                    positions={positions}
-                    settleAsset={current?.settleAsset ?? current?.quoteAsset ?? "USDT"}
-                    assetScale={
-                      current ? assetScales[current.settleAsset ?? current.quoteAsset] : undefined
-                    }
-                    priceTickUnits={current?.priceTickUnits}
-                    priceScale={current ? assetScales[current.quoteAsset] : undefined}
-                    quantityStepUnits={
-                      current?.productLine === PRODUCT_LINES.spot ? current.quantityStepUnits : "1"
-                    }
-                    quantityScale={
-                      current?.productLine === PRODUCT_LINES.spot && current
-                        ? assetScales[current.baseAsset]
-                        : "1"
-                    }
-                    accountView={realtime.views[view.line]}
-                    onRefresh={realtime.refresh}
-                    onSettingsChange={handleSettingsChange}
-                  />
-                ) : null}
                 {accountTab === "positions" ? (
                   <Panel dense className="trade-orders-panel">
                     <TradingAccountTables
@@ -1142,6 +1117,7 @@ export function TradePage({ productKey }: { readonly productKey: string }) {
                 balances={balances}
                 positions={positions}
                 openOrders={openOrders}
+                accountView={realtime.views[view.line]}
                 orderSettings={orderSettings}
                 onSettingsChange={handleSettingsChange}
                 leverageSetting={leverageSetting}

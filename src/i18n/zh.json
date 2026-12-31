@@ -1576,5 +1576,11 @@
   "Trading is temporarily in cooldown due to frequent requests. Please try again later.": "操作过于频繁，已触发自动交易冷却，请稍后再试。",
   "Too many requests. Please wait {p0}s and try again.": "请求过于频繁，请等待 {p0} 秒后重试。",
   "This product line is not enabled yet.": "该产品线暂未开放。",
-  "The requested resource is unavailable.": "请求的资源暂不可用。"
+  "The requested resource is unavailable.": "请求的资源暂不可用。",
+  "Margin overview": "保证金概览",
+  "Adjust margin": "调整保证金",
+  "Position mode updated.": "持仓模式已更新。",
+  "Enter an amount greater than 0.": "请输入大于 0 的金额。",
+  "Enter a valid numeric amount.": "请输入有效的数字金额。",
+  "Position margin adjustment failed.": "保证金调整失败，请重试。"
 }

@@ -31,6 +31,7 @@ import { loadSession } from "../../state/session"
 import type { Market, ProductLine } from "../../types/domain"
 import { marketQuantitySpec } from "./marketQuantity"
 import { OrderBracketModal, type OrderBracketTarget } from "./OrderBracketModal"
+import { PositionMarginModal, type PositionMarginTarget } from "./PositionMarginModal"
 import { PositionTpSlModal, type PositionTpSlTarget } from "./PositionTpSlModal"
 import { SpotAmendOrderButton } from "./SpotAmendOrderButton"
 import type { LeverageSettings } from "./TradingTicketControls"
@@ -306,6 +307,7 @@ function TradingAccountTablesView(props: Props) {
   const [closingAll, setClosingAll] = useState(false)
   const [closingKey, setClosingKey] = useState<string | null>(null)
   const [tpSlTarget, setTpSlTarget] = useState<PositionTpSlTarget | null>(null)
+  const [marginTarget, setMarginTarget] = useState<PositionMarginTarget | null>(null)
   const [orderBracketTarget, setOrderBracketTarget] = useState<OrderBracketTarget | null>(null)
   const [orderBrackets, setOrderBrackets] = useState<Readonly<Record<string, OrderBracketRecord>>>(
     {},
@@ -983,6 +985,27 @@ function TradingAccountTablesView(props: Props) {
                       <td className="trading-order-actions">
                         {loggedIn && userId != null ? (
                           <div className="trading-actions-group">
+                            {productLine !== "SPOT" && productLine !== "OPTION" ? (
+                              <button
+                                type="button"
+                                className="compact-margin-btn"
+                                title={t("Adjust margin")}
+                                onClick={() =>
+                                  setMarginTarget({
+                                    instrumentId,
+                                    symbol: m?.symbol ?? instrumentId,
+                                    isLong,
+                                    marginMode: mode === "ISOLATED" ? "ISOLATED" : "CROSS",
+                                    positionSide: side || "NET",
+                                    settleAsset: settle || "USDT",
+                                    assetScale: settle ? assetScales[settle] : undefined,
+                                    currentMarginDisplay: positionMargin,
+                                  })
+                                }
+                              >
+                                {t("Margin")}
+                              </button>
+                            ) : null}
                             <button
                               type="button"
                               className="compact-close"
@@ -1257,6 +1280,15 @@ function TradingAccountTablesView(props: Props) {
           userId={userId}
           assetScales={assetScales}
           onClose={() => setTpSlTarget(null)}
+          onNotice={onNotice}
+        />
+      ) : null}
+      {marginTarget && userId != null ? (
+        <PositionMarginModal
+          target={marginTarget}
+          productLine={productLine}
+          userId={userId}
+          onClose={() => setMarginTarget(null)}
           onNotice={onNotice}
         />
       ) : null}

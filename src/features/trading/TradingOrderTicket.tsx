@@ -11,7 +11,8 @@ import type { ApiBalance, ApiOrder, ApiOrderBook, AuthSession } from "../../api/
 import { DropdownSelect } from "../../components/ui/DropdownSelect"
 import { Field } from "../../components/ui/Primitives"
 import { t } from "../../i18n"
-import { decimalToStepUnits, stepUnitsToDecimal } from "../../lib/units"
+import { decimalToStepUnits, signedUnitsToDecimal, stepUnitsToDecimal } from "../../lib/units"
+import { integer, type PrivateView } from "../../realtime"
 import {
   clearPendingCommand,
   type PendingOrderCommand,
@@ -76,6 +77,7 @@ export function TradingOrderTicket({
   balances,
   positions,
   openOrders,
+  accountView,
   orderSettings,
   onSettingsChange,
   leverageSetting,
@@ -96,6 +98,7 @@ export function TradingOrderTicket({
   readonly balances: readonly ApiBalance[]
   readonly positions: readonly Record<string, unknown>[]
   readonly openOrders: readonly ApiOrder[]
+  readonly accountView?: PrivateView | undefined
   readonly orderSettings: TradingOrderSettings
   readonly onSettingsChange: (settings: TradingOrderSettings) => void
   readonly leverageSetting: LeverageSettings | null
@@ -620,11 +623,19 @@ export function TradingOrderTicket({
             instrumentId={current.instrumentId}
             symbol={current.symbol}
             productLine={productLine}
+            positionMode={orderSettings.positionMode}
             canChangeLeverage={!(deliveryProduct && current?.status !== "TRADING")}
             onMarginModeChange={
               deliveryProduct
                 ? (marginMode) => onSettingsChange({ ...orderSettings, marginMode })
-                : undefined
+                : (marginMode) => onSettingsChange({ ...orderSettings, marginMode })
+            }
+            onPositionModeChange={(nextMode) =>
+              onSettingsChange({
+                ...orderSettings,
+                positionMode: nextMode,
+                positionSide: nextMode === "HEDGE" ? "LONG" : "NET",
+              })
             }
             marginMode={orderSettings.marginMode}
             onChange={handleLeverageChange}
@@ -1278,6 +1289,95 @@ export function TradingOrderTicket({
         onCheckPendingCommand={() => void checkPendingCommand()}
         onSubmit={(orderSide) => void submit(orderSide)}
       />
+      {session && productLine !== PRODUCT_LINES.spot && current ? (
+        <TicketMarginOverview
+          current={current}
+          accountView={accountView}
+          assetScales={assetScales}
+          positionSide={orderSettings.positionSide}
+        />
+      ) : null}
     </aside>
+  )
+}
+
+function TicketMarginOverview({
+  current,
+  accountView,
+  assetScales,
+  positionSide,
+}: {
+  readonly current: Market
+  readonly accountView: PrivateView | undefined
+  readonly assetScales: Readonly<Record<string, string>>
+  readonly positionSide: string
+}) {
+  const settleAsset = current.settleAsset || current.quoteAsset || "USDT"
+  const assetScale = assetScales[settleAsset]
+  const balance = accountView
+    ?.rows("balance")
+    .find((row) => String(row["asset"] ?? "") === settleAsset)
+  let walletUnits: string | undefined
+  try {
+    if (balance) {
+      walletUnits = (
+        integer(balance["availableUnits"]) + integer(balance["lockedUnits"])
+      ).toString()
+    }
+  } catch {
+    walletUnits = undefined
+  }
+  const risks = accountView?.rows("risk") ?? []
+  const risk =
+    risks.find(
+      (row) =>
+        String(row["instrumentId"] ?? "") === current.instrumentId &&
+        String(row["positionSide"] ?? "") === positionSide,
+    ) ??
+    risks.find((row) => String(row["instrumentId"] ?? "") === current.instrumentId) ??
+    risks[0]
+  const fmtUnits = (raw: unknown) => {
+    if (raw == null || raw === "" || !assetScale) return "—"
+    try {
+      return `${signedUnitsToDecimal(String(raw), assetScale)} ${settleAsset}`
+    } catch {
+      return "—"
+    }
+  }
+  const ratioRaw = risk?.["marginRatioPpm"]
+  const ratioNum = ratioRaw == null ? NaN : Number(ratioRaw)
+  const ratioText = Number.isFinite(ratioNum) ? `${(ratioNum / 10_000).toFixed(2)}%` : "—"
+  const statusText = typeof risk?.["status"] === "string" && risk["status"] ? risk["status"] : ""
+  return (
+    <div className="ticket-margin-overview">
+      <div className="ticket-margin-overview-head">
+        <span>{t("Margin overview")}</span>
+        {statusText ? (
+          <span
+            className={`ticket-risk-status${statusText === "LIQUIDATION" || statusText === "DANGER" ? " is-danger" : ""}`}
+          >
+            {statusText}
+          </span>
+        ) : null}
+      </div>
+      <div className="ticket-margin-overview-grid">
+        <div className="ticket-margin-metric">
+          <span>{t("Margin ratio")}</span>
+          <strong className="mono">{ratioText}</strong>
+        </div>
+        <div className="ticket-margin-metric">
+          <span>{t("Wallet balance")}</span>
+          <strong className="mono">{fmtUnits(walletUnits)}</strong>
+        </div>
+        <div className="ticket-margin-metric">
+          <span>{t("Equity")}</span>
+          <strong className="mono">{fmtUnits(risk?.["equityUnits"])}</strong>
+        </div>
+        <div className="ticket-margin-metric">
+          <span>{t("Maintenance margin")}</span>
+          <strong className="mono">{fmtUnits(risk?.["maintenanceMarginUnits"])}</strong>
+        </div>
+      </div>
+    </div>
   )
 }

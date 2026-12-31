@@ -1,7 +1,8 @@
 import { ChevronDown, X } from "lucide-react"
 import { useEffect, useRef, useState } from "react"
 import { ApiError } from "../../api/client"
-import { loadLeverageSetting, updateLeverageSetting } from "../../api/endpoints"
+import { loadLeverageSetting, updateLeverageSetting, updatePositionMode } from "../../api/endpoints"
+import { useConfirmDialog } from "../../components/ui/ConfirmDialog"
 import { DropdownSelect } from "../../components/ui/DropdownSelect"
 import { t, tf } from "../../i18n"
 import type { ProductLine } from "../../types/domain"
@@ -22,9 +23,11 @@ export function TradingTicketControls({
   symbol,
   productLine,
   marginMode,
+  positionMode,
   onChange,
   canChangeLeverage = true,
   onMarginModeChange,
+  onPositionModeChange,
   onNotice,
 }: {
   readonly userId: string | number | undefined
@@ -32,11 +35,14 @@ export function TradingTicketControls({
   readonly symbol?: string
   readonly productLine: ProductLine
   readonly marginMode: "CROSS" | "ISOLATED"
+  readonly positionMode?: "ONE_WAY" | "HEDGE" | undefined
   readonly onChange: (value: LeverageSettings | null) => void
   readonly canChangeLeverage?: boolean
   readonly onMarginModeChange?: ((mode: "CROSS" | "ISOLATED") => void) | undefined
+  readonly onPositionModeChange?: ((mode: "ONE_WAY" | "HEDGE") => void) | undefined
   readonly onNotice?: ((message: string, failed?: boolean) => void) | undefined
 }) {
+  const { confirm, dialog: confirmDialog } = useConfirmDialog()
   const [mode, setMode] = useState(marginMode)
   const [setting, setSetting] = useState<LeverageSettings | null>(null)
   const [draft, setDraft] = useState("")
@@ -127,9 +133,26 @@ export function TradingTicketControls({
       if (mounted.current) setSaving(false)
     }
   }
+  const savePositionMode = async (next: "ONE_WAY" | "HEDGE") => {
+    if (!userId) return
+    setSaving(true)
+    try {
+      await updatePositionMode(userId, productLine, next, "web trading ticket")
+      if (!mounted.current) return
+      onPositionModeChange?.(next)
+      onNotice?.(t("Position mode updated."))
+    } catch (error) {
+      if (mounted.current) {
+        onNotice?.(error instanceof Error ? error.message : t("Settings unavailable"), true)
+      }
+    } finally {
+      if (mounted.current) setSaving(false)
+    }
+  }
+  const showPositionMode = positionMode !== undefined && onPositionModeChange !== undefined
   return (
     <>
-      <div className="ticket-contract-settings">
+      <div className={`ticket-contract-settings${showPositionMode ? " has-position-mode" : ""}`}>
         <DropdownSelect
           aria-label={t("Margin mode")}
           value={mode}
@@ -158,7 +181,31 @@ export function TradingTicketControls({
           <span>{setting ? `${setting.leveragePpm / 1_000_000}×` : "20×"}</span>
           <ChevronDown size={14} aria-hidden="true" />
         </button>
+        {showPositionMode ? (
+          <DropdownSelect
+            aria-label={t("Position mode")}
+            value={positionMode}
+            disabled={saving || !userId}
+            onChange={(event) => {
+              const next: "ONE_WAY" | "HEDGE" = event.target.value === "HEDGE" ? "HEDGE" : "ONE_WAY"
+              if (next === positionMode || !userId) return
+              void confirm({
+                title: `${t("Position mode")}: ${t(next === "HEDGE" ? "Hedge" : "One-way")}`,
+                description: t(
+                  "Close positions and cancel open orders before changing position mode.",
+                ),
+                confirmLabel: t("Confirm"),
+              }).then((ok) => {
+                if (ok) void savePositionMode(next)
+              })
+            }}
+          >
+            <option value="ONE_WAY">{t("One-way")}</option>
+            <option value="HEDGE">{t("Hedge")}</option>
+          </DropdownSelect>
+        ) : null}
       </div>
+      {confirmDialog}
       {message && (
         <p className="form-message negative" role="status">
           {message}
