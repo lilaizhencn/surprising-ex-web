@@ -156,6 +156,7 @@ export function TradingTicketControls({
         <DropdownSelect
           aria-label={t("Margin mode")}
           value={mode}
+          maxMenuWidth={140}
           onChange={(event) => {
             if (!saving) {
               const next = event.target.value === "ISOLATED" ? "ISOLATED" : "CROSS"
@@ -185,6 +186,7 @@ export function TradingTicketControls({
           <DropdownSelect
             aria-label={t("Position mode")}
             value={positionMode}
+            maxMenuWidth={160}
             disabled={saving || !userId}
             onChange={(event) => {
               const next: "ONE_WAY" | "HEDGE" = event.target.value === "HEDGE" ? "HEDGE" : "ONE_WAY"

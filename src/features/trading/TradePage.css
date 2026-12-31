@@ -520,7 +520,14 @@
   align-items: stretch;
 }
 .ticket-contract-settings.has-position-mode {
-  grid-template-columns: repeat(3, minmax(0, 1fr));
+  grid-template-columns: minmax(0, 1fr) minmax(62px, 0.78fr) minmax(0, 1.38fr);
+  gap: 6px;
+}
+.ticket-contract-settings.has-position-mode > button,
+.ticket-contract-settings.has-position-mode > .dropdown-select {
+  padding: 0 var(--space-2);
+  font-size: var(--text-xs);
+  gap: var(--space-1);
 }
 .ticket-margin-overview {
   margin-top: var(--space-3);
