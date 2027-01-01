@@ -286,9 +286,11 @@ function AccountSecurityForUser() {
       </section>
       {action ? (
         <SecurityActionDialog
-          title={t(
-            action.type === "password" ? "Change password" : sceneLabel(action.scene.sceneCode),
-          )}
+          title={
+            action.type === "password"
+              ? t("Change password")
+              : `${t(action.scene.enabled ? "Disable" : "Enable")} · ${t(sceneLabel(action.scene.sceneCode))}`
+          }
           onClose={close}
           closeDisabled={Boolean(busy)}
         >
@@ -323,18 +325,7 @@ function AccountSecurityForUser() {
                   />
                 </Field>
               </>
-            ) : (
-              <div className="security-target">
-                <strong>{t(sceneLabel(action.scene.sceneCode))}</strong>
-                <p>
-                  {t(
-                    action.scene.enabled
-                      ? "Disable this security preference?"
-                      : "Enable this security preference?",
-                  )}
-                </p>
-              </div>
-            )}
+            ) : null}
             <VerificationFields
               email={email}
               totp={totp}
