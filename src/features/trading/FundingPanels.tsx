@@ -2,7 +2,7 @@ import { Inbox } from "lucide-react"
 import { useEffect, useState } from "react"
 import type { ApiFundingPayment, ApiFundingRate } from "../../api/types"
 import { Panel, StateView } from "../../components/ui/Primitives"
-import { t } from "../../i18n"
+import { t, useLocale } from "../../i18n"
 import { signedUnitsToDecimal } from "../../lib/units"
 
 export function formatFundingRate(
@@ -41,6 +41,61 @@ function fundingToneClass(raw: string | number | null | undefined): string {
   return num > 0 ? " positive" : " negative"
 }
 
+function formatFundingStatus(
+  raw: string | null | undefined,
+  isZh: boolean,
+): {
+  label: string
+  tone: "settled" | "estimated" | "muted"
+} {
+  const code = (raw ?? "").trim().toUpperCase()
+  if (code === "FINAL" || code === "SETTLED" || code === "COMPLETED") {
+    return { label: isZh ? "已结算" : "Settled", tone: "settled" }
+  }
+  if (code === "ESTIMATED" || code === "PREVIEW" || code === "INDICATIVE") {
+    return { label: isZh ? "预估中" : "Estimated", tone: "estimated" }
+  }
+  if (code === "PENDING") {
+    return { label: isZh ? "待结算" : "Pending", tone: "muted" }
+  }
+  return { label: raw || "—", tone: "muted" }
+}
+
+function formatPositionMode(
+  marginMode: string | undefined,
+  positionSide: string | undefined,
+  isZh: boolean,
+): string {
+  const mode = (marginMode ?? "").toUpperCase()
+  const side = (positionSide ?? "").toUpperCase()
+  const modeText =
+    mode === "ISOLATED"
+      ? isZh
+        ? "逐仓"
+        : "Isolated"
+      : mode === "CROSS"
+        ? isZh
+          ? "全仓"
+          : "Cross"
+        : ""
+  const sideText =
+    side === "LONG"
+      ? isZh
+        ? "多"
+        : "Long"
+      : side === "SHORT"
+        ? isZh
+          ? "空"
+          : "Short"
+        : side === "NET"
+          ? isZh
+            ? "单向"
+            : "Net"
+          : ""
+  if (sideText && modeText) return `${sideText} · ${modeText}`
+  return sideText || modeText || "—"
+}
+
 export function FundingPayments({
   symbol,
   rows,
@@ -52,6 +107,9 @@ export function FundingPayments({
   readonly error: string
   readonly assetScales: Readonly<Record<string, string>>
 }) {
+  const locale = useLocale()
+  const isZh = locale.toLowerCase().startsWith("zh")
+
   return (
     <Panel dense className="trade-orders-panel">
       {error ? (
@@ -62,6 +120,7 @@ export function FundingPayments({
             <thead>
               <tr>
                 <th>{t("Symbol")}</th>
+                <th>{isZh ? "方向 / 模式" : "Side / Mode"}</th>
                 <th>{t("Asset")}</th>
                 <th>{t("Rate")}</th>
                 <th>{t("Amount")}</th>
@@ -71,7 +130,7 @@ export function FundingPayments({
             <tbody>
               {rows.length === 0 ? (
                 <tr>
-                  <td colSpan={5}>
+                  <td colSpan={6} className="table-empty-cell">
                     <div className="orders-empty-icon-box" aria-hidden="true">
                       <span className="orders-empty-icon-circle">
                         <Inbox size={20} />
@@ -85,6 +144,7 @@ export function FundingPayments({
                     <td>
                       <b>{symbol}</b>
                     </td>
+                    <td>{formatPositionMode(row.marginMode, row.positionSide, isZh)}</td>
                     <td>{row.asset || "—"}</td>
                     <td className={`mono${fundingToneClass(row.fundingRatePpm)}`}>
                       {formatFundingRate(row)}
@@ -106,40 +166,34 @@ export function FundingPayments({
 
 export function FundingMarketHistory({
   rows,
-  settlement,
   error,
 }: {
   readonly rows: readonly ApiFundingRate[]
-  readonly settlement: Record<string, unknown> | null
+  readonly settlement?: Record<string, unknown> | null
   readonly error: string
 }) {
+  const locale = useLocale()
+  const isZh = locale.toLowerCase().startsWith("zh")
+
   return (
     <Panel dense className="trade-orders-panel">
       {error ? <StateView kind="error" message={error} /> : null}
-      <div className="risk-summary-grid">
-        <Detail
-          label={t("Latest settlement")}
-          value={formatCompactTime(
-            text(settlement, "fundingTime") || text(settlement, "eventTime") || null,
-          )}
-        />
-        <Detail label={t("Settlement status")} value={text(settlement, "status") || "—"} />
-        <Detail label={t("Settled payments")} value={text(settlement, "positionCount") || "—"} />
-      </div>
       <div className="table-wrap compact-trading-scroll">
         <table className="data-table compact-trading-table">
           <thead>
             <tr>
               <th>{t("Funding time")}</th>
+              <th>{isZh ? "结算周期" : "Interval"}</th>
               <th>{t("Rate")}</th>
               <th>{t("Premium")}</th>
+              <th>{isZh ? "基础利率" : "Interest rate"}</th>
               <th>{t("Status")}</th>
             </tr>
           </thead>
           <tbody>
             {rows.length === 0 ? (
               <tr>
-                <td colSpan={4}>
+                <td colSpan={6} className="table-empty-cell">
                   <div className="orders-empty-icon-box" aria-hidden="true">
                     <span className="orders-empty-icon-circle">
                       <Inbox size={20} />
@@ -148,18 +202,31 @@ export function FundingMarketHistory({
                 </td>
               </tr>
             ) : (
-              rows.slice(0, 8).map((row, index) => (
-                <tr key={`${row.sequence}-${index}`}>
-                  <td className="mono">{formatCompactTime(row.fundingTime)}</td>
-                  <td className={`mono${fundingToneClass(row.fundingRatePpm)}`}>
-                    {formatFundingRate(row)}
-                  </td>
-                  <td className="mono">
-                    {row.premiumRatePpm == null ? t("Unavailable") : ppmText(row.premiumRatePpm)}
-                  </td>
-                  <td>{row.status || "—"}</td>
-                </tr>
-              ))
+              rows.slice(0, 12).map((row, index) => {
+                const status = formatFundingStatus(row.status, isZh)
+                return (
+                  <tr key={`${row.sequence}-${index}`}>
+                    <td className="mono">{formatCompactTime(row.fundingTime)}</td>
+                    <td className="mono">
+                      {row.fundingIntervalHours != null ? `${row.fundingIntervalHours}h` : "8h"}
+                    </td>
+                    <td className={`mono${fundingToneClass(row.fundingRatePpm)}`}>
+                      {formatFundingRate(row)}
+                    </td>
+                    <td className="mono">
+                      {row.premiumRatePpm == null ? "—" : signedPpmText(row.premiumRatePpm)}
+                    </td>
+                    <td className="mono">
+                      {row.interestRatePpm == null ? "—" : signedPpmText(row.interestRatePpm)}
+                    </td>
+                    <td>
+                      <span className={`funding-status-pill tone-${status.tone}`}>
+                        {status.label}
+                      </span>
+                    </td>
+                  </tr>
+                )
+              })
             )}
           </tbody>
         </table>
@@ -168,24 +235,11 @@ export function FundingMarketHistory({
   )
 }
 
-function ppmText(value: string | number): string {
+function signedPpmText(value: string | number): string {
   const ppm = Number(value)
-  return Number.isFinite(ppm) ? `${(ppm / 10_000).toFixed(4)}%` : "—"
+  return Number.isFinite(ppm) ? `${ppm >= 0 ? "+" : ""}${(ppm / 10_000).toFixed(4)}%` : "—"
 }
 
-function Detail({ label, value }: { readonly label: string; readonly value: string }) {
-  return (
-    <div className="contract-detail">
-      <small>{label}</small>
-      <strong className="mono">{value}</strong>
-    </div>
-  )
-}
-
-function text(row: Record<string, unknown> | null | undefined, key: string): string {
-  const value = row?.[key]
-  return typeof value === "string" || typeof value === "number" ? String(value) : ""
-}
 export function formatNextFundingTime(value: ApiFundingRate | null): string {
   return formatFundingCountdown(value?.fundingTime)
 }

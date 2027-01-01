@@ -3030,6 +3030,54 @@ progress.loading-spinner:indeterminate {
   cursor: not-allowed;
 }
 
+.table-empty-cell {
+  text-align: center !important;
+  padding: var(--space-8) var(--space-4) !important;
+}
+
+.orders-empty-icon-box {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  padding: var(--space-4) 0;
+}
+
+.orders-empty-icon-circle {
+  width: 44px;
+  height: 44px;
+  border-radius: var(--radius-pill);
+  border: 1px solid var(--border-subtle);
+  background: transparent;
+  color: var(--text-tertiary);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.funding-status-pill {
+  display: inline-flex;
+  align-items: center;
+  padding: var(--space-half) var(--space-2);
+  border-radius: var(--radius-pill);
+  font-size: var(--text-2xs);
+  font-weight: 600;
+  border: 1px solid var(--border-subtle);
+  color: var(--text-secondary);
+}
+
+.funding-status-pill.tone-settled {
+  color: var(--up-base);
+  border-color: color-mix(in srgb, var(--up-base) 38%, transparent);
+  background: color-mix(in srgb, var(--up-base) 10%, transparent);
+}
+
+.funding-status-pill.tone-estimated {
+  color: var(--color-warning);
+  border-color: color-mix(in srgb, var(--color-warning) 38%, transparent);
+  background: color-mix(in srgb, var(--color-warning) 10%, transparent);
+}
+
 .floating-top-toast {
   position: fixed;
   top: 20px;
