@@ -85,9 +85,10 @@ export function AssetsPage({ account }: { readonly account: string | null }) {
     }
   }
   const overview = !account || account === "overview"
-  const selectedLine = Object.values(PRODUCT_LINES).find(
-    (line) => productAccountKey(line) === account,
-  )
+  const isC2cScope = account === "c2c"
+  const selectedLine = isC2cScope
+    ? PRODUCT_LINES.spot
+    : Object.values(PRODUCT_LINES).find((line) => productAccountKey(line) === account)
   const demo = config.demoDataEnabled && !session
   const products = demo ? [PRODUCT_LINES.spot] : realtime.products
   const readyProducts = demo ? [PRODUCT_LINES.spot] : realtime.readyProducts
@@ -250,10 +251,35 @@ export function AssetsPage({ account }: { readonly account: string | null }) {
     truncateDisplayDecimal(exactAmount(balance, kind), balance.asset)
   const fiatCell = (value: number | null) =>
     hidden ? "••••••" : value === null ? formatFiatValue(0, displayCurrency) : formatFiat(value)
-  const isDerivativeScope = Boolean(selectedLine && selectedLine !== PRODUCT_LINES.spot)
+  const isDerivativeScope = Boolean(
+    !isC2cScope && selectedLine && selectedLine !== PRODUCT_LINES.spot,
+  )
   const actions = (asset?: string) => {
     const queryString = asset ? `?asset=${encodeURIComponent(asset)}` : ""
     const joiner = queryString ? "&" : "?"
+    if (isC2cScope) {
+      return (
+        <>
+          <a className="asset-action-primary" href="/c2c">
+            <Plus size={14} aria-hidden="true" />
+            {t("C2C Trade")}
+          </a>
+          {capabilities.canTransfer ? (
+            <a
+              className="asset-action-secondary"
+              href={`/assets/transfer${queryString}${joiner}from=SPOT`}
+            >
+              <Shuffle size={14} aria-hidden="true" />
+              {t("Transfer")}
+            </a>
+          ) : null}
+          <a className="asset-action-secondary" href="/c2c?tab=orders">
+            <ArrowRight size={14} aria-hidden="true" />
+            {t("C2C Orders")}
+          </a>
+        </>
+      )
+    }
     if (isDerivativeScope && selectedLine) {
       const accountCode = productAccounts[selectedLine]
       return (
@@ -313,9 +339,11 @@ export function AssetsPage({ account }: { readonly account: string | null }) {
           <h1>
             {overview
               ? t("Overview")
-              : selectedLine
-                ? `${t(productLineLabels[selectedLine])} ${t("Assets")}`
-                : t("Assets")}
+              : isC2cScope
+                ? `${t("C2C")} ${t("Assets")}`
+                : selectedLine
+                  ? `${t(productLineLabels[selectedLine])} ${t("Assets")}`
+                  : t("Assets")}
           </h1>
         </div>
       </div>

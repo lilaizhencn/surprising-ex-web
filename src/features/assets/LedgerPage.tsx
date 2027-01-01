@@ -1,4 +1,12 @@
-import { ArrowDownLeft, ArrowUpRight, Inbox, RotateCcw, Search } from "lucide-react"
+import {
+  ArrowDownLeft,
+  ArrowUpRight,
+  ExternalLink,
+  Gift,
+  Inbox,
+  RotateCcw,
+  Search,
+} from "lucide-react"
 import { useEffect, useRef, useState } from "react"
 import {
   loadAccountLedgerPage,
@@ -689,20 +697,37 @@ export function LedgerPage() {
                       >
                         <td className="mono">{formatDate(row.createdAt ?? row.updatedAt)}</td>
                         <td>
-                          <span
-                            className={`ledger-dir-pill ${isInflow ? "inflow" : isOutflow ? "outflow" : "neutral"}`}
-                          >
-                            {isInflow ? (
-                              <ArrowDownLeft size={12} aria-hidden="true" />
-                            ) : isOutflow ? (
-                              <ArrowUpRight size={12} aria-hidden="true" />
-                            ) : null}
-                            {t(
-                              referenceTypeLabel(
-                                String(row.referenceType ?? row.reason ?? category),
-                              ),
-                            )}
-                          </span>
+                          {(() => {
+                            const refRaw = String(row.referenceType ?? row.reason ?? category)
+                            const isRebate = /AFFILIATE|COMMISSION|REBATE|REFERRAL|返佣|邀请/i.test(
+                              refRaw,
+                            )
+                            return (
+                              <span className="ledger-type-cell">
+                                <span
+                                  className={`ledger-dir-pill ${isInflow ? "inflow" : isOutflow ? "outflow" : "neutral"}`}
+                                >
+                                  {isInflow ? (
+                                    <ArrowDownLeft size={12} aria-hidden="true" />
+                                  ) : isOutflow ? (
+                                    <ArrowUpRight size={12} aria-hidden="true" />
+                                  ) : null}
+                                  {t(referenceTypeLabel(refRaw))}
+                                </span>
+                                {isRebate ? (
+                                  <a
+                                    className="ledger-rebate-link"
+                                    href="/affiliate"
+                                    title={t("查看邀请返佣明细")}
+                                  >
+                                    <Gift size={12} aria-hidden="true" />
+                                    <span>{t("返佣详情")}</span>
+                                    <ExternalLink size={11} aria-hidden="true" />
+                                  </a>
+                                ) : null}
+                              </span>
+                            )
+                          })()}
                         </td>
                         <td>
                           <span className="ledger-asset-cell">

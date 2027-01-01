@@ -30,6 +30,7 @@ export const publicNavigation = [
 
 export const assetNavigation = [
   { label: "Spot", href: "/assets?account=spot" },
+  { label: "C2C", href: "/assets?account=c2c" },
   { label: "USD-M Perpetual", href: "/assets?account=usd-perpetual" },
   { label: "Coin-M Perpetual", href: "/assets?account=coin-perpetual" },
   { label: "USD-M Delivery", href: "/assets?account=usd-delivery" },
@@ -37,6 +38,16 @@ export const assetNavigation = [
   { label: "Options", href: "/assets?account=options" },
   { label: "Ledger", href: "/assets/ledger" },
   { label: "Orders", href: "/orders" },
+] as const
+
+export const userCenterNavigation = [
+  { label: "Profile & Bindings", href: "/user/profile" },
+  { label: "Account security", href: "/security/account" },
+  { label: "Identity Verification", href: "/account/kyc" },
+  { label: "邀请返佣", href: "/affiliate" },
+  { label: "Sub-Accounts", href: "/sub-accounts" },
+  { label: "Developer API", href: "/api" },
+  { label: "Device management", href: "/security/devices" },
 ] as const
 
 export const securityNavigation = [

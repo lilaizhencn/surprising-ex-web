@@ -88,6 +88,11 @@ const ProofOfReservesPage = lazy(() =>
     default: module.ProofOfReservesPage,
   })),
 )
+const UserProfilePage = lazy(() =>
+  import("../features/user/UserProfilePage").then((module) => ({
+    default: module.UserProfilePage,
+  })),
+)
 const DesignSystemPage = lazy(() =>
   import("../features/designSystem/DesignSystemPage").then((module) => ({
     default: module.DesignSystemPage,
@@ -141,6 +146,8 @@ export function App() {
 
 function isAccountAreaPath(path: string): boolean {
   return (
+    path === "/user" ||
+    path === "/user/profile" ||
     path === "/affiliate" ||
     path === "/assets" ||
     path === "/assets/ledger" ||
@@ -180,6 +187,7 @@ function AppRoutes({ location }: { readonly location: string }) {
     if (path === "/proof-of-reserves" || path === "/por") return <ProofOfReservesPage />
     if (path === "/vip") return <VipTierPage />
     if (isTradeRoute) return <TradePage key={path} productKey={path.slice("/trade/".length)} />
+    if (path === "/user" || path === "/user/profile") return <UserProfilePage />
     if (path === "/affiliate")
       return <AffiliatePage key={String(session?.user.userId ?? "guest")} />
     if (path === "/assets")

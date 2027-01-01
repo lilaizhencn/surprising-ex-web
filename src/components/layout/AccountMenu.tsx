@@ -5,8 +5,7 @@ import {
   ClipboardList,
   Crown,
   LogOut,
-  ShieldCheck,
-  Users,
+  UserCog,
   Wallet,
 } from "lucide-react"
 import { useEffect, useRef, useState } from "react"
@@ -78,10 +77,9 @@ export function AccountMenu({
     `UID ${session.user.userId}`
   const initials = accountLabel.trim().slice(0, 1).toUpperCase() || "U"
   const items = [
+    { label: "User Center", href: "/user/profile", Icon: UserCog, tone: "cyan" },
     { label: "Assets", href: "/assets", Icon: Wallet, tone: "emerald" },
-    { label: "Orders", href: "/orders", Icon: ClipboardList, tone: "cyan" },
-    { label: "Account security", href: "/security/account", Icon: ShieldCheck, tone: "amber" },
-    { label: "Sub-Accounts", href: "/sub-accounts", Icon: Users, tone: "violet" },
+    { label: "Orders", href: "/orders", Icon: ClipboardList, tone: "violet" },
   ] as const
   return (
     <div ref={container} className="nav-account-wrap">
