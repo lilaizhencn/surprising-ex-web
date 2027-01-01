@@ -1,0 +1,192 @@
+.sec-score-bar {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  padding-bottom: var(--space-5);
+  border-bottom: 1px solid var(--border-subtle);
+}
+
+.sec-score-bar.is-loading {
+  min-height: 84px;
+  justify-content: center;
+}
+
+.sec-score-skeleton {
+  height: var(--space-3);
+  width: 100%;
+  border-radius: var(--radius-pill);
+  background: var(--border-subtle);
+  opacity: 0.5;
+}
+
+.sec-score-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  flex-wrap: wrap;
+}
+
+.sec-score-title-group {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  font-size: var(--text-sm);
+  color: var(--text-primary);
+}
+
+.sec-score-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.sec-score-bar.tone-high .sec-score-icon,
+.sec-score-bar.tone-high .sec-score-num {
+  color: var(--up-base);
+}
+
+.sec-score-bar.tone-medium .sec-score-icon,
+.sec-score-bar.tone-medium .sec-score-num {
+  color: var(--color-warning);
+}
+
+.sec-score-bar.tone-low .sec-score-icon,
+.sec-score-bar.tone-low .sec-score-num {
+  color: var(--down-base);
+}
+
+.sec-score-level-pill {
+  display: inline-flex;
+  align-items: center;
+  padding: var(--space-half) var(--space-2);
+  border-radius: var(--radius-pill);
+  font-size: var(--text-2xs);
+  font-weight: 700;
+  border: 1px solid var(--border-subtle);
+}
+
+.sec-score-bar.tone-high .sec-score-level-pill {
+  color: var(--up-base);
+  border-color: color-mix(in srgb, var(--up-base) 40%, transparent);
+  background: color-mix(in srgb, var(--up-base) 12%, transparent);
+}
+
+.sec-score-bar.tone-medium .sec-score-level-pill {
+  color: var(--color-warning);
+  border-color: color-mix(in srgb, var(--color-warning) 40%, transparent);
+  background: color-mix(in srgb, var(--color-warning) 12%, transparent);
+}
+
+.sec-score-bar.tone-low .sec-score-level-pill {
+  color: var(--down-base);
+  border-color: color-mix(in srgb, var(--down-base) 40%, transparent);
+  background: color-mix(in srgb, var(--down-base) 12%, transparent);
+}
+
+.sec-score-value-group {
+  display: inline-flex;
+  align-items: baseline;
+  gap: var(--space-1);
+  font-variant-numeric: tabular-nums;
+}
+
+.sec-score-num {
+  font-size: var(--text-lg);
+  font-weight: 800;
+  line-height: 1;
+}
+
+.sec-score-max {
+  font-size: var(--text-xs);
+  color: var(--text-tertiary);
+}
+
+.sec-score-count {
+  margin-left: var(--space-2);
+  padding: var(--space-half) var(--space-2);
+  border-radius: var(--radius-xs);
+  border: 1px solid var(--border-subtle);
+  font-size: var(--text-2xs);
+  color: var(--text-secondary);
+}
+
+.sec-score-track {
+  width: 100%;
+  height: var(--space-1);
+  border-radius: var(--radius-pill);
+  background: var(--border-subtle);
+  overflow: hidden;
+}
+
+.sec-score-fill {
+  height: 100%;
+  border-radius: var(--radius-pill);
+  transition: width 260ms ease;
+}
+
+.sec-score-bar.tone-high .sec-score-fill {
+  background: var(--up-base);
+}
+
+.sec-score-bar.tone-medium .sec-score-fill {
+  background: var(--color-warning);
+}
+
+.sec-score-bar.tone-low .sec-score-fill {
+  background: var(--down-base);
+}
+
+.sec-score-items {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+
+.sec-score-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  padding: var(--space-1) var(--space-2);
+  border-radius: var(--radius-xs);
+  font-size: var(--text-2xs);
+  font-weight: 500;
+  line-height: 1.2;
+  text-decoration: none;
+  background: transparent;
+  border: 1px solid var(--border-subtle);
+  color: var(--text-secondary);
+  transition:
+    border-color var(--duration-fast) ease,
+    color var(--duration-fast) ease;
+}
+
+.sec-score-chip.is-done {
+  border-color: color-mix(in srgb, var(--up-base) 26%, transparent);
+  color: var(--text-secondary);
+}
+
+.sec-score-chip.is-done svg {
+  color: var(--up-base);
+}
+
+.sec-score-chip.is-pending {
+  cursor: pointer;
+  color: var(--text-primary);
+  border-color: var(--border-default);
+}
+
+.sec-score-chip.is-pending.is-static {
+  cursor: default;
+}
+
+.sec-score-chip.is-pending:not(.is-static):hover {
+  border-color: var(--aurora-cyan);
+  color: var(--aurora-cyan);
+}
+
+.sec-score-weight {
+  font-variant-numeric: tabular-nums;
+  font-weight: 700;
+  color: var(--aurora-cyan);
+}

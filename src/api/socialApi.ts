@@ -141,7 +141,29 @@ const TelegramApprovalSchema = z.object({
 
 export type TelegramApprovalRecord = z.infer<typeof TelegramApprovalSchema>
 
+const SecurityScoreItemSchema = z.object({
+  code: z.string(),
+  titleZh: z.string(),
+  titleEn: z.string(),
+  weight: z.number(),
+  completed: z.boolean(),
+  actionPath: z.string(),
+})
+
+export const SecurityScoreSchema = z.object({
+  score: z.number(),
+  maxScore: z.number().default(100),
+  level: z.enum(["LOW", "MEDIUM", "HIGH"]),
+  completedCount: z.number(),
+  totalCount: z.number(),
+  items: z.array(SecurityScoreItemSchema),
+})
+
+export type SecurityScoreItem = z.infer<typeof SecurityScoreItemSchema>
+export type SecurityScore = z.infer<typeof SecurityScoreSchema>
+
 const IntegrationSummarySchema = z.object({
+  securityScore: SecurityScoreSchema.optional(),
   telegram: z.object({
     bound: z.boolean(),
     botUsername: z.string(),
@@ -167,19 +189,15 @@ const IntegrationSummarySchema = z.object({
     referralUrl: z.string(),
     shareIntentUrl: z.string(),
   }),
-  tasks: z.array(
-    z.object({
-      taskCode: z.string(),
-      titleZh: z.string(),
-      titleEn: z.string(),
-      rewardLabel: z.string(),
-      eligible: z.boolean(),
-      completed: z.boolean(),
-    }),
-  ),
 })
 
 export type IntegrationSummary = z.infer<typeof IntegrationSummarySchema>
+
+export async function loadSecurityScore(signal?: AbortSignal): Promise<SecurityScore> {
+  return request("/api/v1/user/integrations/security-score", SecurityScoreSchema, {
+    ...(signal ? { signal } : {}),
+  })
+}
 
 export async function loadIntegrationSummary(signal?: AbortSignal): Promise<IntegrationSummary> {
   return request("/api/v1/user/integrations/summary", IntegrationSummarySchema, {

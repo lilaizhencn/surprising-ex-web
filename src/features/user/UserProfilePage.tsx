@@ -21,7 +21,6 @@ import {
 import { type ReactNode, useCallback, useEffect, useState } from "react"
 import { loadMyVipStatus } from "../../api/accountApi"
 import {
-  claimSocialTask,
   completeGoogleBind,
   type IntegrationSummary,
   loadIntegrationSummary,
@@ -43,6 +42,7 @@ import { Button } from "../../components/ui/Primitives"
 import { StandardDialog } from "../../components/ui/StandardDialog"
 import { t, useLocale } from "../../i18n"
 import { useSession } from "../../state/session"
+import { SecurityScoreBar } from "../security/SecurityScoreBar"
 import { TradeToast } from "../trading/TradePageOverlays"
 import "./UserProfilePage.css"
 
@@ -218,7 +218,6 @@ export function UserProfilePage() {
   const [integrations, setIntegrations] = useState<IntegrationSummary | null>(null)
   const [activeApproval, setActiveApproval] = useState<TelegramApprovalRecord | null>(null)
   const [requestingApproval, setRequestingApproval] = useState(false)
-  const [claimingTask, setClaimingTask] = useState<string | null>(null)
   const [loading, setLoading] = useState(true)
   const [busyProvider, setBusyProvider] = useState<string | null>(null)
   const [savingPref, setSavingPref] = useState<string | null>(null)
@@ -488,21 +487,6 @@ export function UserProfilePage() {
     }
   }
 
-  const handleClaimTask = async (taskCode: string) => {
-    setClaimingTask(taskCode)
-    try {
-      const res = await claimSocialTask(taskCode)
-      notify(isZh ? `已完成：${res.rewardLabel}` : `Claimed: ${res.rewardLabel}`)
-      void loadIntegrationSummary()
-        .then(setIntegrations)
-        .catch(() => {})
-    } catch (reason) {
-      notify(reason instanceof Error ? reason.message : t("Unable to claim task."), true)
-    } finally {
-      setClaimingTask(null)
-    }
-  }
-
   const byProvider = Object.fromEntries(providers.map((item) => [item.provider, item]))
   const telegramRecord = byProvider["TELEGRAM"]
   const googleRecord = byProvider["GOOGLE"]
@@ -511,13 +495,6 @@ export function UserProfilePage() {
   const displayName =
     session?.user.displayName || session?.user.email || `UID ${session?.user.userId ?? ""}`
   const uidText = String(session?.user.userId ?? "")
-
-  const tabTasks = (tab: PlatformTab) => {
-    const all = integrations?.tasks ?? []
-    if (tab === "TELEGRAM") return all.filter((item) => item.taskCode === "BIND_TELEGRAM")
-    if (tab === "GOOGLE") return all.filter((item) => item.taskCode === "BIND_GOOGLE")
-    return all.filter((item) => item.taskCode === "BIND_X" || item.taskCode === "SHARE_X_REFERRAL")
-  }
 
   return (
     <div className="account-content user-profile-page">
@@ -584,7 +561,9 @@ export function UserProfilePage() {
                     onClick={() => void handleLogoClick(item)}
                   >
                     <ProviderGlyph provider={item.provider} />
-                    <span className="social-logo-name">{title}</span>
+                    {item.provider !== "X" ? (
+                      <span className="social-logo-name">{title}</span>
+                    ) : null}
                     {item.bound ? (
                       <span className="social-bound-dot" aria-hidden="true">
                         <Check size={9} strokeWidth={3} />
@@ -595,6 +574,24 @@ export function UserProfilePage() {
               })}
         </div>
       </section>
+
+      <SecurityScoreBar
+        score={integrations?.securityScore ?? null}
+        currentPath="/user/profile"
+        onSelectItem={(item) => {
+          if (item.code === "TELEGRAM_ALERT") {
+            setActiveTab("TELEGRAM")
+            if (telegramRecord?.configured && !telegramBound) {
+              void handleBind(telegramRecord)
+            }
+          } else if (item.code === "GOOGLE_BIND") {
+            setActiveTab("GOOGLE")
+            if (googleRecord?.configured && !googleRecord.bound) {
+              void handleBind(googleRecord)
+            }
+          }
+        }}
+      />
 
       <section className="platform-tabs-section">
         <div
@@ -611,11 +608,12 @@ export function UserProfilePage() {
                 type="button"
                 role="tab"
                 aria-selected={active}
+                aria-label={providerTitle(tab)}
                 className={`platform-tab-btn${active ? " is-active" : ""}`}
                 onClick={() => setActiveTab(tab)}
               >
                 <ProviderGlyph provider={tab} size={16} />
-                <span>{providerTitle(tab)}</span>
+                {tab !== "X" ? <span>{providerTitle(tab)}</span> : null}
                 {rec?.bound ? <span className="platform-tab-dot" aria-hidden="true" /> : null}
               </button>
             )
@@ -856,7 +854,7 @@ export function UserProfilePage() {
               <div className="platform-pane-head">
                 <div className="platform-pane-title">
                   <ProviderGlyph provider="X" size={16} />
-                  <strong>{isZh ? "X 分享与 KOL 成长" : "X Sharing & KOL"}</strong>
+                  <strong>{isZh ? "分享与 KOL 成长" : "Sharing & KOL"}</strong>
                   {integrations?.x.kolEligible ? (
                     <span className="eco-pill tone-approved">KOL</span>
                   ) : null}
@@ -907,14 +905,6 @@ export function UserProfilePage() {
                         href={integrations.x.shareIntentUrl}
                         target="_blank"
                         rel="noopener noreferrer"
-                        onClick={() => {
-                          const shareTask = integrations.tasks.find(
-                            (item) => item.taskCode === "SHARE_X_REFERRAL",
-                          )
-                          if (shareTask && !shareTask.completed) {
-                            void handleClaimTask("SHARE_X_REFERRAL")
-                          }
-                        }}
                       >
                         <Share2 size={13} aria-hidden="true" />
                         {isZh ? "发布到 X" : "Post to X"}
@@ -927,34 +917,6 @@ export function UserProfilePage() {
                   </div>
                 </div>
               </div>
-            </div>
-          ) : null}
-
-          {tabTasks(activeTab).length > 0 ? (
-            <div className="platform-tasks-strip">
-              {tabTasks(activeTab).map((task) => (
-                <div className="eco-task-row" key={task.taskCode}>
-                  <div className="eco-task-meta">
-                    <strong>{isZh ? task.titleZh : task.titleEn}</strong>
-                    <span>{task.rewardLabel}</span>
-                  </div>
-                  {task.completed ? (
-                    <span className="eco-pill tone-approved">
-                      <Check size={11} aria-hidden="true" />
-                      {isZh ? "已完成" : "Done"}
-                    </span>
-                  ) : (
-                    <Button
-                      tone="outline"
-                      loading={claimingTask === task.taskCode}
-                      disabled={!task.eligible || claimingTask === task.taskCode}
-                      onClick={() => void handleClaimTask(task.taskCode)}
-                    >
-                      {isZh ? "领取" : "Claim"}
-                    </Button>
-                  )}
-                </div>
-              ))}
             </div>
           ) : null}
         </div>

@@ -8,12 +8,14 @@ import {
   loadSecurityScenes,
   updateSecurityScene,
 } from "../../api/endpoints"
+import { loadSecurityScore, type SecurityScore } from "../../api/socialApi"
 import { FloatingToast, type FloatingToastData } from "../../components/ui/FloatingToast"
 import { Button, Field, Panel, StateView } from "../../components/ui/Primitives"
 import { t } from "../../i18n"
 import { useSession } from "../../state/session"
 import { LoginVerificationSettings } from "./LoginVerificationSettings"
 import { SecurityActionDialog } from "./SecurityActionDialog"
+import { SecurityScoreBar } from "./SecurityScoreBar"
 import { VerificationFields } from "./VerificationFields"
 import "./SecurityPages.css"
 
@@ -55,6 +57,7 @@ function sceneVisual(sceneCode: string) {
 function AccountSecurityForUser() {
   const [scenes, setScenes] = useState<Scene[] | null>(null)
   const [mfa, setMfa] = useState<boolean | null>(null)
+  const [securityScore, setSecurityScore] = useState<SecurityScore | null>(null)
   const [withdrawRestrictedUntil, setWithdrawRestrictedUntil] = useState<string | null>(null)
   const [nowMs, setNowMs] = useState(() => Date.now())
   const [loading, setLoading] = useState(true)
@@ -85,24 +88,29 @@ function AccountSecurityForUser() {
     setScenes(null)
     setMfa(null)
     setError("")
-    void Promise.allSettled([loadSecurityScenes(abort.signal), loadMfaStatus(abort.signal)]).then(
-      ([preferences, security]) => {
-        if (abort.signal.aborted) return
-        const errors: string[] = []
-        if (preferences.status === "fulfilled") setScenes(preferences.value)
-        else errors.push(readError(preferences.reason))
-        if (security.status === "fulfilled") {
-          setMfa(security.value.enabled)
-          setWithdrawRestrictedUntil(security.value.withdrawalsRestrictedUntil ?? null)
-        } else {
-          errors.push(t("Security requirements are unavailable. Refresh before making changes."))
-        }
-        if (preferences.status === "fulfilled" && security.status === "fulfilled")
-          setWriteBlocked(false)
-        setError(errors.join("\n"))
-        setLoading(false)
-      },
-    )
+    void Promise.allSettled([
+      loadSecurityScenes(abort.signal),
+      loadMfaStatus(abort.signal),
+      loadSecurityScore(abort.signal),
+    ]).then(([preferences, security, scoreRes]) => {
+      if (abort.signal.aborted) return
+      const errors: string[] = []
+      if (preferences.status === "fulfilled") setScenes(preferences.value)
+      else errors.push(readError(preferences.reason))
+      if (security.status === "fulfilled") {
+        setMfa(security.value.enabled)
+        setWithdrawRestrictedUntil(security.value.withdrawalsRestrictedUntil ?? null)
+      } else {
+        errors.push(t("Security requirements are unavailable. Refresh before making changes."))
+      }
+      if (scoreRes.status === "fulfilled") {
+        setSecurityScore(scoreRes.value)
+      }
+      if (preferences.status === "fulfilled" && security.status === "fulfilled")
+        setWriteBlocked(false)
+      setError(errors.join("\n"))
+      setLoading(false)
+    })
     return () => abort.abort()
   }, [reload])
   const restrictedUntilMs = withdrawRestrictedUntil
@@ -200,6 +208,7 @@ function AccountSecurityForUser() {
   return (
     <div className="account-content security-tools-page">
       <FloatingToast toast={toast} onDismiss={() => setToast(null)} />
+      <SecurityScoreBar score={securityScore} currentPath="/account/security" />
       {restrictionRemainingMs > 0 ? (
         <div className="security-hold-banner" role="status">
           <ShieldAlert size={16} aria-hidden="true" />
