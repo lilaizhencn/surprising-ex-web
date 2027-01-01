@@ -288,7 +288,7 @@ export function GridTradingPanel({
               <HelpCircle size={13} aria-hidden="true" />
             </button>
           </div>
-          <span className="badge-tech">{current?.symbol ?? "BTC-USDT"}</span>
+          <span className="badge-tech">{current?.symbol ?? "—"}</span>
         </div>
 
         {guideOpen ? (
@@ -472,8 +472,13 @@ export function GridTradingPanel({
             {t("Log in to trade")}
           </a>
         ) : (
-          <Button type="submit" tone="positive" loading={submitting} disabled={submitting}>
-            {t("Create and start grid")}
+          <Button
+            type="submit"
+            tone="positive"
+            loading={submitting}
+            disabled={submitting || !current}
+          >
+            {!current ? t("Unavailable") : t("Create and start grid")}
           </Button>
         )}
       </form>
@@ -518,9 +523,13 @@ export function GridTradingPanel({
         {inlineStrategies.length === 0 ? (
           <div className="empty-strategies">
             <p>
-              {isZh
-                ? `当前 ${current?.symbol ?? ""} 暂无网格策略`
-                : `No grid bots on ${current?.symbol ?? "this contract"} yet`}
+              {!current
+                ? isZh
+                  ? "当前产品线暂未开启或无可用合约"
+                  : "This product line has no active contracts"
+                : isZh
+                  ? `当前 ${current.symbol} 暂无网格策略`
+                  : `No grid bots on ${current.symbol} yet`}
             </p>
           </div>
         ) : (
