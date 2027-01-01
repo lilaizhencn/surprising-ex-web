@@ -1336,14 +1336,42 @@ function TicketMarginOverview({
     ) ??
     risks.find((row) => String(row["instrumentId"] ?? "") === current.instrumentId) ??
     risks[0]
-  const fmtUnits = (raw: unknown) => {
-    if (raw == null || raw === "" || !assetScale) return "—"
+  const isStable = /^(USDT|USDC|USD|BUSD|FDUSD|DAI)$/i.test(settleAsset)
+  const fmtUnits = (raw: unknown): { display: string; full: string | undefined } => {
+    if (raw == null || raw === "" || !assetScale) return { display: "—", full: undefined }
     try {
-      return `${signedUnitsToDecimal(String(raw), assetScale)} ${settleAsset}`
+      const fullDecimal = signedUnitsToDecimal(String(raw), assetScale)
+      const num = Number(fullDecimal)
+      if (!Number.isFinite(num))
+        return { display: `${fullDecimal} ${settleAsset}`, full: undefined }
+      const sign = num < 0 ? "-" : ""
+      const abs = Math.abs(num)
+      let formatted: string
+      if (abs >= 1_000_000_000) {
+        formatted = `${(abs / 1_000_000_000).toFixed(2)}B`
+      } else if (abs >= 1_000_000) {
+        formatted = `${(abs / 1_000_000).toFixed(2)}M`
+      } else if (abs >= 1_000) {
+        formatted = abs.toLocaleString("en-US", {
+          minimumFractionDigits: 2,
+          maximumFractionDigits: 2,
+        })
+      } else if (abs === 0 || isStable || abs >= 1) {
+        formatted = abs.toFixed(2)
+      } else {
+        formatted = abs.toFixed(4).replace(/\.?0+$/, "")
+      }
+      return {
+        display: `${sign}${formatted} ${settleAsset}`,
+        full: `${fullDecimal} ${settleAsset}`,
+      }
     } catch {
-      return "—"
+      return { display: "—", full: undefined }
     }
   }
+  const walletMetric = fmtUnits(walletUnits)
+  const equityMetric = fmtUnits(risk?.["equityUnits"])
+  const maintenanceMetric = fmtUnits(risk?.["maintenanceMarginUnits"])
   const ratioRaw = risk?.["marginRatioPpm"]
   const ratioNum = ratioRaw == null ? NaN : Number(ratioRaw)
   const ratioText = Number.isFinite(ratioNum) ? `${(ratioNum / 10_000).toFixed(2)}%` : "—"
@@ -1367,15 +1395,21 @@ function TicketMarginOverview({
         </div>
         <div className="ticket-margin-metric">
           <span>{t("Wallet balance")}</span>
-          <strong className="mono">{fmtUnits(walletUnits)}</strong>
+          <strong className="mono" title={walletMetric.full}>
+            {walletMetric.display}
+          </strong>
         </div>
         <div className="ticket-margin-metric">
           <span>{t("Equity")}</span>
-          <strong className="mono">{fmtUnits(risk?.["equityUnits"])}</strong>
+          <strong className="mono" title={equityMetric.full}>
+            {equityMetric.display}
+          </strong>
         </div>
         <div className="ticket-margin-metric">
           <span>{t("Maintenance margin")}</span>
-          <strong className="mono">{fmtUnits(risk?.["maintenanceMarginUnits"])}</strong>
+          <strong className="mono" title={maintenanceMetric.full}>
+            {maintenanceMetric.display}
+          </strong>
         </div>
       </div>
     </div>
