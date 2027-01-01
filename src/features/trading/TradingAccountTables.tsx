@@ -6,6 +6,7 @@ import {
   cancelOrder,
   closePosition,
   loadOrderBrackets,
+  loadOrderHistory,
   loadPositionRisk,
   loadUserLiquidations,
   type OrderBracketRecord,
@@ -277,12 +278,13 @@ function mergeOrders(history: readonly Row[], updates: readonly Row[]) {
 }
 
 export function TradingAccountTables(props: Props) {
-  // Reset local selections and cached updates before rendering another account or market.
+  // Reset local selections and cached updates before rendering another account or product line.
+  // Do NOT key by market.instrumentId so unchecking "Current pair only" and switching symbols
+  // preserves the user's filter, active tab, and fetched order history.
   const scope = JSON.stringify([
     props.productLine,
     props.loggedIn,
     props.userId == null ? null : String(props.userId),
-    props.market?.instrumentId ?? null,
   ])
   return <TradingAccountTablesView key={scope} {...props} />
 }
@@ -339,6 +341,28 @@ function TradingAccountTablesView(props: Props) {
   }, [loggedIn, userId, productLine, openOrderIdsSignature, bracketsNonce])
   const [history, setHistory] = useState<readonly Row[]>([])
   const [riskSnapshots, setRiskSnapshots] = useState<readonly Row[]>([])
+  useEffect(() => {
+    if (!loggedIn || userId == null) {
+      setHistory([])
+      return
+    }
+    let cancelled = false
+    void loadOrderHistory("", productLine)
+      .then((page) => {
+        if (cancelled) return
+        const rows = page.orders as unknown as readonly Row[]
+        if (rows.length > 0) {
+          setHistory((previous) => {
+            const merged = mergeOrders(previous, rows)
+            return JSON.stringify(merged) === JSON.stringify(previous) ? previous : merged
+          })
+        }
+      })
+      .catch(() => {})
+    return () => {
+      cancelled = true
+    }
+  }, [loggedIn, userId, productLine, openOrderIdsSignature, tab])
   const positionVersion =
     positions
       .map((position) =>
@@ -441,12 +465,14 @@ function TradingAccountTablesView(props: Props) {
     }
   }, [loggedIn, userId, productLine, positionVersion, positions.length, tab])
   const liquidationOrderIds = new Set(liquidations.map((r) => String(r.orderId)))
-  const filter = (row: Row) => !onlyCurrent || field(row, "instrumentId") === market?.instrumentId
+  const currentInstrumentId = market?.instrumentId != null ? String(market.instrumentId) : ""
+  const filter = (row: Row) => !onlyCurrent || field(row, "instrumentId") === currentInstrumentId
   const positionRows = positions.filter(filter),
     orderRows = orders.filter(filter),
-    orderTableRows = tab === "orders" ? orderRows : history.filter(filter),
+    historyRows = history.filter(filter),
+    orderTableRows = tab === "orders" ? orderRows : historyRows,
     liquidationRows = liquidations.filter(
-      (r) => !onlyCurrent || r.instrumentId === market?.instrumentId,
+      (r) => !onlyCurrent || String(r.instrumentId) === currentInstrumentId,
     )
   const marketFor = (instrumentId: string) =>
     market?.instrumentId === instrumentId
@@ -462,7 +488,7 @@ function TradingAccountTablesView(props: Props) {
                 ? []
                 : ([["positions", t("Positions"), positionRows.length]] as const)),
               ["orders", t("Open orders"), orderRows.length],
-              ["history", t("Recent order updates"), null],
+              ["history", t("Recent order updates"), historyRows.length],
               ...(productLine === "SPOT"
                 ? []
                 : ([["liquidations", "强平记录", liquidationRows.length]] as const)),
