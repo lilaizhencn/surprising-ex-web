@@ -20,6 +20,7 @@ import {
 } from "lucide-react"
 import { type ReactNode, useCallback, useEffect, useState } from "react"
 import { loadMyVipStatus } from "../../api/accountApi"
+import { loadKyc } from "../../api/authApi"
 import {
   completeGoogleBind,
   type IntegrationSummary,
@@ -212,6 +213,10 @@ export function UserProfilePage() {
   const session = useSession()
   const { confirm, dialog: confirmDialog } = useConfirmDialog()
   const [vipLevel, setVipLevel] = useState(0)
+  const [kycStatus, setKycStatus] = useState<
+    "UNVERIFIED" | "PENDING" | "VERIFIED" | "REJECTED" | "EXPIRED" | null
+  >(null)
+  const [kycLevel, setKycLevel] = useState("")
   const [activeTab, setActiveTab] = useState<PlatformTab>("TELEGRAM")
   const [providers, setProviders] = useState<readonly SocialProviderRecord[]>([])
   const [prefs, setPrefs] = useState<NotificationPreferenceRecord | null>(null)
@@ -233,16 +238,20 @@ export function UserProfilePage() {
   const loadAll = useCallback(
     async (signal?: AbortSignal) => {
       try {
-        const [bindings, notifications, vip, integrationData] = await Promise.all([
+        const [bindings, notifications, vip, integrationData, kyc] = await Promise.all([
           loadSocialBindings(signal),
           loadNotificationPreferences(signal),
           loadMyVipStatus().catch(() => ({ currentTierLevel: 0 })),
           loadIntegrationSummary(signal).catch(() => null),
+          loadKyc(signal).catch(() => null),
         ])
         if (signal?.aborted) return
         setProviders(bindings)
         setPrefs(notifications)
         setVipLevel(Number(vip.currentTierLevel ?? 0) || 0)
+        setKycStatus(kyc?.status ?? "UNVERIFIED")
+        const rawLevel = kyc && typeof kyc["kycLevel"] === "string" ? String(kyc["kycLevel"]) : ""
+        setKycLevel(rawLevel)
         if (integrationData) setIntegrations(integrationData)
       } catch (reason) {
         if (!signal?.aborted) {
@@ -514,6 +523,36 @@ export function UserProfilePage() {
                 <Crown size={12} aria-hidden="true" />
                 VIP {vipLevel}
               </span>
+              {kycStatus ? (
+                <a href="/account/kyc" className={`user-kyc-badge tone-${kycStatus.toLowerCase()}`}>
+                  {kycStatus === "VERIFIED" ? (
+                    <ShieldCheck size={12} aria-hidden="true" />
+                  ) : (
+                    <IdCard size={12} aria-hidden="true" />
+                  )}
+                  <span>
+                    {kycStatus === "VERIFIED"
+                      ? isZh
+                        ? `已认证${kycLevel ? ` · ${kycLevel}` : ""}`
+                        : `Verified${kycLevel ? ` · ${kycLevel}` : ""}`
+                      : kycStatus === "PENDING"
+                        ? isZh
+                          ? "认证审核中"
+                          : "Pending KYC"
+                        : kycStatus === "REJECTED"
+                          ? isZh
+                            ? "认证未通过 · 重新提交"
+                            : "Rejected · Retry"
+                          : kycStatus === "EXPIRED"
+                            ? isZh
+                              ? "认证已过期 · 去更新"
+                              : "Expired · Renew"
+                            : isZh
+                              ? "未实名认证 · 去认证"
+                              : "Unverified · Verify"}
+                  </span>
+                </a>
+              ) : null}
             </div>
             <div className="user-hero-sub-row">
               {session?.user.email ? <span>{session.user.email}</span> : null}

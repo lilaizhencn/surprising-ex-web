@@ -67,6 +67,47 @@
   font-weight: 700;
 }
 
+.user-kyc-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  padding: var(--space-half) var(--space-2);
+  border-radius: var(--radius-pill);
+  font-size: var(--text-2xs);
+  font-weight: 600;
+  text-decoration: none;
+  border: 1px solid var(--border-default);
+  color: var(--text-secondary);
+  background: transparent;
+  transition:
+    border-color var(--duration-fast) ease,
+    color var(--duration-fast) ease;
+}
+
+.user-kyc-badge:hover {
+  border-color: var(--aurora-cyan);
+  color: var(--aurora-cyan);
+}
+
+.user-kyc-badge.tone-verified {
+  color: var(--up-base);
+  border-color: color-mix(in srgb, var(--up-base) 42%, transparent);
+  background: color-mix(in srgb, var(--up-base) 12%, transparent);
+}
+
+.user-kyc-badge.tone-pending,
+.user-kyc-badge.tone-expired {
+  color: var(--color-warning);
+  border-color: color-mix(in srgb, var(--color-warning) 42%, transparent);
+  background: color-mix(in srgb, var(--color-warning) 12%, transparent);
+}
+
+.user-kyc-badge.tone-rejected {
+  color: var(--down-base);
+  border-color: color-mix(in srgb, var(--down-base) 42%, transparent);
+  background: color-mix(in srgb, var(--down-base) 12%, transparent);
+}
+
 .user-hero-sub-row {
   display: flex;
   align-items: center;
