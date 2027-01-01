@@ -33,6 +33,7 @@ import {
   type Verification,
 } from "../../api/c2cTrading"
 import { useConfirmDialog } from "../../components/ui/ConfirmDialog"
+import { FloatingToast } from "../../components/ui/FloatingToast"
 import { t, tf } from "../../i18n"
 import { useSession } from "../../state/session"
 import { C2cAccountsTab } from "./C2cAccountsTab"
@@ -629,17 +630,22 @@ function TradingWorkspace({
           )}
         </div>
       )}
-      {error && (
-        <p role="alert" className="c2c-error">
-          {error}
-        </p>
-      )}
-      {notice && <p role="status">{notice}</p>}
-      {loadError && (
-        <p role="alert" className="c2c-error">
-          {loadError}
-        </p>
-      )}
+      <FloatingToast
+        toast={
+          error
+            ? { id: error.length + 1, message: error, tone: "error" }
+            : loadError
+              ? { id: loadError.length + 2, message: loadError, tone: "error" }
+              : notice
+                ? { id: notice.length + 3, message: notice, tone: "success" }
+                : null
+        }
+        onDismiss={() => {
+          setError("")
+          setLoadError("")
+          setNotice("")
+        }}
+      />
       {pendingError && (
         <div className="c2c-panel">
           <p role="alert" className="c2c-error">
