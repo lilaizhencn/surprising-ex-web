@@ -333,14 +333,7 @@ function AuthenticatedKyc() {
           <h2>{isZh ? "身份认证未通过" : t("Verification was not approved")}</h2>
           <div className="kyc-rejection-card" role="note">
             <span className="kyc-rejection-label">{isZh ? "驳回原因" : "Reason"}</span>
-            <p className="kyc-rejection">
-              {rejectionReason ||
-                (isZh
-                  ? "您提交的证件照片未能通过审核，请核对信息并上传清晰、完整、无遮挡的有效证件。"
-                  : t(
-                      "Your documents could not be verified. Please submit clear, valid documents.",
-                    ))}
-            </p>
+            <p className="kyc-rejection">{formatRejectionReason(rejectionReason, isZh)}</p>
           </div>
           <p className="kyc-status-sub">
             {isZh
@@ -433,6 +426,21 @@ function AuthenticatedKyc() {
       )}
     </div>
   )
+}
+
+function formatRejectionReason(raw: string, isZh: boolean): string {
+  const trimmed = raw.trim()
+  if (!trimmed) {
+    return isZh
+      ? "您提交的证件照片未能通过审核，请核对信息并上传清晰、完整、无遮挡的有效证件。"
+      : t("Your documents could not be verified. Please submit clear, valid documents.")
+  }
+  if (/^simulated provider rejection$/i.test(trimmed)) {
+    return isZh
+      ? "模拟审核驳回：请核对证件清晰度、四角完整性与有效期后重新提交。"
+      : "Simulated review rejection: please check document clarity, completeness, and expiry before resubmitting."
+  }
+  return trimmed
 }
 
 function text(row: Readonly<Record<string, unknown>> | null | undefined, key: string): string {
