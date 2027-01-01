@@ -1,7 +1,12 @@
 import { ArrowLeftRight, ClipboardList, MessageCircle, Store, Wallet } from "lucide-react"
 import { useCallback, useEffect, useRef, useState } from "react"
 import { z } from "zod"
-import { type C2cConversation, loadC2cStatus, startC2cConversation } from "../../api/c2c"
+import {
+  type C2cConversation,
+  loadC2cConversations,
+  loadC2cStatus,
+  startC2cConversation,
+} from "../../api/c2c"
 import {
   adDetailSchema,
   adSchema,
@@ -54,6 +59,7 @@ function C2cTradingHome({ owner }: { owner: string }) {
     location.pathname.endsWith("/messages") ? "messages" : "market",
   )
   const [conversation, setConversation] = useState<C2cConversation | undefined>()
+  const [unreadChatCount, setUnreadChatCount] = useState(0)
   const [workspaceBusy, setWorkspaceBusy] = useState(false)
   const workspaceLock = useRef(false)
   const changeBusy = useCallback((value: boolean) => {
@@ -67,6 +73,24 @@ function C2cTradingHome({ owner }: { owner: string }) {
       active.current = false
     }
   }, [])
+  useEffect(() => {
+    const abort = new AbortController()
+    const syncUnread = () => {
+      void loadC2cConversations(owner, "", 0, abort.signal)
+        .then((page) => {
+          if (abort.signal.aborted) return
+          const total = page.items.reduce((sum, item) => sum + Number(item.unreadCount ?? 0), 0)
+          setUnreadChatCount(total)
+        })
+        .catch(() => {})
+    }
+    syncUnread()
+    const timer = window.setInterval(syncUnread, 15_000)
+    return () => {
+      abort.abort()
+      window.clearInterval(timer)
+    }
+  }, [owner, tab])
   const chat = async (orderId: string) => {
     try {
       const room = await startC2cConversation(owner, { orderId })
@@ -100,7 +124,12 @@ function C2cTradingHome({ owner }: { owner: string }) {
             }}
           >
             <Icon size={14} aria-hidden="true" />
-            {t(title)}
+            <span>{t(title)}</span>
+            {key === "messages" && unreadChatCount > 0 ? (
+              <span className="c2c-tab-unread-badge mono">
+                {unreadChatCount > 99 ? "99+" : unreadChatCount}
+              </span>
+            ) : null}
           </button>
         ))}
       </nav>
@@ -223,25 +252,26 @@ function TradingWorkspace({
     reading.current = true
     setLoading(true)
     setLoadError("")
-    void loadC2cStatus(abort.signal)
-      .then(async (status) => {
-        if (abort.signal.aborted) return null
-        setRuntime(status.runtimeEnabled)
-        setAvailable(status.available)
-        if (!status.runtimeEnabled) return null
-        return Promise.allSettled([
-          c2cMarkets(owner, abort.signal),
-          c2cAccounts(owner, abort.signal),
-          c2cMe(owner, abort.signal),
-          c2cBond(owner, abort.signal),
-          c2cMyAds(owner, abort.signal),
-          c2cTradingOrders(owner, abort.signal, orderOffset, orderScope),
-        ])
-      })
-      .then(async (values) => {
-        if (!values) return
-        const [markets, a, profile, b, mine, history] = values
+    void Promise.allSettled([
+      loadC2cStatus(abort.signal),
+      c2cMarkets(owner, abort.signal),
+      c2cAccounts(owner, abort.signal),
+      c2cMe(owner, abort.signal),
+      c2cBond(owner, abort.signal),
+      c2cMyAds(owner, abort.signal),
+      c2cTradingOrders(owner, abort.signal, orderOffset, orderScope),
+    ])
+      .then(async ([statusRes, markets, a, profile, b, mine, history]) => {
         if (abort.signal.aborted) return
+        if (statusRes.status === "fulfilled") {
+          setRuntime(statusRes.value.runtimeEnabled)
+          setAvailable(statusRes.value.available)
+          if (!statusRes.value.runtimeEnabled) return
+        } else {
+          setLoadError(message(statusRes.reason))
+          return
+        }
+        const values = [markets, a, profile, b, mine, history] as const
         const names = ["catalog", "accounts", "me", "bond", "ownAds", "orders"]
         setReadReady(
           Object.fromEntries(

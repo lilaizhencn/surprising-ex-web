@@ -227,6 +227,8 @@ export function C2cMarketTab({
             <DropdownSelect
               aria-label={t("币种")}
               value={market?.asset ?? ""}
+              placeholder=""
+              noResultsLabel=""
               onChange={(event) => {
                 const nextAsset = event.target.value
                 const currentFiat = market?.fiat ?? ""
@@ -256,6 +258,8 @@ export function C2cMarketTab({
             <DropdownSelect
               aria-label={t("法币")}
               value={market?.fiat ?? ""}
+              placeholder=""
+              noResultsLabel=""
               onChange={(event) => {
                 const nextFiat = event.target.value
                 const next = catalog?.markets.find(
@@ -445,85 +449,112 @@ export function C2cMarketTab({
           </div>
         </div>
       </div>
-      <div className="c2c-offers">
-        {adsLoading && ads.length === 0 ? (
-          [0, 1, 2].map((slot) => (
-            <div key={slot} className="c2c-panel c2c-skeleton-card" aria-hidden="true">
-              <span className="skeleton c2c-skel-line w-40" />
-              <span className="skeleton c2c-skel-line w-70" />
-              <span className="skeleton c2c-skel-line w-55" />
-            </div>
-          ))
-        ) : adsError ? (
-          <div className="c2c-offers-empty" role="alert">
-            <p>{adsError}</p>
-            <button type="button" onClick={refresh}>
-              {t("重新查询广告")}
-            </button>
-          </div>
-        ) : (
-          visibleAds.length === 0 && (
-            <div className="c2c-offers-empty" role="status" aria-label={t("自选交易")}>
-              <EmptyStateGlyph />
-              {!available ? <p>{t("C2C 市场暂未开放")}</p> : null}
-            </div>
-          )
-        )}
-        {visibleAds.map((ad) => (
-          <article key={ad.adId} className="c2c-panel c2c-offer-card">
-            <div className="c2c-offer-merchant-head">
-              <h2>{ad.merchant?.nickname || tf("商家 {p0}", { p0: ad.makerUserId })}</h2>
-              {(ad.merchant?.premiumVerified || ad.merchant?.freezeCompensation) && (
-                <div className="c2c-merchant-badges">
-                  {ad.merchant?.premiumVerified && (
-                    <span className="c2c-badge c2c-badge-premium">{t("优质商户")}</span>
-                  )}
-                  {ad.merchant?.freezeCompensation && (
-                    <span className="c2c-badge c2c-badge-freeze">{t("冻结必赔")}</span>
-                  )}
-                </div>
-              )}
-            </div>
-            <strong className="c2c-offer-price">
-              {c2cDecimal(ad.price)} {ad.market.fiat}
-            </strong>
-            <p>
-              {t("可交易 ")}
-              {ad.availableQuantity} {ad.market.asset}
-            </p>
-            <p>
-              {t("限额 ")}
-              {c2cDecimal(ad.minFiat)} – {c2cDecimal(ad.maxFiat)} {ad.market.fiat}
-            </p>
-            <p>
-              {ad.methodCodes
-                .map((code) =>
-                  t(catalog?.paymentMethods.find((m) => m.code === code)?.label || code),
-                )
-                .join(" · ")}
-            </p>
-            <button
-              type="button"
-              className="c2c-primary"
-              disabled={
-                busy ||
-                blacklisted ||
-                ad.makerUserId === owner ||
-                !!pending ||
-                !!pendingError ||
-                adsLoading ||
-                !available
-              }
-              onClick={() => void act(() => choose(ad), t("请确认数量和收款方式"))}
-            >
-              {ad.makerUserId === owner
-                ? t("本人广告")
-                : ad.side === "SELL"
-                  ? t("购买")
-                  : t("出售")}
-            </button>
-          </article>
-        ))}
+      <div className="c2c-table-wrap">
+        <table className="data-table c2c-offers-table">
+          <thead>
+            <tr>
+              <th>{t("商家")}</th>
+              <th>{t("单价")}</th>
+              <th>{t("可交易数量 / 限额")}</th>
+              <th>{t("支付方式")}</th>
+              <th className="c2c-col-action">{t("操作")}</th>
+            </tr>
+          </thead>
+          <tbody>
+            {adsLoading && ads.length === 0 ? (
+              <tr>
+                <td colSpan={5} className="table-empty-cell">
+                  <span className="c2c-muted">{t("加载中…")}</span>
+                </td>
+              </tr>
+            ) : adsError ? (
+              <tr>
+                <td colSpan={5} className="table-empty-cell">
+                  <div className="c2c-offers-empty" role="alert">
+                    <p>{adsError}</p>
+                    <button type="button" onClick={refresh}>
+                      {t("重新查询广告")}
+                    </button>
+                  </div>
+                </td>
+              </tr>
+            ) : visibleAds.length === 0 ? (
+              <tr>
+                <td colSpan={5} className="table-empty-cell">
+                  <div className="c2c-offers-empty" role="status" aria-label={t("自选交易")}>
+                    <EmptyStateGlyph />
+                  </div>
+                </td>
+              </tr>
+            ) : (
+              visibleAds.map((ad) => (
+                <tr key={ad.adId}>
+                  <td>
+                    <div className="c2c-offer-merchant-head">
+                      <strong>
+                        {ad.merchant?.nickname || tf("商家 {p0}", { p0: ad.makerUserId })}
+                      </strong>
+                      {(ad.merchant?.premiumVerified || ad.merchant?.freezeCompensation) && (
+                        <div className="c2c-merchant-badges">
+                          {ad.merchant?.premiumVerified && (
+                            <span className="c2c-badge c2c-badge-premium">{t("优质商户")}</span>
+                          )}
+                          {ad.merchant?.freezeCompensation && (
+                            <span className="c2c-badge c2c-badge-freeze">{t("冻结必赔")}</span>
+                          )}
+                        </div>
+                      )}
+                    </div>
+                  </td>
+                  <td className="mono">
+                    <strong className="c2c-offer-price">
+                      {c2cDecimal(ad.price)} {ad.market.fiat}
+                    </strong>
+                  </td>
+                  <td className="mono">
+                    <div>
+                      {ad.availableQuantity} {ad.market.asset}
+                    </div>
+                    <small className="c2c-muted">
+                      {c2cDecimal(ad.minFiat)} – {c2cDecimal(ad.maxFiat)} {ad.market.fiat}
+                    </small>
+                  </td>
+                  <td>
+                    <div className="c2c-method-tags">
+                      {ad.methodCodes.map((code) => (
+                        <span key={code} className="c2c-method-tag">
+                          {t(catalog?.paymentMethods.find((m) => m.code === code)?.label || code)}
+                        </span>
+                      ))}
+                    </div>
+                  </td>
+                  <td className="c2c-col-action">
+                    <button
+                      type="button"
+                      className="c2c-primary"
+                      disabled={
+                        busy ||
+                        blacklisted ||
+                        ad.makerUserId === owner ||
+                        !!pending ||
+                        !!pendingError ||
+                        adsLoading ||
+                        !available
+                      }
+                      onClick={() => void act(() => choose(ad), t("请确认数量和收款方式"))}
+                    >
+                      {ad.makerUserId === owner
+                        ? t("本人广告")
+                        : ad.side === "SELL"
+                          ? t("购买")
+                          : t("出售")}
+                    </button>
+                  </td>
+                </tr>
+              ))
+            )}
+          </tbody>
+        </table>
       </div>
       {(adMore || adOffset > 0) && (
         <nav className="c2c-action-row" aria-label={t("广告分页")}>
@@ -602,11 +633,17 @@ export function C2cMarketTab({
             >
               <option value="">{t("请选择")}</option>
               {selected.side === "SELL"
-                ? selected.paymentOptions?.map((a) => (
-                    <option key={a.accountId} value={a.accountId}>
-                      {`${a.methodCode} ${a.maskedLabel}`}
-                    </option>
-                  ))
+                ? selected.paymentOptions?.map((a) => {
+                    const label = t(
+                      catalog?.paymentMethods.find((m) => m.code === a.methodCode)?.label ||
+                        a.methodCode,
+                    )
+                    return (
+                      <option key={a.accountId} value={a.accountId}>
+                        {`${label} ${a.maskedLabel}`}
+                      </option>
+                    )
+                  })
                 : accounts
                     .filter(
                       (a) =>
@@ -614,11 +651,17 @@ export function C2cMarketTab({
                         a.fiat === selected.market.fiat &&
                         selected.methodCodes.includes(a.methodCode),
                     )
-                    .map((a) => (
-                      <option key={a.accountId} value={a.accountId}>
-                        {`${a.methodCode} ${a.maskedLabel}`}
-                      </option>
-                    ))}
+                    .map((a) => {
+                      const label = t(
+                        catalog?.paymentMethods.find((m) => m.code === a.methodCode)?.label ||
+                          a.methodCode,
+                      )
+                      return (
+                        <option key={a.accountId} value={a.accountId}>
+                          {`${label} ${a.maskedLabel}`}
+                        </option>
+                      )
+                    })}
             </DropdownSelect>
             {selected.side === "BUY" &&
               accounts.filter(

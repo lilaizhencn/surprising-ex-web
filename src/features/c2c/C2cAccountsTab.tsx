@@ -60,8 +60,17 @@ export function C2cAccountsTab({
 }) {
   const { confirm, dialog } = useConfirmDialog()
   const [selectedMethod, setSelectedMethod] = useState("")
+  const uniqueFiatMarkets = Array.from(
+    new Map((catalog?.markets ?? []).map((row) => [row.fiat, row])).values(),
+  )
+  const activeFiatMarketId =
+    uniqueFiatMarkets.find((m) => m.fiat === market?.fiat)?.marketId ??
+    uniqueFiatMarkets[0]?.marketId ??
+    marketId
   const matchingMethods =
     catalog?.paymentMethods.filter((m) => market && m.currencies.includes(market.fiat)) ?? []
+  const methodLabel = (code: string) =>
+    t(catalog?.paymentMethods.find((m) => m.code === code)?.label || code)
   const activeMethod = matchingMethods.some((m) => m.code === selectedMethod)
     ? selectedMethod
     : (matchingMethods[0]?.code ?? "")
@@ -87,7 +96,7 @@ export function C2cAccountsTab({
               <article key={a.accountId} className="c2c-panel c2c-account-card">
                 <div className="c2c-account-card-head">
                   <h2>
-                    {a.methodCode} · {a.fiat}
+                    {methodLabel(a.methodCode)} · {a.fiat}
                   </h2>
                   <span className="c2c-status-pill">{c2cStatusLabel(a.status, a.status)}</span>
                 </div>
@@ -197,12 +206,14 @@ export function C2cAccountsTab({
               <span>{t("收款法币")}</span>
               <DropdownSelect
                 aria-label={t("收款法币")}
-                value={marketId}
+                value={activeFiatMarketId}
+                placeholder=""
+                noResultsLabel=""
                 onChange={(event) => setMarketId(event.target.value)}
               >
-                {catalog?.markets.map((row) => (
+                {uniqueFiatMarkets.map((row) => (
                   <option key={row.marketId} value={row.marketId}>
-                    {`${row.fiat} · ${row.asset}/${row.fiat}`}
+                    {row.fiat}
                   </option>
                 ))}
               </DropdownSelect>
@@ -213,6 +224,8 @@ export function C2cAccountsTab({
               <DropdownSelect
                 aria-label={t("收款方式")}
                 value={activeMethod}
+                placeholder=""
+                noResultsLabel=""
                 onChange={(event) => setSelectedMethod(event.target.value)}
               >
                 {matchingMethods.map((m) => (

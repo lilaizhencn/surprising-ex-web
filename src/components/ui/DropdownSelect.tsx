@@ -23,6 +23,7 @@ type Props = Readonly<{
   searchable?: boolean
   searchPlaceholder?: string
   noResultsLabel?: string
+  placeholder?: string
   maxMenuWidth?: number
   minMenuWidth?: number
   /** Shown inside the trigger, before the selected value. Clicks on it open the menu. */
@@ -40,6 +41,7 @@ export function DropdownSelect({
   searchable = false,
   searchPlaceholder = "Search",
   noResultsLabel = "No matches",
+  placeholder = "",
   maxMenuWidth = 320,
   minMenuWidth = 0,
   leading,
@@ -179,7 +181,7 @@ export function DropdownSelect({
         <span>
           {selected
             ? (renderOption?.(selected) ?? selected.label)
-            : (options[0]?.label ?? "Select")}
+            : (options[0]?.label ?? placeholder)}
         </span>
         <ChevronDown size={15} aria-hidden="true" />
       </button>
@@ -231,9 +233,9 @@ export function DropdownSelect({
                     {renderOption?.(option) ?? option.label}
                   </button>
                 ))
-              ) : (
+              ) : options.length > 0 && noResultsLabel ? (
                 <p className="dropdown-select-empty">{noResultsLabel}</p>
-              )}
+              ) : null}
             </div>
           </div>,
           document.body,
