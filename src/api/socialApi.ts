@@ -128,3 +128,106 @@ export async function sendTelegramTestNotification(): Promise<{
     method: "POST",
   })
 }
+
+const TelegramApprovalSchema = z.object({
+  approvalId: z.string(),
+  actionType: z.string(),
+  summary: z.string(),
+  status: z.string(),
+  createdAt: z.string().nullable().optional(),
+  decidedAt: z.string().nullable().optional(),
+  expiresAt: z.string().nullable().optional(),
+})
+
+export type TelegramApprovalRecord = z.infer<typeof TelegramApprovalSchema>
+
+const IntegrationSummarySchema = z.object({
+  telegram: z.object({
+    bound: z.boolean(),
+    botUsername: z.string(),
+    miniAppUrl: z.string(),
+    recentApprovals: z.array(TelegramApprovalSchema),
+  }),
+  google: z.object({
+    bound: z.boolean(),
+    upcomingExpiries: z.array(
+      z.object({
+        symbol: z.string(),
+        contractType: z.string(),
+        expiryTime: z.string(),
+        googleCalendarUrl: z.string(),
+      }),
+    ),
+  }),
+  x: z.object({
+    bound: z.boolean(),
+    username: z.string(),
+    kolEligible: z.boolean(),
+    inviteCode: z.string(),
+    referralUrl: z.string(),
+    shareIntentUrl: z.string(),
+  }),
+  tasks: z.array(
+    z.object({
+      taskCode: z.string(),
+      titleZh: z.string(),
+      titleEn: z.string(),
+      rewardLabel: z.string(),
+      eligible: z.boolean(),
+      completed: z.boolean(),
+    }),
+  ),
+})
+
+export type IntegrationSummary = z.infer<typeof IntegrationSummarySchema>
+
+export async function loadIntegrationSummary(signal?: AbortSignal): Promise<IntegrationSummary> {
+  return request("/api/v1/user/integrations/summary", IntegrationSummarySchema, {
+    ...(signal ? { signal } : {}),
+  })
+}
+
+export async function requestTelegramApproval(
+  actionType = "TEST_APPROVAL",
+  summary?: string,
+): Promise<{
+  sent: boolean
+  reason?: string | undefined
+  approval?: TelegramApprovalRecord | undefined
+}> {
+  return request(
+    "/api/v1/user/integrations/telegram/approvals",
+    z.object({
+      sent: z.boolean(),
+      reason: z.string().optional(),
+      approval: TelegramApprovalSchema.optional(),
+    }),
+    {
+      method: "POST",
+      body: { actionType, ...(summary ? { summary } : {}) },
+    },
+  )
+}
+
+export async function loadTelegramApproval(approvalId: string): Promise<TelegramApprovalRecord> {
+  return request(
+    `/api/v1/user/integrations/telegram/approvals/${encodeURIComponent(approvalId)}`,
+    TelegramApprovalSchema,
+  )
+}
+
+export async function claimSocialTask(taskCode: string): Promise<{
+  claimed: boolean
+  taskCode: string
+  rewardLabel: string
+}> {
+  return request(
+    `/api/v1/user/integrations/tasks/${encodeURIComponent(taskCode)}/claim`,
+    z.object({
+      claimed: z.boolean(),
+      taskCode: z.string(),
+      rewardLabel: z.string(),
+    }),
+    { method: "POST" },
+  )
+}

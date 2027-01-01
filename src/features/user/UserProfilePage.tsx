@@ -1,14 +1,18 @@
 import {
   AlertTriangle,
   Bell,
+  Calendar,
   Check,
   Copy,
   Crown,
+  Download,
   ExternalLink,
   Handshake,
   IdCard,
   Send,
+  Share2,
   ShieldAlert,
+  ShieldCheck,
   TrendingUp,
   Wallet,
   Zap,
@@ -16,14 +20,20 @@ import {
 import { type ReactNode, useCallback, useEffect, useState } from "react"
 import { loadMyVipStatus } from "../../api/accountApi"
 import {
+  claimSocialTask,
   completeGoogleBind,
+  type IntegrationSummary,
+  loadIntegrationSummary,
   loadNotificationPreferences,
   loadSocialBindings,
+  loadTelegramApproval,
   type NotificationPreferenceRecord,
+  requestTelegramApproval,
   type SocialProviderRecord,
   type StartBindPayload,
   sendTelegramTestNotification,
   startSocialBind,
+  type TelegramApprovalRecord,
   unbindSocialProvider,
   updateNotificationPreferences,
 } from "../../api/socialApi"
@@ -195,6 +205,10 @@ export function UserProfilePage() {
   const [vipLevel, setVipLevel] = useState(0)
   const [providers, setProviders] = useState<readonly SocialProviderRecord[]>([])
   const [prefs, setPrefs] = useState<NotificationPreferenceRecord | null>(null)
+  const [integrations, setIntegrations] = useState<IntegrationSummary | null>(null)
+  const [activeApproval, setActiveApproval] = useState<TelegramApprovalRecord | null>(null)
+  const [requestingApproval, setRequestingApproval] = useState(false)
+  const [claimingTask, setClaimingTask] = useState<string | null>(null)
   const [loading, setLoading] = useState(true)
   const [busyProvider, setBusyProvider] = useState<string | null>(null)
   const [savingPref, setSavingPref] = useState<string | null>(null)
@@ -210,15 +224,17 @@ export function UserProfilePage() {
   const loadAll = useCallback(
     async (signal?: AbortSignal) => {
       try {
-        const [bindings, notifications, vip] = await Promise.all([
+        const [bindings, notifications, vip, integrationData] = await Promise.all([
           loadSocialBindings(signal),
           loadNotificationPreferences(signal),
           loadMyVipStatus().catch(() => ({ currentTierLevel: 0 })),
+          loadIntegrationSummary(signal).catch(() => null),
         ])
         if (signal?.aborted) return
         setProviders(bindings)
         setPrefs(notifications)
         setVipLevel(Number(vip.currentTierLevel ?? 0) || 0)
+        if (integrationData) setIntegrations(integrationData)
       } catch (reason) {
         if (!signal?.aborted) {
           notify(reason instanceof Error ? reason.message : t("Unable to load user profile."), true)
@@ -374,6 +390,70 @@ export function UserProfilePage() {
       notify(reason instanceof Error ? reason.message : t("Failed to save preference."), true)
     } finally {
       setSavingPref(null)
+    }
+  }
+
+  // Poll live Telegram approval decision
+  useEffect(() => {
+    if (activeApproval?.status !== "PENDING") return
+    const approvalId = activeApproval.approvalId
+    const timer = window.setInterval(() => {
+      void loadTelegramApproval(approvalId)
+        .then((next) => {
+          if (next.status !== "PENDING") {
+            setActiveApproval(next)
+            void loadIntegrationSummary()
+              .then(setIntegrations)
+              .catch(() => {})
+            notify(
+              next.status === "APPROVED"
+                ? isZh
+                  ? "Telegram 审批已批准"
+                  : "Approved via Telegram"
+                : isZh
+                  ? "Telegram 审批已拒绝"
+                  : "Rejected via Telegram",
+              next.status !== "APPROVED",
+            )
+          }
+        })
+        .catch(() => {})
+    }, 2000)
+    return () => window.clearInterval(timer)
+  }, [activeApproval, isZh, notify])
+
+  const handleRequestApproval = async () => {
+    setRequestingApproval(true)
+    try {
+      const res = await requestTelegramApproval(
+        "SECURITY_CHECK",
+        isZh ? "高危操作 Telegram 一键审批确认" : "High-risk action approval check",
+      )
+      if (res.sent && res.approval) {
+        setActiveApproval(res.approval)
+        notify(isZh ? "审批请求已发至 Telegram，请点击批准或拒绝" : "Approval sent to Telegram")
+      } else {
+        notify(res.reason || (isZh ? "发送失败" : "Failed to send"), true)
+      }
+    } catch (reason) {
+      notify(reason instanceof Error ? reason.message : t("Approval request failed."), true)
+    } finally {
+      setRequestingApproval(false)
+    }
+  }
+
+  const handleClaimTask = async (taskCode: string) => {
+    setClaimingTask(taskCode)
+    try {
+      const res = await claimSocialTask(taskCode)
+      notify(isZh ? `已完成：${res.rewardLabel}` : `Claimed: ${res.rewardLabel}`)
+      void loadIntegrationSummary()
+        .then(setIntegrations)
+        .catch(() => {})
+    } catch (reason) {
+      notify(reason instanceof Error ? reason.message : t("Unable to claim task."), true)
+    } finally {
+      setClaimingTask(null)
     }
   }
 
@@ -560,6 +640,144 @@ export function UserProfilePage() {
           ))}
         </div>
       </Panel>
+
+      {integrations ? (
+        <div className="eco-grid">
+          <Panel className="eco-card">
+            <div className="eco-card-head">
+              <ProviderGlyph provider="TELEGRAM" />
+              <strong>Telegram</strong>
+              {activeApproval ? (
+                <span className={`eco-pill tone-${activeApproval.status.toLowerCase()}`}>
+                  {activeApproval.status === "PENDING"
+                    ? isZh
+                      ? "待确认"
+                      : "Pending"
+                    : activeApproval.status === "APPROVED"
+                      ? isZh
+                        ? "已批准"
+                        : "Approved"
+                      : isZh
+                        ? "已拒绝"
+                        : "Rejected"}
+                </span>
+              ) : null}
+            </div>
+            <div className="eco-actions">
+              <Button
+                tone="outline"
+                loading={requestingApproval}
+                disabled={!integrations.telegram.bound || requestingApproval}
+                onClick={() => void handleRequestApproval()}
+              >
+                <ShieldCheck size={14} aria-hidden="true" />
+                {isZh ? "发起审批确认" : "Test Approval"}
+              </Button>
+              <a
+                className="eco-link-btn"
+                href={`https://t.me/${integrations.telegram.botUsername}`}
+                target="_blank"
+                rel="noopener noreferrer"
+              >
+                <ExternalLink size={13} aria-hidden="true" />
+                {isZh ? "Bot / Mini App" : "Bot / Mini App"}
+              </a>
+            </div>
+          </Panel>
+
+          <Panel className="eco-card">
+            <div className="eco-card-head">
+              <ProviderGlyph provider="GOOGLE" />
+              <strong>Google</strong>
+            </div>
+            <div className="eco-actions">
+              <a
+                className="eco-link-btn"
+                href="/api/v1/user/integrations/google/statement.csv?days=90"
+                download="aetern-statement-90d.csv"
+              >
+                <Download size={13} aria-hidden="true" />
+                {isZh ? "导出 90 天报表 CSV" : "Export 90d CSV"}
+              </a>
+              <a
+                className="eco-link-btn"
+                href={
+                  integrations.google.upcomingExpiries[0]?.googleCalendarUrl ??
+                  "/api/v1/user/integrations/google/calendar.ics"
+                }
+                target="_blank"
+                rel="noopener noreferrer"
+              >
+                <Calendar size={13} aria-hidden="true" />
+                {isZh ? "交割到期日历" : "Expiry Calendar"}
+              </a>
+            </div>
+          </Panel>
+
+          <Panel className="eco-card">
+            <div className="eco-card-head">
+              <ProviderGlyph provider="X" />
+              <strong>X</strong>
+              {integrations.x.kolEligible ? (
+                <span className="eco-pill tone-approved">KOL</span>
+              ) : null}
+            </div>
+            <div className="eco-actions">
+              <a
+                className="eco-link-btn primary"
+                href={integrations.x.shareIntentUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                onClick={() => {
+                  const shareTask = integrations.tasks.find(
+                    (item) => item.taskCode === "SHARE_X_REFERRAL",
+                  )
+                  if (shareTask && !shareTask.completed) {
+                    void handleClaimTask("SHARE_X_REFERRAL")
+                  }
+                }}
+              >
+                <Share2 size={13} aria-hidden="true" />
+                {isZh ? "一键晒单 / 邀请" : "Share to X"}
+              </a>
+              <a className="eco-link-btn" href="/affiliate">
+                <Crown size={13} aria-hidden="true" />
+                {isZh ? "返佣中心" : "Affiliate"}
+              </a>
+            </div>
+          </Panel>
+        </div>
+      ) : null}
+
+      {integrations?.tasks.length ? (
+        <Panel className="eco-tasks-panel">
+          <div className="eco-tasks-grid">
+            {integrations.tasks.map((task) => (
+              <div className="eco-task-row" key={task.taskCode}>
+                <div className="eco-task-meta">
+                  <strong>{isZh ? task.titleZh : task.titleEn}</strong>
+                  <span>{task.rewardLabel}</span>
+                </div>
+                {task.completed ? (
+                  <span className="eco-pill tone-approved">
+                    <Check size={11} aria-hidden="true" />
+                    {isZh ? "已完成" : "Done"}
+                  </span>
+                ) : (
+                  <Button
+                    tone="outline"
+                    loading={claimingTask === task.taskCode}
+                    disabled={!task.eligible || claimingTask === task.taskCode}
+                    onClick={() => void handleClaimTask(task.taskCode)}
+                  >
+                    {isZh ? "领取" : "Claim"}
+                  </Button>
+                )}
+              </div>
+            ))}
+          </div>
+        </Panel>
+      ) : null}
 
       {telegramModal ? (
         <StandardDialog
