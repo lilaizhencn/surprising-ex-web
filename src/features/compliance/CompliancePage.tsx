@@ -6,6 +6,7 @@ import {
   loadKycProvider,
   refreshKycSession,
 } from "../../api/endpoints"
+import { FloatingToast, type FloatingToastData } from "../../components/ui/FloatingToast"
 import { Button } from "../../components/ui/Primitives"
 import { t, useLocale } from "../../i18n"
 import { useSession } from "../../state/session"
@@ -65,7 +66,7 @@ function AuthenticatedKyc() {
   const [editing, setEditing] = useState(false)
   const [loadError, setLoadError] = useState("")
   const [providerError, setProviderError] = useState("")
-  const [error, setError] = useState("")
+  const [toast, setToast] = useState<FloatingToastData | null>(null)
   const [busy, setBusy] = useState(false)
   const [sdkOpen, setSdkOpen] = useState(false)
   const readRequest = useRef<AbortController | null>(null)
@@ -74,6 +75,10 @@ function AuthenticatedKyc() {
   const actionBusy = useRef(false)
   const sdk = useRef<SumsubInstance | null>(null)
   const sdkRequest = useRef<AbortController | null>(null)
+
+  const notify = useCallback((message: string, tone: FloatingToastData["tone"] = "error") => {
+    setToast({ id: Date.now(), message, tone })
+  }, [])
 
   useEffect(() => {
     const abort = new AbortController()
@@ -93,7 +98,6 @@ function AuthenticatedKyc() {
     setProviderLoading(true)
     setLoadError("")
     setProviderError("")
-    setError("")
     void loadKyc(abort.signal)
       .then(
         (value) => {
@@ -153,10 +157,9 @@ function AuthenticatedKyc() {
           const value = await loadKyc(abort.signal)
           if (!abort.signal.aborted) {
             setProfile(value)
-            setError("")
           }
         } catch (reason) {
-          if (!abort.signal.aborted) setError(readError(reason))
+          if (!abort.signal.aborted) notify(readError(reason), "error")
         }
       }
       if (!abort.signal.aborted) timer = window.setTimeout(() => void poll(), 10_000)
@@ -166,7 +169,7 @@ function AuthenticatedKyc() {
       abort.abort()
       window.clearTimeout(timer)
     }
-  }, [status, loading])
+  }, [status, loading, notify])
 
   useEffect(() => {
     if (status !== "PENDING") {
@@ -193,7 +196,6 @@ function AuthenticatedKyc() {
     const signal = AbortSignal.any([lifetime.current.signal, abort.signal])
     actionBusy.current = true
     setBusy(true)
-    setError("")
     try {
       const session = await refreshKycSession(signal)
       if (signal.aborted) return
@@ -215,12 +217,12 @@ function AuthenticatedKyc() {
                 if (!signal.aborted) setProfile(value)
               },
               (reason) => {
-                if (!signal.aborted) setError(readError(reason))
+                if (!signal.aborted) notify(readError(reason), "error")
               },
             )
           },
           (message) => {
-            if (!signal.aborted) setError(message)
+            if (!signal.aborted) notify(message, "error")
           },
           signal,
         )
@@ -231,7 +233,7 @@ function AuthenticatedKyc() {
         }
       } else throw new Error(t("Verification session is unavailable. Please retry."))
     } catch (reason) {
-      if (!signal.aborted) setError(readError(reason))
+      if (!signal.aborted) notify(readError(reason), "error")
     } finally {
       actionBusy.current = false
       if (!lifetime.current?.signal.aborted) setBusy(false)
@@ -243,12 +245,11 @@ function AuthenticatedKyc() {
     if (!signal || signal.aborted || actionBusy.current) return
     actionBusy.current = true
     setBusy(true)
-    setError("")
     try {
       const value = await completeKycSimulation(decision, signal)
       if (!signal.aborted) setProfile(value)
     } catch (reason) {
-      if (!signal.aborted) setError(readError(reason))
+      if (!signal.aborted) notify(readError(reason), "error")
     } finally {
       actionBusy.current = false
       if (!signal.aborted) setBusy(false)
@@ -258,9 +259,12 @@ function AuthenticatedKyc() {
   const canApply =
     status === "UNVERIFIED" || status === "EXPIRED" || (status === "REJECTED" && editing)
   const isVerified = status === "VERIFIED" && !expired
+  const rejectionReason = text(profile, "rejectionReason")
 
   return (
     <div className="account-content kyc-page">
+      <FloatingToast toast={toast} onDismiss={() => setToast(null)} />
+
       {!loading && !loadError && !isVerified ? (
         <ol className="kyc-progress" aria-label={t("Verification progress")}>
           {["Application details", "Document review", "Verification result"].map((step, index) => {
@@ -289,9 +293,7 @@ function AuthenticatedKyc() {
             <CircleAlert size={30} />
           </span>
           <h2>{t("Verification status unavailable")}</h2>
-          <p role="alert" className="kyc-status-sub">
-            {loadError}
-          </p>
+          <p className="kyc-status-sub">{loadError}</p>
           <div className="kyc-result-actions">
             <Button onClick={retry}>{t("Retry")}</Button>
           </div>
@@ -319,34 +321,35 @@ function AuthenticatedKyc() {
           ) : null}
           {expired ? (
             <div className="kyc-result-actions">
-              <Button
-                onClick={() => {
-                  setEditing(true)
-                  setError("")
-                }}
-              >
-                {t("Verify again")}
-              </Button>
+              <Button onClick={() => setEditing(true)}>{t("Verify again")}</Button>
             </div>
           ) : null}
         </section>
       ) : status === "REJECTED" && !editing ? (
-        <section className="kyc-status-stage">
+        <section className="kyc-status-stage kyc-rejected-stage">
           <span className="kyc-status-ring tone-danger" aria-hidden="true">
             <CircleAlert size={34} />
           </span>
-          <h2>{t("Verification was not approved")}</h2>
-          {text(profile, "rejectionReason") ? (
-            <p className="kyc-rejection">{text(profile, "rejectionReason")}</p>
-          ) : null}
+          <h2>{isZh ? "身份认证未通过" : t("Verification was not approved")}</h2>
+          <div className="kyc-rejection-card" role="note">
+            <span className="kyc-rejection-label">{isZh ? "驳回原因" : "Reason"}</span>
+            <p className="kyc-rejection">
+              {rejectionReason ||
+                (isZh
+                  ? "您提交的证件照片未能通过审核，请核对信息并上传清晰、完整、无遮挡的有效证件。"
+                  : t(
+                      "Your documents could not be verified. Please submit clear, valid documents.",
+                    ))}
+            </p>
+          </div>
+          <p className="kyc-status-sub">
+            {isZh
+              ? "请根据上述原因核对后重新上传证件，审核通过后即刻生效。"
+              : "Review the reason above and resubmit clear, valid documents."}
+          </p>
           <div className="kyc-result-actions">
-            <Button
-              onClick={() => {
-                setEditing(true)
-                setError("")
-              }}
-            >
-              {t("Verify again")}
+            <Button onClick={() => setEditing(true)}>
+              {isZh ? "重新提交认证" : t("Verify again")}
             </Button>
           </div>
         </section>
@@ -356,11 +359,6 @@ function AuthenticatedKyc() {
             <Clock size={32} />
           </span>
           <h2>{t("Verification in progress")}</h2>
-          {error ? (
-            <p role="alert" className="inline-error">
-              {error}
-            </p>
-          ) : null}
           <div className="kyc-result-actions">
             {provider?.simulationEnabled === true ? (
               <>
@@ -380,11 +378,6 @@ function AuthenticatedKyc() {
               {t("Check review status")}
             </Button>
           </div>
-          {providerError ? (
-            <p role="alert" className="inline-error">
-              {providerError}
-            </p>
-          ) : null}
           {sdkOpen ? (
             <Button
               tone="ghost"
@@ -410,9 +403,7 @@ function AuthenticatedKyc() {
             <CircleAlert size={30} />
           </span>
           <h2>{t("Verification requirements unavailable")}</h2>
-          <p role="alert" className="kyc-status-sub">
-            {providerError}
-          </p>
+          <p className="kyc-status-sub">{providerError}</p>
           <div className="kyc-result-actions">
             <Button onClick={retry}>{t("Retry")}</Button>
           </div>
@@ -428,10 +419,14 @@ function AuthenticatedKyc() {
           <KycApplicationForm
             provider={provider.provider}
             verificationOptions={provider.verificationOptions}
+            initialCountry={text(profile, "country")}
+            initialApplicantType={text(profile, "applicantType")}
+            initialDocumentType={text(profile, "documentType")}
+            onNotify={notify}
             onSubmitted={(response) => {
               setProfile(response.profile)
               setEditing(false)
-              setError("")
+              notify(isZh ? "认证资料已提交审核" : "Verification submitted", "success")
             }}
           />
         </div>
