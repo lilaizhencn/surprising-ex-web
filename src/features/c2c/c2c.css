@@ -799,12 +799,12 @@
   justify-content: center;
   gap: var(--space-3);
   text-align: center;
-  min-height: 180px;
+  min-height: 140px;
   padding: var(--space-6);
   margin: var(--space-0);
-  border: var(--hairline-width) solid var(--border-subtle);
-  border-radius: var(--radius-sm);
-  background: var(--bg-elevated-1);
+  border: 0;
+  border-radius: 0;
+  background: transparent;
   color: var(--text-secondary);
 }
 .c2c-panel {
@@ -1957,8 +1957,8 @@
   background: transparent;
 }
 
-.c2c-offers-table tbody tr:hover,
-.c2c-orders-table tbody tr:hover {
+.c2c-offers-table tbody tr:not(:has(.table-empty-cell)):hover,
+.c2c-orders-table tbody tr:not(:has(.table-empty-cell)):hover {
   background: color-mix(in srgb, var(--text-primary) 3%, transparent);
 }
 
