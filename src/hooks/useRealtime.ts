@@ -87,17 +87,33 @@ export function useRealtimeFeed(
   retainedInstrument.current = retainTradeInstrumentId
   const key = subscriptions.map(subscriptionKey).sort().join("|")
   const latest = useRef(new Map<string, WsEnvelope>())
+  const publicLive = useRef(new Map<ProductLine, boolean>())
   const depthViewSerial = useRef(0)
   const refreshIssue = useSessionRefreshIssue()
   const sessionKey = refreshIssue ? null : (session?.sessionKey ?? null)
   const userId = session ? String(currentAccountUserId(session)) : null
   const identity = `${userId ?? ""}:${sessionKey ?? ""}`
   const [owner, setOwner] = useState(identity)
+  const syncRealtimeState = () => {
+    const activeProducts = new Set(
+      [...desired.current, ...privateDesired.current].map((s) => s.productLine),
+    )
+    for (const p of publicLive.current.keys()) {
+      if (!activeProducts.has(p)) publicLive.current.delete(p)
+    }
+    const activeStates = [...activeProducts]
+      .filter((p) => publicLive.current.has(p))
+      .map((p) => publicLive.current.get(p) === true)
+    if (activeStates.length > 0) {
+      setState(activeStates.every(Boolean) ? "live" : "degraded")
+    }
+  }
   useEffect(() => {
     // The key tracks the structural plan, not the newly allocated array identity.
     void key
     try {
       connections.current?.update([...desired.current, ...privateDesired.current])
+      syncRealtimeState()
     } catch (reason) {
       setError(reason instanceof Error ? reason.message : "Realtime subscription unavailable")
       setState("degraded")
@@ -114,7 +130,7 @@ export function useRealtimeFeed(
     let tape: WsEnvelope[] = []
     let privateEvents: WsEnvelope[] = []
     let privateDirty = true
-    const publicLive = new Map<ProductLine, boolean>()
+    publicLive.current.clear()
     privateDesired.current = []
     // Only the feed owns recovery-in-progress; it ends at the replacement WS snapshot.
     const awaitingDepthSnapshot = new Set<string>()
@@ -144,7 +160,7 @@ export function useRealtimeFeed(
     const stateHandler = (connectedProducts: readonly ProductLine[], live: boolean) => {
       if (closed) return
       for (const p of connectedProducts) {
-        publicLive.set(p, live)
+        publicLive.current.set(p, live)
         if (!live)
           for (const k of latest.current.keys()) {
             if (k.startsWith(`${p}:`)) latest.current.delete(k)
@@ -155,7 +171,7 @@ export function useRealtimeFeed(
           else if (current[p]) current[p].status = "STALE"
         }
       }
-      setState([...publicLive.values()].every(Boolean) ? "live" : "degraded")
+      syncRealtimeState()
       publish()
     }
     const manager = acquireRealtimeConnections(
