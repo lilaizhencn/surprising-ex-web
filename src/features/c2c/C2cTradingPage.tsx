@@ -25,6 +25,7 @@ import {
   c2cWrite,
   challengeC2c,
   clearTrade,
+  confirmC2cReceived,
   loadPendingTrade,
   prepareTrade,
   quoteSchema,
@@ -819,6 +820,17 @@ function TradingWorkspace({
             setOrders={setOrders}
             setReadReady={setReadReady}
             setOrderOffset={setOrderOffset}
+            busy={busy}
+            onQuickConfirmReceived={(orderId) => {
+              void act(async () => {
+                await confirmC2cReceived(owner, orderId)
+                setOrders((prev) =>
+                  prev.map((item) =>
+                    item.orderId === orderId ? { ...item, buyerConfirmedReceipt: true } : item,
+                  ),
+                )
+              }, t("已确认收到资产"))
+            }}
           />
         )}
         {!order && tab === "merchant" && (

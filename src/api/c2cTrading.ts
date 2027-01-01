@@ -99,6 +99,7 @@ export const orderSchema = z.object({
   buyerFeeUnits: id,
   buyerReceivesUnits: id,
   paymentExpiresAt: instant.nullable(),
+  buyerConfirmedReceipt: z.boolean().optional(),
   terms: z.string(),
   status: orderStatusSchema,
 })
@@ -312,6 +313,9 @@ export function challengeC2c(owner: string, sceneCode = "WITHDRAWAL") {
     body: { sceneCode },
     expectedUserId: owner,
   })
+}
+export function confirmC2cReceived(owner: string, orderId: string) {
+  return c2cWrite(owner, `/orders/${encodeURIComponent(orderId)}/confirm-received`, {})
 }
 
 const pendingSchema = z

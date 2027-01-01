@@ -1,8 +1,18 @@
-import { ArrowLeft, ChevronRight, MessageCircle, Plus, RefreshCw, X } from "lucide-react"
+import {
+  ArrowLeft,
+  CheckCircle2,
+  ChevronRight,
+  MessageCircle,
+  Plus,
+  RefreshCw,
+  ShieldCheck,
+  X,
+} from "lucide-react"
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react"
 import {
   type C2cConversation,
   type C2cOrder,
+  C2cOrderSchema,
   c2cTimeline,
   loadC2cConversations,
   loadC2cOrder,
@@ -10,8 +20,9 @@ import {
   loadC2cStatus,
   startC2cConversation,
 } from "../../api/c2c"
-import { c2cWrite } from "../../api/c2cTrading"
+import { c2cWrite, challengeC2c, confirmC2cReceived } from "../../api/c2cTrading"
 import { DropdownSelect } from "../../components/ui/DropdownSelect"
+import { FloatingToast, type FloatingToastData } from "../../components/ui/FloatingToast"
 import {
   Badge,
   Button,
@@ -406,9 +417,50 @@ function ConversationPanel({
   const [showOrder, setShowOrder] = useState(false)
   const [liveOrder, setLiveOrder] = useState<C2cOrder | null>(null)
   const [orderBusy, setOrderBusy] = useState(false)
-  const [orderActionError, setOrderActionError] = useState("")
+  const [toast, setToast] = useState<FloatingToastData | null>(null)
   const [orderRev, setOrderRev] = useState(0)
   const [atBottom, setAtBottom] = useState(true)
+
+  const handleMarkPaid = () => {
+    if (!liveOrder || orderBusy) return
+    setOrderBusy(true)
+    void c2cWrite(owner, `/orders/${liveOrder.orderId}/paid`, { proofId: null })
+      .then((res) => {
+        const parsed = C2cOrderSchema.safeParse(res)
+        if (parsed.success) setLiveOrder(parsed.data)
+        setOrderRev((v) => v + 1)
+        setToast({ id: Date.now(), message: t("已标记付款，等待卖家确认放币"), tone: "success" })
+      })
+      .catch((err: unknown) =>
+        setToast({
+          id: Date.now(),
+          message: err instanceof Error ? err.message : t("操作失败"),
+          tone: "error",
+        }),
+      )
+      .finally(() => setOrderBusy(false))
+  }
+
+  const handleConfirmReceived = () => {
+    if (!liveOrder || orderBusy) return
+    setOrderBusy(true)
+    void confirmC2cReceived(owner, liveOrder.orderId)
+      .then((res) => {
+        const parsed = C2cOrderSchema.safeParse(res)
+        if (parsed.success) setLiveOrder(parsed.data)
+        else setLiveOrder((prev) => (prev ? { ...prev, buyerConfirmedReceipt: true } : prev))
+        setOrderRev((v) => v + 1)
+        setToast({ id: Date.now(), message: t("已确认收到资产"), tone: "success" })
+      })
+      .catch((err: unknown) =>
+        setToast({
+          id: Date.now(),
+          message: err instanceof Error ? err.message : t("操作失败"),
+          tone: "error",
+        }),
+      )
+      .finally(() => setOrderBusy(false))
+  }
   useEffect(() => {
     const orderId = conversation.orderId
     if (!orderId) {
@@ -428,6 +480,13 @@ function ConversationPanel({
   const bottom = useRef(true)
   const size = useRef({ width: 0, height: 0 })
   const timeline = c2cTimeline(chat.messages, chat.events)
+  const latestReleaseEventKey = [...timeline]
+    .reverse()
+    .find(
+      (item) =>
+        "event" in item &&
+        (item.event.type === "COMPLETED" || item.event.type === "SELLER_CONFIRMED_RECEIPT"),
+    )?.key
   useLayoutEffect(() => {
     const node = scroller.current
     if (!node) return
@@ -497,6 +556,7 @@ function ConversationPanel({
           <Badge>{orderStatus(chat.currentConversation.order?.status ?? "")}</Badge>
         </div>
       ) : null}
+      <FloatingToast toast={toast} onDismiss={() => setToast(null)} />
       {liveOrder ? (
         <div className="c2c-chat-order-bar">
           <div className="c2c-chat-order-info">
@@ -518,33 +578,32 @@ function ConversationPanel({
           </div>
           <div className="c2c-chat-order-actions">
             {liveOrder.status === "PAYMENT_PENDING" && liveOrder.buyerUserId === owner && (
-              <Button
-                tone="primary"
-                loading={orderBusy}
-                onClick={() => {
-                  setOrderBusy(true)
-                  setOrderActionError("")
-                  void c2cWrite(owner, `/orders/${liveOrder.orderId}/paid`, {})
-                    .then(() => setOrderRev((v) => v + 1))
-                    .catch((err: unknown) =>
-                      setOrderActionError(err instanceof Error ? err.message : t("操作失败")),
-                    )
-                    .finally(() => setOrderBusy(false))
-                }}
-              >
-                {t("确认已打款")}
+              <Button tone="primary" loading={orderBusy} onClick={handleMarkPaid}>
+                {t("我已付款，通知卖家")}
               </Button>
             )}
             {liveOrder.status === "PAID" && liveOrder.sellerUserId === owner && (
               <Button tone="primary" onClick={() => setShowOrder(true)}>
-                {t("确认已收到并放币")}
+                {t("我已收到钱，确认放币")}
               </Button>
             )}
+            {(liveOrder.status === "RELEASE_PENDING" || liveOrder.status === "COMPLETED") &&
+              liveOrder.buyerUserId === owner &&
+              (liveOrder.buyerConfirmedReceipt ? (
+                <span className="c2c-confirmed-pill">
+                  <CheckCircle2 size={14} aria-hidden="true" />
+                  {t("已确认收到")}
+                </span>
+              ) : (
+                <Button tone="primary" loading={orderBusy} onClick={handleConfirmReceived}>
+                  <CheckCircle2 size={14} aria-hidden="true" />
+                  {t("我已收到")}
+                </Button>
+              ))}
             <Button tone="outline" onClick={() => setShowOrder(true)}>
               {t("订单与付款信息")}
             </Button>
           </div>
-          {orderActionError ? <p className="c2c-error">{orderActionError}</p> : null}
         </div>
       ) : null}
       {chat.error ? (
@@ -586,13 +645,120 @@ function ConversationPanel({
           </div>
         ) : null}
         {!chat.loading && timeline.length === 0 ? <StateView kind="empty" message="" /> : null}
-        {timeline.map((item) =>
-          "event" in item ? (
-            <div key={item.key} className="c2c-system-event">
-              <span>{orderEvent(item.event.type)}</span>
-              <time>{time(item.at)}</time>
-            </div>
-          ) : (
+        {timeline.map((item) => {
+          if ("event" in item) {
+            const eventType = item.event.type
+            const isBuyer = liveOrder?.buyerUserId === owner
+            const isSeller = liveOrder?.sellerUserId === owner
+            if (
+              liveOrder &&
+              isBuyer &&
+              (eventType === "ORDER_CREATED" || eventType === "ESCROW_CONFIRMED") &&
+              liveOrder.status === "PAYMENT_PENDING"
+            ) {
+              return (
+                <div key={item.key} className="c2c-action-card">
+                  <div className="c2c-action-card-head">
+                    <strong>{t("待付款确认")}</strong>
+                    <time>{time(item.at)}</time>
+                  </div>
+                  <div className="c2c-action-card-amount mono">
+                    {liveOrder.fiatAmount} {liveOrder.market.fiat} → {liveOrder.quantity}{" "}
+                    {liveOrder.market.asset}
+                  </div>
+                  <p className="c2c-action-card-desc">
+                    {t("请按订单收款信息完成转账，转账完成后点击下方按钮通知卖家放币。")}
+                  </p>
+                  <div className="c2c-action-card-actions">
+                    <Button tone="primary" loading={orderBusy} onClick={handleMarkPaid}>
+                      {t("我已付款，通知卖家")}
+                    </Button>
+                    <Button tone="outline" onClick={() => setShowOrder(true)}>
+                      {t("查看收款信息")}
+                    </Button>
+                  </div>
+                </div>
+              )
+            }
+            if (liveOrder && isSeller && eventType === "BUYER_MARKED_PAID") {
+              return (
+                <div key={item.key} className="c2c-action-card is-highlight">
+                  <div className="c2c-action-card-head">
+                    <strong>{t("买家已标记付款 · 请核对收款")}</strong>
+                    <time>{time(item.at)}</time>
+                  </div>
+                  <div className="c2c-action-card-amount mono">
+                    +{liveOrder.fiatAmount} {liveOrder.market.fiat} · {t("需放币")}{" "}
+                    {liveOrder.quantity} {liveOrder.market.asset}
+                  </div>
+                  <p className="c2c-action-card-desc">
+                    {t("请登录收款账户核实资金实际到账后再放币，切勿仅凭截图放行。")}
+                  </p>
+                  <div className="c2c-action-card-actions">
+                    {liveOrder.status === "PAID" ? (
+                      <Button tone="primary" onClick={() => setShowOrder(true)}>
+                        <ShieldCheck size={14} aria-hidden="true" />
+                        {t("我已收到钱，确认放币")}
+                      </Button>
+                    ) : (
+                      <span className="c2c-confirmed-pill">
+                        <CheckCircle2 size={14} aria-hidden="true" />
+                        {t("已确认收款并放币")}
+                      </span>
+                    )}
+                    <Button tone="outline" onClick={() => setShowOrder(true)}>
+                      {t("查看订单")}
+                    </Button>
+                  </div>
+                </div>
+              )
+            }
+            if (
+              liveOrder &&
+              isBuyer &&
+              item.key === latestReleaseEventKey &&
+              (liveOrder.status === "RELEASE_PENDING" || liveOrder.status === "COMPLETED")
+            ) {
+              return (
+                <div key={item.key} className="c2c-action-card is-positive">
+                  <div className="c2c-action-card-head">
+                    <strong>{t("商户已放币 · 请确认收币")}</strong>
+                    <time>{time(item.at)}</time>
+                  </div>
+                  <div className="c2c-action-card-amount mono">
+                    +{unitsToDecimal(liveOrder.buyerReceivesUnits, liveOrder.market.assetScale)}{" "}
+                    {liveOrder.market.asset}
+                  </div>
+                  <p className="c2c-action-card-desc">
+                    {t("数字资产已放行至您的账户，请核对资产余额后点击确认收到。")}
+                  </p>
+                  <div className="c2c-action-card-actions">
+                    {liveOrder.buyerConfirmedReceipt ? (
+                      <span className="c2c-confirmed-pill">
+                        <CheckCircle2 size={14} aria-hidden="true" />
+                        {t("已确认收到资产")}
+                      </span>
+                    ) : (
+                      <Button tone="primary" loading={orderBusy} onClick={handleConfirmReceived}>
+                        <CheckCircle2 size={14} aria-hidden="true" />
+                        {t("我已收到")}
+                      </Button>
+                    )}
+                    <Button tone="outline" onClick={() => setShowOrder(true)}>
+                      {t("查看订单")}
+                    </Button>
+                  </div>
+                </div>
+              )
+            }
+            return (
+              <div key={item.key} className="c2c-system-event">
+                <span>{orderEvent(item.event.type)}</span>
+                <time>{time(item.at)}</time>
+              </div>
+            )
+          }
+          return (
             <article
               key={item.key}
               className={`c2c-message ${item.message.senderUserId === owner && item.message.authorKind === "USER" ? "is-own" : "is-peer"}`}
@@ -625,8 +791,8 @@ function ConversationPanel({
                 ) : null}
               </div>
             </article>
-          ),
-        )}
+          )
+        })}
       </div>
       {!atBottom ? (
         <button
@@ -655,6 +821,10 @@ function ConversationPanel({
         <OrderDialog
           owner={owner}
           orderId={conversation.orderId}
+          onOrderUpdated={(updated) => {
+            setLiveOrder(updated)
+            setOrderRev((v) => v + 1)
+          }}
           onClose={() => setShowOrder(false)}
         />
       ) : null}
@@ -748,16 +918,24 @@ function NewConversationDialog({
 function OrderDialog({
   owner,
   orderId,
+  onOrderUpdated,
   onClose,
 }: {
   readonly owner: string
   readonly orderId: string
+  readonly onOrderUpdated?: (order: C2cOrder) => void
   readonly onClose: () => void
 }) {
   const dialog = useRef<HTMLDialogElement>(null)
   const [order, setOrder] = useState<C2cOrder | null>(null)
   const [error, setError] = useState("")
   const [attempt, setAttempt] = useState(0)
+  const [acting, setActing] = useState(false)
+  const [receivedMoney, setReceivedMoney] = useState(false)
+  const [emailCode, setEmailCode] = useState("")
+  const [totpCode, setTotpCode] = useState("")
+  const [toast, setToast] = useState<FloatingToastData | null>(null)
+
   useEffect(() => {
     dialog.current?.showModal()
   }, [])
@@ -774,6 +952,39 @@ function OrderDialog({
       })
     return () => abort.abort()
   }, [owner, orderId, attempt])
+
+  const runOrderAction = async (
+    action: () => Promise<unknown>,
+    successMsg: string,
+    optimisticConfirm = false,
+  ) => {
+    if (acting) return
+    setActing(true)
+    try {
+      const res = await action()
+      const parsed = C2cOrderSchema.safeParse(res)
+      if (parsed.success) {
+        setOrder(parsed.data)
+        onOrderUpdated?.(parsed.data)
+      } else if (optimisticConfirm && order) {
+        const next = { ...order, buyerConfirmedReceipt: true }
+        setOrder(next)
+        onOrderUpdated?.(next)
+      } else {
+        setAttempt((v) => v + 1)
+      }
+      setToast({ id: Date.now(), message: successMsg, tone: "success" })
+    } catch (failure: unknown) {
+      setToast({
+        id: Date.now(),
+        message: failure instanceof Error ? failure.message : t("操作失败"),
+        tone: "error",
+      })
+    } finally {
+      setActing(false)
+    }
+  }
+
   return (
     <dialog
       ref={dialog}
@@ -781,6 +992,7 @@ function OrderDialog({
       aria-labelledby="c2c-order-title"
       onCancel={onClose}
     >
+      <FloatingToast toast={toast} onDismiss={() => setToast(null)} />
       <header>
         <h2 id="c2c-order-title">{t("Order details")}</h2>
         <IconButton label={t("Close dialog")} onClick={onClose}>
@@ -793,7 +1005,17 @@ function OrderDialog({
         <StateView kind="loading" message="Loading…" />
       ) : (
         <>
-          <Badge>{orderStatus(order.status)}</Badge>
+          <Badge
+            tone={
+              order.status === "COMPLETED"
+                ? "positive"
+                : order.status === "APPEALED"
+                  ? "negative"
+                  : "info"
+            }
+          >
+            {orderStatus(order.status)}
+          </Badge>
           <dl>
             <dt>{t("Order ID")}</dt>
             <dd>{order.orderId}</dd>
@@ -819,6 +1041,135 @@ function OrderDialog({
               {order.market.asset}
             </dd>
           </dl>
+          {order.payment ? (
+            <div className="c2c-dialog-section">
+              <h3>{t("收款资料")}</h3>
+              <dl>
+                <dt>{t("收款姓名")}</dt>
+                <dd>{order.payment.holderName}</dd>
+                <dt>{t("收款账号")}</dt>
+                <dd>{order.payment.accountNumber}</dd>
+                {order.payment.bankName ? (
+                  <>
+                    <dt>{t("开户银行")}</dt>
+                    <dd>{order.payment.bankName}</dd>
+                  </>
+                ) : null}
+                <dt>{t("收款方式")}</dt>
+                <dd>{order.payment.methodCode}</dd>
+              </dl>
+            </div>
+          ) : null}
+          {order.status === "PAYMENT_PENDING" && order.buyerUserId === owner ? (
+            <div className="c2c-dialog-actions">
+              <Button
+                tone="primary"
+                loading={acting}
+                onClick={() =>
+                  void runOrderAction(
+                    () => c2cWrite(owner, `/orders/${order.orderId}/paid`, { proofId: null }),
+                    t("已标记付款，等待卖家放币"),
+                  )
+                }
+              >
+                {t("我已付款，通知卖家")}
+              </Button>
+            </div>
+          ) : null}
+          {order.status === "PAID" && order.sellerUserId === owner ? (
+            <div className="c2c-dialog-section c2c-dialog-release">
+              <h3>{t("确认收款并放币")}</h3>
+              <label className="c2c-check">
+                <input
+                  type="checkbox"
+                  checked={receivedMoney}
+                  onChange={(event) => setReceivedMoney(event.target.checked)}
+                />
+                <span>{t("我已核对收款账户实际到账本订单款项")}</span>
+              </label>
+              <div className="c2c-dialog-verify-row">
+                <input
+                  placeholder={t("邮箱验证码")}
+                  autoComplete="one-time-code"
+                  inputMode="numeric"
+                  value={emailCode}
+                  onChange={(event) => setEmailCode(event.target.value)}
+                />
+                <Button
+                  tone="outline"
+                  disabled={acting}
+                  onClick={() =>
+                    void challengeC2c(owner)
+                      .then(() =>
+                        setToast({ id: Date.now(), message: t("验证码已发送"), tone: "success" }),
+                      )
+                      .catch((err: unknown) =>
+                        setToast({
+                          id: Date.now(),
+                          message: err instanceof Error ? err.message : t("发送失败"),
+                          tone: "error",
+                        }),
+                      )
+                  }
+                >
+                  {t("获取验证码")}
+                </Button>
+              </div>
+              <input
+                placeholder={t("验证器验证码（如已绑定）")}
+                autoComplete="one-time-code"
+                inputMode="numeric"
+                value={totpCode}
+                onChange={(event) => setTotpCode(event.target.value)}
+              />
+              <div className="c2c-dialog-actions">
+                <Button
+                  tone="primary"
+                  loading={acting}
+                  disabled={!receivedMoney}
+                  onClick={() =>
+                    void runOrderAction(
+                      () =>
+                        c2cWrite(owner, `/orders/${order.orderId}/release`, {
+                          emailCode,
+                          totpCode,
+                        }),
+                      t("已确认收款并放币"),
+                    )
+                  }
+                >
+                  <ShieldCheck size={15} aria-hidden="true" />
+                  {t("我已收到钱，确认放币")}
+                </Button>
+              </div>
+            </div>
+          ) : null}
+          {(order.status === "RELEASE_PENDING" || order.status === "COMPLETED") &&
+          order.buyerUserId === owner ? (
+            <div className="c2c-dialog-actions">
+              {order.buyerConfirmedReceipt ? (
+                <span className="c2c-confirmed-pill">
+                  <CheckCircle2 size={15} aria-hidden="true" />
+                  {t("已确认收到资产")}
+                </span>
+              ) : (
+                <Button
+                  tone="primary"
+                  loading={acting}
+                  onClick={() =>
+                    void runOrderAction(
+                      () => confirmC2cReceived(owner, order.orderId),
+                      t("已确认收到资产"),
+                      true,
+                    )
+                  }
+                >
+                  <CheckCircle2 size={15} aria-hidden="true" />
+                  {t("我已收到")}
+                </Button>
+              )}
+            </div>
+          ) : null}
           {order.terms ? (
             <>
               <h3>{t("Trading terms")}</h3>
@@ -849,6 +1200,7 @@ const events: Record<string, string> = {
   ESCROW_CONFIRMED: "Funds secured",
   BUYER_MARKED_PAID: "The buyer marked the order as paid. Confirm receipt separately.",
   SELLER_CONFIRMED_RECEIPT: "The seller requested release",
+  BUYER_CONFIRMED_RECEIPT: "买方已确认收到资产",
   COMPLETED: "Order completed",
   CANCELED: "Order canceled",
   EXPIRED: "Order expired",

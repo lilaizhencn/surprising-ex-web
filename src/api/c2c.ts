@@ -66,8 +66,19 @@ export const C2cOrderSchema = z.object({
   buyerFeeUnits: id,
   buyerReceivesUnits: id,
   createdAt: z.string(),
+  paymentExpiresAt: z.string().nullable().optional(),
+  buyerConfirmedReceipt: z.boolean().optional(),
   terms: z.string(),
   market: z.object({ asset: z.string(), fiat: z.string(), assetScale: id }),
+  payment: z
+    .object({
+      holderName: z.string(),
+      accountNumber: z.string(),
+      bankName: z.string().nullable().optional(),
+      methodCode: z.string(),
+      fiat: z.string(),
+    })
+    .optional(),
 })
 export type C2cAttachment = z.infer<typeof C2cAttachmentSchema>
 export type C2cMessage = z.infer<typeof C2cMessageSchema>

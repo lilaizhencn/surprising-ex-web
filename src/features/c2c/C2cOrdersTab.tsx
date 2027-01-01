@@ -1,3 +1,4 @@
+import { CheckCircle2 } from "lucide-react"
 import type { Dispatch, MutableRefObject, SetStateAction } from "react"
 import { type C2cTradingOrder, c2cDecimal } from "../../api/c2cTrading"
 import { Badge, EmptyStateGlyph } from "../../components/ui/Primitives"
@@ -19,6 +20,8 @@ export function C2cOrdersTab({
   setOrders,
   setReadReady,
   setOrderOffset,
+  onQuickConfirmReceived,
+  busy = false,
 }: {
   owner: string
   orders: C2cTradingOrder[]
@@ -32,6 +35,8 @@ export function C2cOrdersTab({
   setOrders: (orders: C2cTradingOrder[]) => void
   setReadReady: Dispatch<SetStateAction<Record<string, boolean>>>
   setOrderOffset: Dispatch<SetStateAction<number>>
+  onQuickConfirmReceived?: (orderId: string) => void
+  busy?: boolean
 }) {
   return (
     <>
@@ -125,16 +130,59 @@ export function C2cOrdersTab({
                       </Badge>
                     </td>
                     <td className="c2c-col-action">
-                      <button
-                        type="button"
-                        className="c2c-order-detail-btn"
-                        onClick={(event) => {
-                          orderTrigger.current = event.currentTarget
-                          setOrder(row.orderId)
-                        }}
-                      >
-                        {t("查看详情")}
-                      </button>
+                      <div className="c2c-order-row-actions">
+                        {isBuy && row.status === "PAYMENT_PENDING" && (
+                          <button
+                            type="button"
+                            className="c2c-order-quick-btn"
+                            onClick={(event) => {
+                              orderTrigger.current = event.currentTarget
+                              setOrder(row.orderId)
+                            }}
+                          >
+                            {t("我已付款")}
+                          </button>
+                        )}
+                        {!isBuy && row.status === "PAID" && (
+                          <button
+                            type="button"
+                            className="c2c-order-quick-btn"
+                            onClick={(event) => {
+                              orderTrigger.current = event.currentTarget
+                              setOrder(row.orderId)
+                            }}
+                          >
+                            {t("我已收到钱，放币")}
+                          </button>
+                        )}
+                        {isBuy &&
+                          (row.status === "RELEASE_PENDING" || row.status === "COMPLETED") &&
+                          (row.buyerConfirmedReceipt ? (
+                            <span className="c2c-confirmed-pill">
+                              <CheckCircle2 size={13} aria-hidden="true" />
+                              {t("已确认收币")}
+                            </span>
+                          ) : (
+                            <button
+                              type="button"
+                              className="c2c-order-quick-btn"
+                              disabled={busy}
+                              onClick={() => onQuickConfirmReceived?.(row.orderId)}
+                            >
+                              {t("我已收到")}
+                            </button>
+                          ))}
+                        <button
+                          type="button"
+                          className="c2c-order-detail-btn"
+                          onClick={(event) => {
+                            orderTrigger.current = event.currentTarget
+                            setOrder(row.orderId)
+                          }}
+                        >
+                          {t("查看详情")}
+                        </button>
+                      </div>
                     </td>
                   </tr>
                 )

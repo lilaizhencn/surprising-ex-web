@@ -1,4 +1,4 @@
-import { ArrowLeft, Copy, MessageCircle, RefreshCw, ShieldCheck } from "lucide-react"
+import { ArrowLeft, CheckCircle2, Copy, MessageCircle, RefreshCw, ShieldCheck } from "lucide-react"
 import { useEffect, useRef, useState } from "react"
 import type { z } from "zod"
 import {
@@ -6,6 +6,7 @@ import {
   c2cRead,
   c2cWrite,
   challengeC2c,
+  confirmC2cReceived,
   orderDetailSchema,
   type Verification,
 } from "../../api/c2cTrading"
@@ -414,11 +415,38 @@ export function C2cOrderPanel({
                   disabled={!received}
                   onClick={() => confirm("release")}
                 >
-                  {t("确认到账并放币")}
+                  {t("我已收到钱，确认放币")}
                 </button>
               </div>
             </fieldset>
           )}
+          {["RELEASE_PENDING", "COMPLETED"].includes(order.status) &&
+            order.buyerUserId === owner && (
+              <div className="c2c-action-row">
+                {order.buyerConfirmedReceipt ? (
+                  <span className="c2c-confirmed-pill">
+                    <CheckCircle2 size={15} aria-hidden="true" />
+                    {t("已确认收到资产")}
+                  </span>
+                ) : (
+                  <button
+                    type="button"
+                    className="c2c-primary"
+                    disabled={busy || loading}
+                    onClick={() => {
+                      void act(async () => {
+                        const response = await confirmC2cReceived(owner, order.orderId)
+                        const updated = orderDetailSchema.parse(response)
+                        if (alive.current) setOrder(updated)
+                      }, t("已确认收到资产"))
+                    }}
+                  >
+                    <CheckCircle2 size={15} aria-hidden="true" />
+                    {t("我已收到")}
+                  </button>
+                )}
+              </div>
+            )}
           {["PAYMENT_PENDING", "PAID"].includes(order.status) && (
             <fieldset className="c2c-fields" disabled={busy || loading}>
               <label>
