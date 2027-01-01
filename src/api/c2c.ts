@@ -173,6 +173,16 @@ export function uploadC2cAttachment(
     expectedUserId: owner,
   })
 }
+export function uploadC2cPaymentQr(owner: string, attachmentId: string, file: File) {
+  const body = new FormData()
+  body.set("purpose", "PAYMENT_QR")
+  body.set("file", file)
+  return request(`${base}/attachments/${encodeURIComponent(attachmentId)}`, C2cAttachmentSchema, {
+    method: "POST",
+    body,
+    expectedUserId: owner,
+  })
+}
 export function recoverC2cAttachment(owner: string, attachmentId: string) {
   return request(
     `${base}/attachments/${encodeURIComponent(attachmentId)}`,
