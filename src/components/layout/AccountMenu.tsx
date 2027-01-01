@@ -27,6 +27,7 @@ export function AccountMenu({
 }) {
   const [open, setOpen] = useState(false)
   const [vipLevel, setVipLevel] = useState<number>(0)
+  const [subAccounts, setSubAccounts] = useState<readonly SubAccountRecord[]>([])
   const container = useRef<HTMLDivElement>(null)
   const trigger = useRef<HTMLButtonElement>(null)
   useEffect(() => setOpen(false), [pathname])
@@ -40,6 +41,13 @@ export function AccountMenu({
       })
       .catch(() => {
         // default VIP 0
+      })
+    void loadSubAccounts()
+      .then((list) => {
+        if (!cancelled) setSubAccounts(list)
+      })
+      .catch(() => {
+        // keep empty list on background prefetch failure
       })
     return () => {
       cancelled = true
@@ -118,7 +126,7 @@ export function AccountMenu({
               ) : null}
             </div>
           </div>
-          <AccountSwitcher session={session} />
+          <AccountSwitcher session={session} accounts={subAccounts} />
           <hr className="nav-account-divider" />
           <div className="nav-account-links">
             {items.map(({ label, href, Icon, tone }) => (
