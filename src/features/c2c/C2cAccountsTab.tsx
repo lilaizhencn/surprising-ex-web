@@ -111,6 +111,7 @@ export function C2cAccountsTab({
     ? selectedMethod
     : (matchingMethods[0]?.code ?? "")
   const activeMethodObj = matchingMethods.find((m) => m.code === activeMethod)
+  const activeMethodName = activeMethodObj ? t(activeMethodObj.label) : ""
 
   const accountNumberLabel =
     activeMethod === "BANK_TRANSFER"
@@ -416,7 +417,9 @@ export function C2cAccountsTab({
                 <div className="c2c-qr-head">
                   <span>
                     <QrCode size={13} aria-hidden="true" />
-                    {isZh ? "收款二维码（选填，推荐上传）" : "Payment QR Code (optional)"}
+                    {isZh
+                      ? `${activeMethodName}收款二维码（选填，推荐上传）`
+                      : `${activeMethodName} QR Code (optional)`}
                   </span>
                   {qrAttachmentId ? (
                     <span className="c2c-qr-ready-tag">
@@ -481,8 +484,8 @@ export function C2cAccountsTab({
                           ? "上传中…"
                           : "Uploading…"
                         : isZh
-                          ? "点击上传微信 / 支付宝收款码"
-                          : "Upload QR code image"}
+                          ? `点击上传${activeMethodName}收款码`
+                          : `Upload ${activeMethodName} QR code`}
                     </span>
                     <small>JPG / PNG · ≤5 MB</small>
                   </button>

@@ -74,7 +74,8 @@ function C2cWorkspace({
     if (initialConversation) setSelection(initialConversation)
   }, [initialConversation])
   const [more, setMore] = useState(false)
-  const [loading, setLoading] = useState(true)
+  const [loading, setLoading] = useState(false)
+  const [hasLoaded, setHasLoaded] = useState(false)
   const [error, setError] = useState("")
   const [chatError, setChatError] = useState("")
   const [revision, setRevision] = useState(0)
@@ -134,7 +135,10 @@ function C2cWorkspace({
               )
           })
           .finally(() => {
-            if (!abort.signal.aborted) setLoading(false)
+            if (!abort.signal.aborted) {
+              setLoading(false)
+              setHasLoaded(true)
+            }
           })
       },
       search ? 250 : 0,
@@ -276,8 +280,6 @@ function C2cWorkspace({
             ) : null}
             {enabled === false ? (
               <StateView kind="empty" message="C2C messaging is not enabled yet." />
-            ) : loading && (tab === "messages" ? !conversations.length : !orders.length) ? (
-              <StateView kind="loading" message="Loading…" />
             ) : tab === "messages" ? (
               conversations.length ? (
                 conversations.map((conversation) => (
@@ -319,7 +321,9 @@ function C2cWorkspace({
                   </button>
                 ))
               ) : !error ? (
-                <StateView kind="empty" message="" />
+                <div className="c2c-sidebar-empty" role="status" aria-busy={!hasLoaded && loading}>
+                  <EmptyStateGlyph />
+                </div>
               ) : null
             ) : orders.length ? (
               orders.map((order) => (
@@ -348,7 +352,9 @@ function C2cWorkspace({
                 </button>
               ))
             ) : !error ? (
-              <StateView kind="empty" message="" />
+              <div className="c2c-sidebar-empty" role="status" aria-busy={!hasLoaded && loading}>
+                <EmptyStateGlyph />
+              </div>
             ) : null}
             {more && enabled ? (
               <Button tone="ghost" loading={loading} onClick={() => void loadMore()}>
