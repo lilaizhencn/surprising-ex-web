@@ -152,7 +152,7 @@ export function TradeToast({
       }
     }
     if (!node.matches(":popover-open")) node.showPopover()
-    let remaining = 3000
+    let remaining = 4000
     let started = Date.now()
     let timer = window.setTimeout(onClose, remaining)
     const pause = () => {

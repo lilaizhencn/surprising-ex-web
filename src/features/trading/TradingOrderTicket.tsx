@@ -558,6 +558,17 @@ export function TradingOrderTicket({
       if (ownsCurrentSession()) setSubmitState(settledState)
     }
   }
+  const notifiedDisabledRef = useRef<string>("")
+  useEffect(() => {
+    if (!session || !productDisabled) {
+      notifiedDisabledRef.current = ""
+      return
+    }
+    const key = `${String(session.user.userId)}:${productLine}`
+    if (notifiedDisabledRef.current === key) return
+    notifiedDisabledRef.current = key
+    onNotice(t("This product account is not enabled."), true)
+  }, [session, productLine, productDisabled, onNotice])
   return (
     <aside className="trade-ticket">
       <div
@@ -1245,11 +1256,7 @@ export function TradingOrderTicket({
             : "—"}
         </span>
       </div>
-      {session && !accountReady && (
-        <p role="status">
-          {productDisabled ? t("This product account is not enabled.") : t("Account syncing")}
-        </p>
-      )}
+      {session && !accountReady && !productDisabled && <p role="status">{t("Account syncing")}</p>}
       {current && current.status === "TRADING" && isInPreExpiryCloseOnlyWindow(current) && (
         <p role="status">
           {t(

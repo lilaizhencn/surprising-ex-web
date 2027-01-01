@@ -113,7 +113,7 @@ it("shows zero for a missing settlement asset only in a ready account", () => {
 
 it("identifies a disabled product instead of waiting for a snapshot", () => {
   const html = render(signedIn, { current: market, accountReady: false, productDisabled: true })
-  expect(html).toContain("This product account is not enabled.")
+  expect(html).not.toContain("This product account is not enabled.")
   expect(html).toContain(">Unavailable<")
   expect(html).not.toContain("Account syncing")
 })
