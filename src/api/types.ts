@@ -672,8 +672,23 @@ export const KycProfileSchema = z
   })
   .passthrough()
   .nullable()
+export const KycRecognizedSchema = z
+  .object({
+    country: z.string().nullable().optional(),
+    documentType: z.string().nullable().optional(),
+    documentIssuedOn: z.string().nullable().optional(),
+    documentExpiresOn: z.string().nullable().optional(),
+    addressIssuedOn: z.string().nullable().optional(),
+    source: z.string().nullable().optional(),
+  })
+  .nullable()
+  .optional()
 export const KycDocumentSchema = z
-  .object({ documentId: PositiveInt64Schema, userId: PositiveInt64Schema })
+  .object({
+    documentId: PositiveInt64Schema,
+    userId: PositiveInt64Schema,
+    recognized: KycRecognizedSchema,
+  })
   .passthrough()
 export const KycProviderSchema = z.object({
   provider: z.enum(["SELF", "SUMSUB", "VERIFF"]),

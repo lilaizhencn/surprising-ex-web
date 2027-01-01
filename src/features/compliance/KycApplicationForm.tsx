@@ -1,4 +1,19 @@
-import { Check, FileCheck, Trash2, Upload, UserRound } from "lucide-react"
+import {
+  BookOpen,
+  Building2,
+  Car,
+  Check,
+  Crown,
+  FileBadge,
+  FileCheck,
+  IdCard,
+  Shield,
+  ShieldCheck,
+  Sparkles,
+  Trash2,
+  Upload,
+  UserRound,
+} from "lucide-react"
 import { useCallback, useEffect, useMemo, useRef, useState } from "react"
 import { submitKyc, uploadKycDocument } from "../../api/endpoints"
 import { type Country, deleteKycDraft, loadCountries } from "../../api/kyc"
@@ -10,14 +25,39 @@ import { contentLocale } from "../../i18n/locales"
 import "./KycApplicationForm.css"
 
 type Row = Awaited<ReturnType<typeof submitKyc>>
-type UploadedDocument = { id: string; name: string; file: File }
+type RecognizedInfo = {
+  readonly country?: string | null | undefined
+  readonly documentType?: string | null | undefined
+  readonly documentIssuedOn?: string | null | undefined
+  readonly documentExpiresOn?: string | null | undefined
+  readonly addressIssuedOn?: string | null | undefined
+  readonly source?: string | null | undefined
+}
+type UploadedDocument = {
+  id: string
+  name: string
+  file: File
+  recognized?: RecognizedInfo | null | undefined
+}
 type Slot = {
   type: string
   title: string
-  hint: string
   key?: string
-  example: "front" | "back" | "selfie" | "passport" | "bill" | "business"
 }
+
+const DOC_OPTIONS = [
+  { value: "ID_CARD", label: "Identity card", icon: IdCard },
+  { value: "PASSPORT", label: "Passport", icon: BookOpen },
+  { value: "DRIVING_LICENSE", label: "Driving licence", icon: Car },
+  { value: "RESIDENCE_PERMIT", label: "Residence permit", icon: FileBadge },
+] as const
+
+const LEVEL_META: Record<string, { label: string; icon: typeof Shield }> = {
+  BASIC: { label: "Basic", icon: Shield },
+  STANDARD: { label: "Standard", icon: ShieldCheck },
+  ENHANCED: { label: "Enhanced", icon: Crown },
+}
+
 export function KycApplicationForm({
   provider,
   verificationOptions,
@@ -28,19 +68,39 @@ export function KycApplicationForm({
   readonly onSubmitted: (response: Row) => void
 }) {
   const locale = useLocale()
+  const isZh = locale.toLowerCase().startsWith("zh")
   const regionNames = useMemo(
     () => new Intl.DisplayNames([contentLocale(locale)], { type: "region" }),
     [locale],
   )
+  const applicantTypes = useMemo(() => {
+    const seen = new Set<string>()
+    const list: string[] = []
+    for (const option of verificationOptions) {
+      if (!seen.has(option.applicantType)) {
+        seen.add(option.applicantType)
+        list.push(option.applicantType)
+      }
+    }
+    return list
+  }, [verificationOptions])
+
+  const defaultApplicant = applicantTypes.includes("INDIVIDUAL")
+    ? "INDIVIDUAL"
+    : (applicantTypes[0] ?? "")
+  const defaultLevel =
+    verificationOptions.find((o) => o.applicantType === defaultApplicant)?.kycLevel ?? ""
+
   const [countries, setCountries] = useState<Country[]>([])
   const [country, setCountry] = useState("")
-  const [type, setType] = useState("")
-  const [applicant, setApplicant] = useState("")
-  const [level, setLevel] = useState("")
+  const [type, setType] = useState("ID_CARD")
+  const [applicant, setApplicant] = useState(defaultApplicant)
+  const [level, setLevel] = useState(defaultLevel)
   const [proof, setProof] = useState("")
   const [expiry, setExpiry] = useState("")
   const [documentIssued, setDocumentIssued] = useState("")
   const [issued, setIssued] = useState("")
+  const [autoFilledFields, setAutoFilledFields] = useState<string[]>([])
   const [files, setFiles] = useState<Record<string, UploadedDocument>>({})
   const [error, setError] = useState("")
   const [busy, setBusy] = useState(false)
@@ -52,11 +112,13 @@ export function KycApplicationForm({
   const submitting = useRef(false)
   const fileOperations = useRef(0)
   const lifetime = useRef<AbortController | null>(null)
+
   useEffect(() => {
     const abort = new AbortController()
     lifetime.current = abort
     return () => abort.abort()
   }, [])
+
   const reloadCountries = useCallback(() => {
     countryRequest.current?.abort()
     const abort = new AbortController()
@@ -76,41 +138,26 @@ export function KycApplicationForm({
         if (!abort.signal.aborted) setCountryLoading(false)
       })
   }, [])
+
   useEffect(() => {
     reloadCountries()
     return () => countryRequest.current?.abort()
   }, [reloadCountries])
+
+  const levelsForApplicant = useMemo(
+    () => verificationOptions.filter((option) => option.applicantType === applicant),
+    [verificationOptions, applicant],
+  )
+
   const slots: Slot[] =
     type === "ID_CARD"
       ? [
-          {
-            type: "ID_CARD_FRONT",
-            title: "Identity card — front",
-            hint: "Show the portrait, full name and document number. Keep all four corners visible.",
-            example: "front",
-          },
-          {
-            type: "ID_CARD_BACK",
-            title: "Identity card — back",
-            hint: "Show the issuing authority and validity dates. Do not crop or cover any details.",
-            example: "back",
-          },
-          {
-            type: "ID_CARD_SELFIE",
-            title: "Photo holding your identity card",
-            hint: "Show your face and the front of your identity card together. Keep both clear and unobstructed.",
-            example: "selfie",
-          },
+          { type: "ID_CARD_FRONT", title: "Identity card — front" },
+          { type: "ID_CARD_BACK", title: "Identity card — back" },
+          { type: "ID_CARD_SELFIE", title: "Photo holding your identity card" },
         ]
       : type === "PASSPORT"
-        ? [
-            {
-              type: "PASSPORT",
-              title: "Passport — personal details page",
-              hint: "Upload the page with your portrait, full name, passport number and expiry date. Your passport must be valid.",
-              example: "passport",
-            },
-          ]
+        ? [{ type: "PASSPORT", title: "Passport — personal details page" }]
         : type
           ? [
               {
@@ -119,19 +166,15 @@ export function KycApplicationForm({
                   type === "DRIVING_LICENSE"
                     ? "Driving licence — front"
                     : "Residence permit — front",
-                hint: "Show the portrait, full name and document number. Keep all four corners visible.",
-                example: "front",
               },
               {
                 type: `${type}_BACK`,
                 title:
                   type === "DRIVING_LICENSE" ? "Driving licence — back" : "Residence permit — back",
-                hint: "Show the issuing authority and validity dates. Do not crop or cover any details.",
-                example: "back",
               },
             ]
           : []
-  if (level && level !== "BASIC" && proof)
+  if (level && level !== "BASIC" && proof) {
     slots.push({
       type: "ADDRESS_PROOF",
       key: `ADDRESS_PROOF_${proof}`,
@@ -141,23 +184,21 @@ export function KycApplicationForm({
           : proof === "BANK_STATEMENT"
             ? "Bank statement"
             : "Government residence certificate",
-      hint: "Issued within the last three months. Show your full name, residential address, issuer and issue date on the same document.",
-      example: "bill",
     })
-  if (applicant === "BUSINESS")
+  }
+  if (applicant === "BUSINESS") {
     slots.push({
       type: "BUSINESS_LICENSE",
       title: "Business registration certificate",
-      hint: "Show the full registered company name, registration number and issuing authority. Upload all relevant pages as one PDF.",
-      example: "business",
     })
-  if (type && level === "ENHANCED" && type !== "ID_CARD")
+  }
+  if (type && level === "ENHANCED" && type !== "ID_CARD") {
     slots.push({
       type: "FACE_IMAGE",
       title: "Face photograph",
-      hint: "Face the camera in good lighting. Do not cover your face or use filters.",
-      example: "selfie",
     })
+  }
+
   const today = new Date().toISOString().slice(0, 10)
   const oldest = new Date(`${today}T00:00:00Z`)
   const day = oldest.getUTCDate()
@@ -165,6 +206,40 @@ export function KycApplicationForm({
   oldest.setUTCMonth(oldest.getUTCMonth() - 3)
   const last = new Date(Date.UTC(oldest.getUTCFullYear(), oldest.getUTCMonth() + 1, 0)).getUTCDate()
   oldest.setUTCDate(Math.min(day, last))
+  const oldestStr = oldest.toISOString().slice(0, 10)
+
+  const applyRecognized = useCallback(
+    (recognized: RecognizedInfo | null | undefined) => {
+      if (!recognized) return
+      const filled: string[] = []
+      if (recognized.country && !country && countries.some((c) => c.code === recognized.country)) {
+        setCountry(recognized.country)
+        filled.push(isZh ? "国家/地区" : "Country")
+      }
+      if (recognized.documentIssuedOn && !documentIssued && recognized.documentIssuedOn <= today) {
+        setDocumentIssued(recognized.documentIssuedOn)
+        filled.push(isZh ? "签发日期" : "Issue date")
+      }
+      if (recognized.documentExpiresOn && !expiry && recognized.documentExpiresOn >= today) {
+        setExpiry(recognized.documentExpiresOn)
+        filled.push(isZh ? "有效期" : "Expiry date")
+      }
+      if (
+        recognized.addressIssuedOn &&
+        !issued &&
+        recognized.addressIssuedOn >= oldestStr &&
+        recognized.addressIssuedOn <= today
+      ) {
+        setIssued(recognized.addressIssuedOn)
+        filled.push(isZh ? "地址证明日期" : "Address date")
+      }
+      if (filled.length > 0) {
+        setAutoFilledFields((prev) => Array.from(new Set([...prev, ...filled])))
+      }
+    },
+    [country, countries, documentIssued, expiry, issued, isZh, oldestStr, today],
+  )
+
   const submit = async () => {
     const signal = lifetime.current?.signal
     if (!signal || signal.aborted || submitting.current || fileOperations.current > 0) return
@@ -195,11 +270,7 @@ export function KycApplicationForm({
       setError(t("Identity card issue date must be on or before today and not after expiry."))
       return
     }
-    if (
-      manual &&
-      level !== "BASIC" &&
-      (!issued || issued < oldest.toISOString().slice(0, 10) || issued > today)
-    ) {
+    if (manual && level !== "BASIC" && (!issued || issued < oldestStr || issued > today)) {
       setError(t("Address proof must be issued within the last three months."))
       return
     }
@@ -233,9 +304,10 @@ export function KycApplicationForm({
       if (!signal.aborted) setBusy(false)
     }
   }
+
   function renderSlots(items: Slot[]) {
     return items.length ? (
-      <div className="kyc-upload-slots">
+      <div className="kyc-upload-grid">
         {items.map((slot) => {
           const key = slot.key ?? slot.type
           return (
@@ -243,25 +315,30 @@ export function KycApplicationForm({
               key={key}
               slot={slot}
               file={files[key]}
+              isZh={isZh}
               onBusy={(delta) => {
                 fileOperations.current += delta
                 if (!lifetime.current?.signal.aborted) setLoadingFiles(fileOperations.current)
               }}
-              onChange={(file) =>
-                !lifetime.current?.signal.aborted &&
+              onChange={(file) => {
+                if (lifetime.current?.signal.aborted) return
                 setFiles((current) => {
                   const next = { ...current }
                   if (file) next[key] = file
                   else delete next[key]
                   return next
                 })
-              }
+                if (file?.recognized) {
+                  applyRecognized(file.recognized)
+                }
+              }}
             />
           )
         })}
       </div>
     ) : null
   }
+
   return (
     <form
       className="kyc-application"
@@ -270,132 +347,150 @@ export function KycApplicationForm({
         void submit()
       }}
     >
-      <div className="kyc-form-heading">
-        <h2>{t("Application details")}</h2>
-        <p>
-          {t(
-            "Use clear, complete and unedited documents. Your application will be reviewed after submission.",
-          )}
-        </p>
-      </div>
-      {countryLoading ? (
-        <p role="status" className="kyc-section-hint">
-          {t("Loading countries and regions…")}
-        </p>
-      ) : !countryError && !countries.length ? (
-        <p role="alert" className="inline-error">
-          {t("No countries or regions are available. Please retry later.")}
-          <Button tone="ghost" onClick={reloadCountries}>
-            {t("Retry")}
-          </Button>
-        </p>
-      ) : null}
       <fieldset disabled={busy || loadingFiles > 0 || countryLoading}>
-        <div className="grid-2">
-          <Field label={t("Country or region")}>
-            <DropdownSelect
-              value={country}
-              onChange={(event) => setCountry(event.target.value)}
-              aria-label={t("Country or region")}
-              searchable
-              searchPlaceholder={t("Search by country name")}
-              noResultsLabel={t("No matches")}
-              maxMenuWidth={320}
-            >
-              <option value="">{t("Select a country or region.")}</option>
-              {countries.map((row) => (
-                <option
-                  key={row.code}
-                  value={row.code}
-                  data-search={`${row.code} ${row.names.en} ${row.names.zh}`}
-                >{`${row.flag} ${locale === "en" || locale === "zh" ? row.names[locale] : regionNames.of(row.code)}`}</option>
-              ))}
-            </DropdownSelect>
-          </Field>
-          <Field label={t("Applicant type")}>
-            <DropdownSelect
-              value={applicant}
-              onChange={(event) => {
-                setApplicant(event.target.value)
-                setLevel("")
-              }}
-              aria-label={t("Applicant type")}
-            >
-              <option value="">{t("Please select")}</option>
-              {verificationOptions.some((option) => option.applicantType === "INDIVIDUAL") && (
-                <option value="INDIVIDUAL">{t("Individual")}</option>
-              )}
-              {verificationOptions.some((option) => option.applicantType === "BUSINESS") && (
-                <option value="BUSINESS">{t("Business")}</option>
-              )}
-            </DropdownSelect>
-          </Field>
-          <Field label={t("Verification level")}>
-            <DropdownSelect
-              value={level}
-              onChange={(event) => setLevel(event.target.value)}
-              aria-label={t("Verification level")}
-            >
-              <option value="">{t("Please select")}</option>
-              {verificationOptions
-                .filter((option) => option.applicantType === applicant)
-                .map((option) => (
-                  <option key={option.kycLevel} value={option.kycLevel}>
-                    {t(
-                      (
-                        { BASIC: "Basic", STANDARD: "Standard", ENHANCED: "Enhanced" } as Record<
-                          string,
-                          string
-                        >
-                      )[option.kycLevel] ?? option.kycLevel,
-                    )}
-                  </option>
-                ))}
-            </DropdownSelect>
-          </Field>
-        </div>
-        {countryError ? (
-          <p role="alert">
-            {countryError}{" "}
-            <button type="button" onClick={reloadCountries}>
-              {t("Retry")}
-            </button>
-          </p>
-        ) : null}
-        <section className="kyc-evidence-section">
-          <h2>{t("Identity document")}</h2>
-          <div
-            className={`grid-2 kyc-document-fields${type === "ID_CARD" ? " has-issue-date" : ""}`}
-          >
-            <Field label={t("Document type")}>
+        <section className="kyc-section">
+          <div className="kyc-section-head">
+            <h2>{t("Application details")}</h2>
+          </div>
+
+          <div className="kyc-selector-grid">
+            <div className="kyc-selector-group">
+              <span className="kyc-field-label">{t("Applicant type")}</span>
+              <div className="kyc-option-cards cols-2">
+                {applicantTypes.map((item) => {
+                  const active = applicant === item
+                  const Icon = item === "BUSINESS" ? Building2 : UserRound
+                  return (
+                    <button
+                      key={item}
+                      type="button"
+                      aria-pressed={active}
+                      className={`kyc-option-card${active ? " is-active" : ""}`}
+                      onClick={() => {
+                        setApplicant(item)
+                        const firstLevel =
+                          verificationOptions.find((o) => o.applicantType === item)?.kycLevel ?? ""
+                        setLevel(firstLevel)
+                      }}
+                    >
+                      <Icon size={16} aria-hidden="true" />
+                      <span>{t(item === "BUSINESS" ? "Business" : "Individual")}</span>
+                    </button>
+                  )
+                })}
+              </div>
+            </div>
+
+            <div className="kyc-selector-group">
+              <span className="kyc-field-label">{t("Verification level")}</span>
+              <div className="kyc-option-cards">
+                {levelsForApplicant.map((option) => {
+                  const active = level === option.kycLevel
+                  const meta = LEVEL_META[option.kycLevel] ?? {
+                    label: option.kycLevel,
+                    icon: Shield,
+                  }
+                  const Icon = meta.icon
+                  return (
+                    <button
+                      key={option.kycLevel}
+                      type="button"
+                      aria-pressed={active}
+                      className={`kyc-option-card${active ? " is-active" : ""}`}
+                      onClick={() => setLevel(option.kycLevel)}
+                    >
+                      <Icon size={15} aria-hidden="true" />
+                      <span>{t(meta.label)}</span>
+                    </button>
+                  )
+                })}
+              </div>
+            </div>
+          </div>
+
+          <div className="kyc-country-row">
+            <Field label={t("Country or region")}>
               <DropdownSelect
-                aria-label={t("Document type")}
-                value={type}
-                onChange={(event) => {
-                  setType(event.target.value)
-                  setExpiry("")
-                  setDocumentIssued("")
-                }}
+                value={country}
+                onChange={(event) => setCountry(event.target.value)}
+                aria-label={t("Country or region")}
+                searchable
+                searchPlaceholder={t("Search by country name")}
+                noResultsLabel={t("No matches")}
+                maxMenuWidth={320}
               >
-                <option value="">{t("Select an identity document")}</option>
-                <option value="ID_CARD">{t("Identity card")}</option>
-                <option value="PASSPORT">{t("Passport")}</option>
-                <option value="DRIVING_LICENSE">{t("Driving licence")}</option>
-                <option value="RESIDENCE_PERMIT">{t("Residence permit")}</option>
+                <option value="">{t("Select a country or region.")}</option>
+                {countries.map((row) => (
+                  <option
+                    key={row.code}
+                    value={row.code}
+                    data-search={`${row.code} ${row.names.en} ${row.names.zh}`}
+                  >{`${row.flag} ${locale === "en" || locale === "zh" ? row.names[locale] : regionNames.of(row.code)}`}</option>
+                ))}
               </DropdownSelect>
             </Field>
-            {manual && type === "ID_CARD" ? (
-              <Field label={t("Document issue date")}>
-                <DatePicker
-                  label={t("Document issue date")}
-                  value={documentIssued}
-                  onChange={setDocumentIssued}
-                  min="1900-01-01"
-                  max={expiry && expiry < today ? expiry : today}
-                />
-              </Field>
+          </div>
+          {countryError ? (
+            <p role="alert" className="inline-error">
+              {countryError}{" "}
+              <button type="button" onClick={reloadCountries}>
+                {t("Retry")}
+              </button>
+            </p>
+          ) : null}
+        </section>
+
+        <section className="kyc-section">
+          <div className="kyc-section-head">
+            <h2>{t("Identity document")}</h2>
+            {autoFilledFields.length > 0 ? (
+              <span className="kyc-autofill-pill">
+                <Sparkles size={12} aria-hidden="true" />
+                {isZh
+                  ? `已自动识别回填：${autoFilledFields.join("、")}`
+                  : `Auto-filled: ${autoFilledFields.join(", ")}`}
+              </span>
             ) : null}
-            {manual && type ? (
+          </div>
+
+          <div className="kyc-doc-type-grid">
+            {DOC_OPTIONS.map((opt) => {
+              const active = type === opt.value
+              const Icon = opt.icon
+              return (
+                <button
+                  key={opt.value}
+                  type="button"
+                  aria-pressed={active}
+                  className={`kyc-option-card${active ? " is-active" : ""}`}
+                  onClick={() => {
+                    setType(opt.value)
+                    setExpiry("")
+                    setDocumentIssued("")
+                  }}
+                >
+                  <Icon size={16} aria-hidden="true" />
+                  <span>{t(opt.label)}</span>
+                </button>
+              )
+            })}
+          </div>
+
+          {manual ? renderSlots(slots.filter((slot) => slot.type !== "ADDRESS_PROOF")) : null}
+
+          {manual && type ? (
+            <div className="kyc-date-grid">
+              {type === "ID_CARD" ? (
+                <Field label={t("Document issue date")}>
+                  <DatePicker
+                    label={t("Document issue date")}
+                    value={documentIssued}
+                    onChange={setDocumentIssued}
+                    min="1900-01-01"
+                    max={expiry && expiry < today ? expiry : today}
+                  />
+                </Field>
+              ) : null}
               <Field label={t("Document expiry date")}>
                 <DatePicker
                   label={t("Document expiry date")}
@@ -404,23 +499,16 @@ export function KycApplicationForm({
                   min={today}
                 />
               </Field>
-            ) : null}
-          </div>
-          {manual ? (
-            renderSlots(slots.filter((slot) => slot.type !== "ADDRESS_PROOF"))
-          ) : (
-            <p>{t("Your verification provider will collect and verify the required documents.")}</p>
-          )}
+            </div>
+          ) : null}
         </section>
+
         {manual && level && level !== "BASIC" ? (
-          <section className="kyc-evidence-section">
-            <h2>{t("Proof of address")}</h2>
-            <p className="kyc-section-hint">
-              {t(
-                "Separate from your identity document. Choose one recent document showing your name and residential address.",
-              )}
-            </p>
-            <div className="grid-2">
+          <section className="kyc-section">
+            <div className="kyc-section-head">
+              <h2>{t("Proof of address")}</h2>
+            </div>
+            <div className="kyc-date-grid">
               <Field label={t("Address proof type")}>
                 <DropdownSelect
                   aria-label={t("Address proof type")}
@@ -455,7 +543,7 @@ export function KycApplicationForm({
                     label={t("Proof of address issue date")}
                     value={issued}
                     onChange={setIssued}
-                    min={oldest.toISOString().slice(0, 10)}
+                    min={oldestStr}
                     max={today}
                   />
                 </Field>
@@ -464,32 +552,41 @@ export function KycApplicationForm({
             {renderSlots(slots.filter((slot) => slot.type === "ADDRESS_PROOF"))}
           </section>
         ) : null}
+
         {error ? (
           <p role="alert" className="inline-error">
             {error}
           </p>
         ) : null}
-        {manual && slots.length ? (
-          <p className="kyc-upload-progress" role="status">
-            {t("Required documents uploaded")}:{" "}
-            {slots.filter((slot) => files[slot.key ?? slot.type]).length} / {slots.length}
-          </p>
-        ) : null}
-        <Button type="submit" loading={busy} disabled={loadingFiles > 0 || !countries.length}>
-          {t("Submit for verification")}
-        </Button>
+
+        <div className="kyc-submit-bar">
+          {manual && slots.length ? (
+            <span className="kyc-upload-progress" role="status">
+              {t("Required documents uploaded")}:{" "}
+              <strong className="mono">
+                {slots.filter((slot) => files[slot.key ?? slot.type]).length} / {slots.length}
+              </strong>
+            </span>
+          ) : null}
+          <Button type="submit" loading={busy} disabled={loadingFiles > 0 || !countries.length}>
+            {t("Submit for verification")}
+          </Button>
+        </div>
       </fieldset>
     </form>
   )
 }
+
 function DocumentSlot({
   slot,
   file,
+  isZh,
   onChange,
   onBusy,
 }: {
   readonly slot: Slot
   readonly file: UploadedDocument | undefined
+  readonly isZh: boolean
   readonly onChange: (file?: UploadedDocument) => void
   readonly onBusy: (delta: number) => void
 }) {
@@ -500,6 +597,7 @@ function DocumentSlot({
   const mounted = useRef(true)
   const operation = useRef(false)
   const lifetime = useRef<AbortController | null>(null)
+
   useEffect(() => {
     const abort = new AbortController()
     lifetime.current = abort
@@ -509,6 +607,7 @@ function DocumentSlot({
       abort.abort()
     }
   }, [])
+
   useEffect(() => {
     if (!file) {
       setPreview("")
@@ -518,6 +617,7 @@ function DocumentSlot({
     setPreview(url)
     return () => URL.revokeObjectURL(url)
   }, [file])
+
   const upload = async (value: File) => {
     const signal = lifetime.current?.signal
     if (!signal || signal.aborted || operation.current) return
@@ -536,7 +636,12 @@ function DocumentSlot({
     try {
       const result = await uploadKycDocument(slot.type, value, signal)
       if (mounted.current) {
-        onChange({ id: result.documentId, name: value.name, file: value })
+        onChange({
+          id: result.documentId,
+          name: value.name,
+          file: value,
+          recognized: result.recognized ?? null,
+        })
       }
     } catch (reason) {
       if (mounted.current) setError(readError(reason))
@@ -546,6 +651,7 @@ function DocumentSlot({
       if (mounted.current) setBusy(false)
     }
   }
+
   const remove = async () => {
     const signal = lifetime.current?.signal
     if (!file || !signal || signal.aborted || operation.current) return
@@ -567,84 +673,82 @@ function DocumentSlot({
       onBusy(-1)
     }
   }
+
   return (
-    <section className="kyc-document-slot">
-      <div className="kyc-document-content">
-        <h3>{t(slot.title)}</h3>
-        <p>{t(slot.hint)}</p>
-        {file ? (
-          <div className="kyc-file-preview">
-            {preview && file.file.type.startsWith("image/") ? (
-              <img src={preview} alt={t(slot.title)} />
-            ) : (
-              <FileCheck size={32} />
-            )}
-            <span>
-              <Check size={16} />
-              {file.name}
-            </span>
-            {preview ? (
-              <a href={preview} target="_blank" rel="noopener noreferrer">
-                {t("View file")}
-              </a>
-            ) : null}
-            <Button
-              tone="ghost"
-              loading={busy}
-              aria-label={`${t("Remove")} ${t(slot.title)}`}
-              onClick={() => void remove()}
-            >
-              <Trash2 size={17} />
-              {t("Remove")}
-            </Button>
-          </div>
-        ) : (
-          <label className="kyc-file-drop">
-            <Upload size={24} />
-            <strong>{busy ? t("Uploading…") : t("Choose file")}</strong>
-            <small>{t("JPG, PNG or PDF · Up to 15 MB")}</small>
-            <input
-              ref={input}
-              type="file"
-              aria-label={t(slot.title)}
-              accept="image/jpeg,image/png,application/pdf"
-              disabled={busy}
-              onChange={(event) => {
-                const value = event.target.files?.[0]
-                if (value) void upload(value)
-                event.target.value = ""
-              }}
-            />
-          </label>
-        )}
-        {error ? (
-          <p role="alert" className="inline-error">
-            {error}
-          </p>
+    <div className={`kyc-upload-card${file ? " is-uploaded" : ""}`}>
+      <div className="kyc-upload-card-head">
+        <span className="kyc-upload-title">{t(slot.title)}</span>
+        {file?.recognized ? (
+          <span className="kyc-ocr-tag">
+            <Sparkles size={11} aria-hidden="true" />
+            {isZh ? "已识别" : "OCR"}
+          </span>
         ) : null}
       </div>
-      <div className="kyc-example">
-        <div className={`kyc-example-art ${slot.example}`} aria-hidden="true">
-          {slot.example === "selfie" ? <UserRound size={60} /> : null}
-          <div className="kyc-example-paper">
-            <div className="kyc-example-photo">
-              <UserRound size={25} />
+
+      {file ? (
+        <div className="kyc-file-preview">
+          {preview && file.file.type.startsWith("image/") ? (
+            <img src={preview} alt={t(slot.title)} />
+          ) : (
+            <span className="kyc-file-pdf-icon" aria-hidden="true">
+              <FileCheck size={24} />
+            </span>
+          )}
+          <div className="kyc-file-meta">
+            <span className="kyc-file-name">
+              <Check size={13} aria-hidden="true" />
+              {file.name}
+            </span>
+            <div className="kyc-file-actions">
+              {preview ? (
+                <a href={preview} target="_blank" rel="noopener noreferrer">
+                  {t("View file")}
+                </a>
+              ) : null}
+              <button
+                type="button"
+                className="kyc-file-remove"
+                disabled={busy}
+                aria-label={`${t("Remove")} ${t(slot.title)}`}
+                onClick={() => void remove()}
+              >
+                <Trash2 size={14} aria-hidden="true" />
+                {t("Remove")}
+              </button>
             </div>
-            <div className="kyc-example-lines">
-              <i />
-              <i />
-              <i />
-            </div>
-            <small>EXAMPLE</small>
           </div>
-          <Check className="kyc-example-check" size={20} />
         </div>
-        <strong>{t("Accepted example")}</strong>
-        <small>{t("Clear, complete and unedited")}</small>
-      </div>
-    </section>
+      ) : (
+        <label className="kyc-file-drop">
+          <Upload size={20} aria-hidden="true" />
+          <strong>
+            {busy ? t("Uploading…") : isZh ? "点击或拖拽上传 · 自动识别" : t("Choose file")}
+          </strong>
+          <small>JPG / PNG / PDF · ≤15 MB</small>
+          <input
+            ref={input}
+            type="file"
+            aria-label={t(slot.title)}
+            accept="image/jpeg,image/png,application/pdf"
+            disabled={busy}
+            onChange={(event) => {
+              const value = event.target.files?.[0]
+              if (value) void upload(value)
+              event.target.value = ""
+            }}
+          />
+        </label>
+      )}
+      {error ? (
+        <p role="alert" className="inline-error">
+          {error}
+        </p>
+      ) : null}
+    </div>
   )
 }
+
 function readError(reason: unknown) {
   return reason instanceof Error ? reason.message : t("Request failed. Please try again later.")
 }

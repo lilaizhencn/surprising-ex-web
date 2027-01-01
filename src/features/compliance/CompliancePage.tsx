@@ -6,8 +6,8 @@ import {
   loadKycProvider,
   refreshKycSession,
 } from "../../api/endpoints"
-import { Button, Panel } from "../../components/ui/Primitives"
-import { t } from "../../i18n"
+import { Button } from "../../components/ui/Primitives"
+import { t, useLocale } from "../../i18n"
 import { useSession } from "../../state/session"
 import { KycApplicationForm } from "./KycApplicationForm"
 import { launchSumsub, type SumsubInstance } from "./sumsub"
@@ -15,22 +15,49 @@ import "./KycApplicationForm.css"
 
 type Profile = Awaited<ReturnType<typeof loadKyc>>
 type Provider = Awaited<ReturnType<typeof loadKycProvider>>
+
 export function CompliancePage(_props: { readonly flow?: boolean }) {
   const session = useSession()
   return session ? (
     <AuthenticatedKyc key={String(session.user.userId)} />
   ) : (
-    <Panel className="kyc-result">
-      <ShieldCheck size={36} aria-hidden="true" />
-      <h1>{t("Identity Verification")}</h1>
-      <p>{t("Sign in to begin identity verification.")}</p>
-      <a className="button button-primary" href="/auth/login">
-        {t("Go to login")}
-      </a>
-    </Panel>
+    <div className="account-content kyc-page">
+      <section className="kyc-status-stage">
+        <span className="kyc-status-ring tone-neutral" aria-hidden="true">
+          <ShieldCheck size={32} />
+        </span>
+        <h1>{t("Identity Verification")}</h1>
+        <p>{t("Sign in to begin identity verification.")}</p>
+        <div className="kyc-result-actions">
+          <a className="button button-primary" href="/auth/login">
+            {t("Go to login")}
+          </a>
+        </div>
+      </section>
+    </div>
   )
 }
+
+function formatExpiryDate(iso: string | null | undefined, isZh: boolean): string {
+  if (!iso) return ""
+  const match = /^(\d{4})-(\d{2})-(\d{2})/.exec(iso.trim())
+  if (match) {
+    const year = Number(match[1])
+    if (year >= 2099) return isZh ? "长期有效" : "Permanent"
+    return `${match[1]}-${match[2]}-${match[3]}`
+  }
+  const date = new Date(iso)
+  if (Number.isNaN(date.getTime())) return ""
+  if (date.getUTCFullYear() >= 2099) return isZh ? "长期有效" : "Permanent"
+  const y = date.getUTCFullYear()
+  const m = String(date.getUTCMonth() + 1).padStart(2, "0")
+  const d = String(date.getUTCDate()).padStart(2, "0")
+  return `${y}-${m}-${d}`
+}
+
 function AuthenticatedKyc() {
+  const locale = useLocale()
+  const isZh = locale.toLowerCase().startsWith("zh")
   const [profile, setProfile] = useState<Profile>(null)
   const [provider, setProvider] = useState<Provider | null>(null)
   const [loading, setLoading] = useState(true)
@@ -47,6 +74,7 @@ function AuthenticatedKyc() {
   const actionBusy = useRef(false)
   const sdk = useRef<SumsubInstance | null>(null)
   const sdkRequest = useRef<AbortController | null>(null)
+
   useEffect(() => {
     const abort = new AbortController()
     lifetime.current = abort
@@ -56,6 +84,7 @@ function AuthenticatedKyc() {
       sdk.current = null
     }
   }, [])
+
   const load = useCallback(() => {
     readRequest.current?.abort()
     const abort = new AbortController()
@@ -96,19 +125,24 @@ function AuthenticatedKyc() {
         if (!abort.signal.aborted) setProviderLoading(false)
       })
   }, [])
+
   useEffect(() => {
     load()
     return () => readRequest.current?.abort()
   }, [load])
+
   const status = profile?.status ?? "UNVERIFIED"
   const expiry = profile?.expiresAt ? Date.parse(profile.expiresAt) : null
+  const expiryDateText = formatExpiryDate(profile?.expiresAt, isZh)
   const expired =
     status === "EXPIRED" || (status === "VERIFIED" && expiry !== null && expiry <= now)
+
   useEffect(() => {
     if (status !== "VERIFIED" || expiry === null || expiry <= now) return
     const timer = window.setTimeout(() => setNow(Date.now()), Math.min(expiry - now, 2_147_483_647))
     return () => window.clearTimeout(timer)
   }, [status, expiry, now])
+
   useEffect(() => {
     if (status !== "PENDING" || loading) return
     const abort = new AbortController()
@@ -133,6 +167,7 @@ function AuthenticatedKyc() {
       window.clearTimeout(timer)
     }
   }, [status, loading])
+
   useEffect(() => {
     if (status !== "PENDING") {
       sdkRequest.current?.abort()
@@ -141,6 +176,7 @@ function AuthenticatedKyc() {
       setSdkOpen(false)
     }
   }, [status])
+
   const retry = () => {
     sdkRequest.current?.abort()
     sdk.current?.destroy()
@@ -148,6 +184,7 @@ function AuthenticatedKyc() {
     setSdkOpen(false)
     load()
   }
+
   const resume = async () => {
     if (!lifetime.current || lifetime.current.signal.aborted || actionBusy.current || sdk.current)
       return
@@ -200,6 +237,7 @@ function AuthenticatedKyc() {
       if (!lifetime.current?.signal.aborted) setBusy(false)
     }
   }
+
   const simulate = async (decision: "APPROVED" | "REJECTED") => {
     const signal = lifetime.current?.signal
     if (!signal || signal.aborted || actionBusy.current) return
@@ -216,9 +254,11 @@ function AuthenticatedKyc() {
       if (!signal.aborted) setBusy(false)
     }
   }
+
   const canApply =
     status === "UNVERIFIED" || status === "EXPIRED" || (status === "REJECTED" && editing)
   const isVerified = status === "VERIFIED" && !expired
+
   return (
     <div className="account-content kyc-page">
       {!loading && !loadError && !isVerified ? (
@@ -231,52 +271,54 @@ function AuthenticatedKyc() {
                 aria-current={index === current ? "step" : undefined}
                 className={index < current ? "is-complete" : ""}
               >
-                <span>{index < current ? <Check size={15} aria-hidden="true" /> : index + 1}</span>
+                <span>{index < current ? <Check size={14} aria-hidden="true" /> : index + 1}</span>
                 {t(step)}
               </li>
             )
           })}
         </ol>
       ) : null}
+
       {loading ? (
-        <Panel className="kyc-result">
-          <div role="status" aria-busy="true">
-            <LoaderCircle className="spin" size={30} aria-hidden="true" />
-            <p>{t("Loading verification status…")}</p>
-          </div>
-        </Panel>
+        <section className="kyc-status-stage" role="status" aria-busy="true">
+          <LoaderCircle className="spin kyc-spinner" size={28} aria-hidden="true" />
+        </section>
       ) : loadError ? (
-        <Panel className="kyc-result">
-          <CircleAlert size={34} aria-hidden="true" />
+        <section className="kyc-status-stage">
+          <span className="kyc-status-ring tone-danger" aria-hidden="true">
+            <CircleAlert size={30} />
+          </span>
           <h2>{t("Verification status unavailable")}</h2>
-          <p role="alert">{loadError}</p>
-          <Button onClick={retry}>{t("Retry")}</Button>
-        </Panel>
-      ) : (status === "VERIFIED" || status === "EXPIRED") && !editing ? (
-        <Panel className={`kyc-result ${expired ? "" : "kyc-verified"}`}>
-          {expired ? (
-            <CircleAlert size={38} aria-hidden="true" />
-          ) : (
-            <ShieldCheck size={42} aria-hidden="true" />
-          )}
-          <h2>{t(expired ? "Verification has expired" : "Identity verified")}</h2>
-          <p>
-            {t(
-              expired
-                ? "Your verification is no longer current. Check the Help Center for guidance on updating your identity documents."
-                : "Your identity review is complete. You can view your assets or manage account security.",
-            )}
+          <p role="alert" className="kyc-status-sub">
+            {loadError}
           </p>
-          {expiry !== null ? (
+          <div className="kyc-result-actions">
+            <Button onClick={retry}>{t("Retry")}</Button>
+          </div>
+        </section>
+      ) : (status === "VERIFIED" || status === "EXPIRED") && !editing ? (
+        <section className="kyc-status-stage">
+          <span
+            className={`kyc-status-ring ${expired ? "tone-warning" : "tone-verified"}`}
+            aria-hidden="true"
+          >
+            {expired ? <CircleAlert size={34} /> : <ShieldCheck size={36} />}
+          </span>
+          <h2>
+            {expired
+              ? t("Verification has expired")
+              : isZh
+                ? "身份认证成功"
+                : t("Identity verified")}
+          </h2>
+          {expiryDateText ? (
             <p className="kyc-status-date">
-              {t("Valid until")}:{" "}
-              <time dateTime={profile?.expiresAt ?? undefined}>
-                {new Date(expiry).toLocaleString()}
-              </time>
+              {isZh ? "证件有效期至" : t("Valid until")}{" "}
+              <time dateTime={profile?.expiresAt ?? undefined}>{expiryDateText}</time>
             </p>
           ) : null}
-          <div className="button-row kyc-result-actions">
-            {expired ? (
+          {expired ? (
+            <div className="kyc-result-actions">
               <Button
                 onClick={() => {
                   setEditing(true)
@@ -285,48 +327,41 @@ function AuthenticatedKyc() {
               >
                 {t("Verify again")}
               </Button>
-            ) : (
-              <a className="button button-primary" href="/assets">
-                {t("View assets")}
-              </a>
-            )}
-            <a className="button button-outline" href="/security/account">
-              {t("Account security")}
-            </a>
-          </div>
-        </Panel>
+            </div>
+          ) : null}
+        </section>
       ) : status === "REJECTED" && !editing ? (
-        <Panel className="kyc-result">
-          <CircleAlert size={38} aria-hidden="true" />
+        <section className="kyc-status-stage">
+          <span className="kyc-status-ring tone-danger" aria-hidden="true">
+            <CircleAlert size={34} />
+          </span>
           <h2>{t("Verification was not approved")}</h2>
-          <p className="kyc-rejection">
-            {text(profile, "rejectionReason") ||
-              t("Your documents could not be verified. Please submit clear, valid documents.")}
-          </p>
-          <Button
-            onClick={() => {
-              setEditing(true)
-              setError("")
-            }}
-          >
-            {t("Verify again")}
-          </Button>
-        </Panel>
+          {text(profile, "rejectionReason") ? (
+            <p className="kyc-rejection">{text(profile, "rejectionReason")}</p>
+          ) : null}
+          <div className="kyc-result-actions">
+            <Button
+              onClick={() => {
+                setEditing(true)
+                setError("")
+              }}
+            >
+              {t("Verify again")}
+            </Button>
+          </div>
+        </section>
       ) : status === "PENDING" ? (
-        <Panel className="kyc-result">
-          <Clock size={38} aria-hidden="true" />
+        <section className="kyc-status-stage">
+          <span className="kyc-status-ring tone-warning" aria-hidden="true">
+            <Clock size={32} />
+          </span>
           <h2>{t("Verification in progress")}</h2>
-          <p>
-            {t(
-              "Your documents have been submitted. We will update this page when the review is complete.",
-            )}
-          </p>
           {error ? (
             <p role="alert" className="inline-error">
               {error}
             </p>
           ) : null}
-          <div className="button-row kyc-result-actions">
+          <div className="kyc-result-actions">
             {provider?.simulationEnabled === true ? (
               <>
                 <Button loading={busy} onClick={() => void simulate("APPROVED")}>
@@ -364,24 +399,30 @@ function AuthenticatedKyc() {
             </Button>
           ) : null}
           <div id="sumsub-websdk-container" />
-        </Panel>
+        </section>
       ) : providerLoading ? (
-        <Panel className="kyc-result">
-          <p role="status">{t("Loading verification requirements…")}</p>
-        </Panel>
+        <section className="kyc-status-stage" role="status" aria-busy="true">
+          <LoaderCircle className="spin kyc-spinner" size={28} aria-hidden="true" />
+        </section>
       ) : providerError || !provider ? (
-        <Panel className="kyc-result">
-          <CircleAlert size={34} aria-hidden="true" />
+        <section className="kyc-status-stage">
+          <span className="kyc-status-ring tone-danger" aria-hidden="true">
+            <CircleAlert size={30} />
+          </span>
           <h2>{t("Verification requirements unavailable")}</h2>
-          <p role="alert">{providerError}</p>
-          <Button onClick={retry}>{t("Retry")}</Button>
-        </Panel>
+          <p role="alert" className="kyc-status-sub">
+            {providerError}
+          </p>
+          <div className="kyc-result-actions">
+            <Button onClick={retry}>{t("Retry")}</Button>
+          </div>
+        </section>
       ) : (
-        <Panel>
+        <div className="kyc-form-stage">
           {status === "EXPIRED" ? (
             <div className="kyc-form-notice">
-              <CircleAlert size={20} aria-hidden="true" />
-              <p>{t("Verification has expired. Submit current documents to apply again.")}</p>
+              <CircleAlert size={16} aria-hidden="true" />
+              <span>{t("Verification has expired")}</span>
             </div>
           ) : null}
           <KycApplicationForm
@@ -393,15 +434,17 @@ function AuthenticatedKyc() {
               setError("")
             }}
           />
-        </Panel>
+        </div>
       )}
     </div>
   )
 }
+
 function text(row: Readonly<Record<string, unknown>> | null | undefined, key: string): string {
   const value = row?.[key]
   return typeof value === "string" || typeof value === "number" ? String(value) : ""
 }
+
 function readError(reason: unknown): string {
   return reason instanceof Error
     ? reason.message
