@@ -605,20 +605,20 @@ export function KycApplicationForm({
           ) : null}
         </section>
 
-        <section className="kyc-section">
-          <div className="kyc-section-head">
-            <h2>{isZh ? "上传证件附件" : t("Identity document")}</h2>
-            {autoFilledFields.length > 0 ? (
-              <span className="kyc-autofill-pill">
-                <Sparkles size={12} aria-hidden="true" />
-                {isZh
-                  ? `已自动识别回填：${autoFilledFields.join("、")}`
-                  : `Auto-filled: ${autoFilledFields.join(", ")}`}
-              </span>
-            ) : null}
-          </div>
+        {manual ? (
+          <section className="kyc-section">
+            <div className="kyc-section-head">
+              <h2>{isZh ? "上传证件附件" : t("Identity document")}</h2>
+              {autoFilledFields.length > 0 ? (
+                <span className="kyc-autofill-pill">
+                  <Sparkles size={12} aria-hidden="true" />
+                  {isZh
+                    ? `已自动识别回填：${autoFilledFields.join("、")}`
+                    : `Auto-filled: ${autoFilledFields.join(", ")}`}
+                </span>
+              ) : null}
+            </div>
 
-          {manual ? (
             <div className="kyc-upload-grid">
               {slots.map((slot) => {
                 const key = slot.key ?? slot.type
@@ -650,32 +650,32 @@ export function KycApplicationForm({
                 )
               })}
             </div>
-          ) : null}
 
-          {manual && type ? (
-            <div className="kyc-date-grid">
-              {type === "ID_CARD" ? (
-                <Field label={t("Document issue date")}>
+            {type ? (
+              <div className="kyc-date-grid">
+                {type === "ID_CARD" ? (
+                  <Field label={t("Document issue date")}>
+                    <DatePicker
+                      label={t("Document issue date")}
+                      value={documentIssued}
+                      onChange={setDocumentIssued}
+                      min="1900-01-01"
+                      max={expiry && expiry < today ? expiry : today}
+                    />
+                  </Field>
+                ) : null}
+                <Field label={t("Document expiry date")}>
                   <DatePicker
-                    label={t("Document issue date")}
-                    value={documentIssued}
-                    onChange={setDocumentIssued}
-                    min="1900-01-01"
-                    max={expiry && expiry < today ? expiry : today}
+                    label={t("Document expiry date")}
+                    value={expiry}
+                    onChange={setExpiry}
+                    min={today}
                   />
                 </Field>
-              ) : null}
-              <Field label={t("Document expiry date")}>
-                <DatePicker
-                  label={t("Document expiry date")}
-                  value={expiry}
-                  onChange={setExpiry}
-                  min={today}
-                />
-              </Field>
-            </div>
-          ) : null}
-        </section>
+              </div>
+            ) : null}
+          </section>
+        ) : null}
 
         <div className="kyc-submit-bar">
           {manual && slots.length ? (
