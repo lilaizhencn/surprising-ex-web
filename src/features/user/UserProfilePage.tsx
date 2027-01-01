@@ -7,11 +7,9 @@ import {
   ExternalLink,
   Handshake,
   IdCard,
-  Link2,
   Send,
   ShieldAlert,
   TrendingUp,
-  Unlink,
   Wallet,
   Zap,
 } from "lucide-react"
@@ -50,73 +48,57 @@ const TELEGRAM_CATEGORIES: readonly {
   readonly key: TelegramPrefKey
   readonly titleZh: string
   readonly titleEn: string
-  readonly descZh: string
-  readonly descEn: string
   readonly tone: string
   readonly icon: ReactNode
 }[] = [
   {
     key: "telegramSecurityAlert",
     titleZh: "安全告警",
-    titleEn: "Security alerts",
-    descZh: "新设备或异地登录、改密、2FA 变更与 API 密钥创建",
-    descEn: "New device logins, password or 2FA updates, and API key creation",
+    titleEn: "Security",
     tone: "amber",
-    icon: <ShieldAlert size={16} />,
+    icon: <ShieldAlert size={15} />,
   },
   {
     key: "telegramAssetTransfer",
     titleZh: "资产变动",
-    titleEn: "Asset movements",
-    descZh: "链上充币到账、提币审核与打币结果、账户划转通知",
-    descEn: "On-chain deposits, withdrawal status updates, and transfers",
+    titleEn: "Assets",
     tone: "emerald",
-    icon: <Wallet size={16} />,
+    icon: <Wallet size={15} />,
   },
   {
     key: "telegramLiquidationRisk",
-    titleZh: "风控与强平预警",
-    titleEn: "Margin & liquidation alerts",
-    descZh: "保证金率预警、强平触发与自动减仓（ADL）提醒",
-    descEn: "Margin ratio warnings, liquidation triggers, and ADL notices",
+    titleZh: "风控强平",
+    titleEn: "Risk & Liq",
     tone: "rose",
-    icon: <AlertTriangle size={16} />,
+    icon: <AlertTriangle size={15} />,
   },
   {
     key: "telegramTradingFill",
-    titleZh: "交易成交与策略",
-    titleEn: "Order fills & triggers",
-    descZh: "委托完全成交、止盈止损触发及网格策略状态变更",
-    descEn: "Order fills, TP/SL triggers, and grid strategy updates",
+    titleZh: "交易成交",
+    titleEn: "Fills",
     tone: "cyan",
-    icon: <Zap size={16} />,
+    icon: <Zap size={15} />,
   },
   {
     key: "telegramC2cOrder",
-    titleZh: "C2C 订单提醒",
-    titleEn: "C2C order updates",
-    descZh: "新订单创建、对方已付款、放币完成与申诉进展",
-    descEn: "New orders, buyer payment confirmations, release, and appeals",
+    titleZh: "C2C 订单",
+    titleEn: "C2C",
     tone: "violet",
-    icon: <Handshake size={16} />,
+    icon: <Handshake size={15} />,
   },
   {
     key: "telegramMarketVolatility",
-    titleZh: "行情异动提醒",
-    titleEn: "Market volatility",
-    descZh: "关注或持仓合约短时涨跌幅超过设定阈值时推送",
-    descEn: "Alerts when watched or held symbols move beyond your threshold",
+    titleZh: "行情异动",
+    titleEn: "Volatility",
     tone: "sky",
-    icon: <TrendingUp size={16} />,
+    icon: <TrendingUp size={15} />,
   },
   {
     key: "telegramKycStatus",
-    titleZh: "身份认证（KYC）",
-    titleEn: "Identity verification",
-    descZh: "身份认证审核结果及证件即将到期或过期提醒",
-    descEn: "KYC review outcomes and document expiration reminders",
+    titleZh: "身份认证",
+    titleEn: "KYC",
     tone: "teal",
-    icon: <IdCard size={16} />,
+    icon: <IdCard size={15} />,
   },
 ]
 
@@ -124,7 +106,7 @@ function ProviderGlyph({ provider }: { readonly provider: string }) {
   switch (provider) {
     case "GOOGLE":
       return (
-        <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true">
+        <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true">
           <path
             fill="#4285F4"
             d="M21.8 12.2c0-.7-.1-1.4-.2-2H12v3.8h5.5c-.2 1.2-1 2.3-2 3v2.5h3.3c1.9-1.8 3-4.4 3-7.3z"
@@ -145,7 +127,7 @@ function ProviderGlyph({ provider }: { readonly provider: string }) {
       )
     case "TELEGRAM":
       return (
-        <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true">
+        <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true">
           <path
             fill="#26A5E4"
             d="M20.7 4.4c.4-.2.8.1.7.6l-2.9 13.8c-.1.5-.6.8-1.1.5l-4.5-3.3-2.2 2.1c-.2.2-.6.1-.7-.2l-.8-4.5 8.2-7.4c.3-.2.1-.6-.2-.4L6.7 12l-3.9-1.2c-.5-.2-.5-.8 0-1l17.9-5.4z"
@@ -154,7 +136,7 @@ function ProviderGlyph({ provider }: { readonly provider: string }) {
       )
     case "X":
       return (
-        <svg viewBox="0 0 24 24" width="17" height="17" aria-hidden="true">
+        <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true">
           <path
             fill="currentColor"
             d="M18.2 3h3.3l-7.2 8.2L22.8 21h-6.6l-5.2-6.8L5 21H1.7l7.7-8.8L1.2 3H8l4.7 6.2L18.2 3zm-1.2 16.2h1.8L7.1 4.7H5.2l11.8 14.5z"
@@ -163,7 +145,7 @@ function ProviderGlyph({ provider }: { readonly provider: string }) {
       )
     case "INSTAGRAM":
       return (
-        <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true">
+        <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true">
           <defs>
             <linearGradient id="ig-grad" x1="0%" y1="100%" x2="100%" y2="0%">
               <stop offset="0%" stopColor="#FD5949" />
@@ -186,7 +168,7 @@ function ProviderGlyph({ provider }: { readonly provider: string }) {
         </svg>
       )
     default:
-      return <Link2 size={16} />
+      return null
   }
 }
 
@@ -197,7 +179,7 @@ function providerTitle(provider: string): string {
     case "TELEGRAM":
       return "Telegram"
     case "X":
-      return "X (Twitter)"
+      return "X"
     case "INSTAGRAM":
       return "Instagram"
     default:
@@ -254,22 +236,25 @@ export function UserProfilePage() {
     return () => controller.abort()
   }, [loadAll])
 
-  // Check OAuth callback query status (?bind=x&status=ok)
   useEffect(() => {
     const params = new URLSearchParams(window.location.search)
     const bind = params.get("bind")
     const status = params.get("status")
     if (!bind || !status) return
     const label = providerTitle(bind.toUpperCase())
-    if (status === "ok") {
-      notify(isZh ? `${label} 账号绑定成功` : `${label} account connected`)
-    } else {
-      notify(isZh ? `${label} 绑定未完成，请重试` : `${label} connection failed`, true)
-    }
+    notify(
+      status === "ok"
+        ? isZh
+          ? `${label} 绑定成功`
+          : `${label} connected`
+        : isZh
+          ? `${label} 绑定失败`
+          : `${label} connection failed`,
+      status !== "ok",
+    )
     window.history.replaceState({}, "", "/user/profile")
   }, [isZh, notify])
 
-  // Poll binding status while Telegram deep-link modal is open
   useEffect(() => {
     if (!telegramModal) return
     const timer = window.setInterval(() => {
@@ -282,11 +267,7 @@ export function UserProfilePage() {
             void loadNotificationPreferences()
               .then(setPrefs)
               .catch(() => {})
-            notify(
-              isZh
-                ? "Telegram 绑定成功，实时通知通道已自动开启"
-                : "Telegram connected and real-time notifications enabled",
-            )
+            notify(isZh ? "Telegram 绑定成功" : "Telegram connected")
           }
         })
         .catch(() => {})
@@ -294,12 +275,43 @@ export function UserProfilePage() {
     return () => window.clearInterval(timer)
   }, [telegramModal, isZh, notify])
 
-  const handleBind = async (record: SocialProviderRecord) => {
+  const handleLogoClick = async (record: SocialProviderRecord) => {
+    if (busyProvider) return
+    if (record.bound) {
+      const handle = record.username
+        ? `@${record.username.replace(/^@/, "")}`
+        : record.email || record.displayName || ""
+      const ok = await confirm({
+        title: isZh
+          ? `解绑 ${providerTitle(record.provider)}？`
+          : `Disconnect ${providerTitle(record.provider)}?`,
+        description: handle
+          ? `${handle}${record.provider === "TELEGRAM" ? (isZh ? "（解绑将关闭 Telegram 通知）" : " (disables Telegram alerts)") : ""}`
+          : isZh
+            ? "可随时重新绑定。"
+            : "You can reconnect anytime.",
+        confirmLabel: isZh ? "解绑" : "Disconnect",
+        danger: true,
+      })
+      if (!ok) return
+      setBusyProvider(record.provider)
+      try {
+        await unbindSocialProvider(record.provider)
+        notify(isZh ? `已解绑 ${providerTitle(record.provider)}` : "Disconnected")
+        await loadAll()
+      } catch (reason) {
+        notify(reason instanceof Error ? reason.message : t("Unable to disconnect."), true)
+      } finally {
+        setBusyProvider(null)
+      }
+      return
+    }
+
     if (!record.configured) {
       notify(
         isZh
-          ? `${providerTitle(record.provider)} 暂未配置应用密钥，配置后即可一键绑定`
-          : `${providerTitle(record.provider)} OAuth credentials are not configured yet`,
+          ? `${providerTitle(record.provider)} 暂未配置`
+          : `${providerTitle(record.provider)} not configured`,
         false,
       )
       return
@@ -318,12 +330,7 @@ export function UserProfilePage() {
       if (started.mode === "GOOGLE_ID_TOKEN" && started.googleClientId && started.stateToken) {
         const googleId = window.google?.accounts?.id
         if (!googleId) {
-          notify(
-            isZh
-              ? "请先在登录页或刷新页面加载 Google 授权组件后再试"
-              : "Google Identity script is not loaded yet",
-            true,
-          )
+          notify(isZh ? "请刷新页面后重试 Google 绑定" : "Refresh to load Google Sign-In", true)
           return
         }
         googleId.initialize({
@@ -336,7 +343,7 @@ export function UserProfilePage() {
             if (!resp.credential || !started.stateToken) return
             void completeGoogleBind(resp.credential, started.stateToken).then(
               () => {
-                notify(isZh ? "Google 账号绑定成功" : "Google account connected")
+                notify(isZh ? "Google 绑定成功" : "Google connected")
                 void loadAll()
               },
               (err: unknown) => {
@@ -349,35 +356,6 @@ export function UserProfilePage() {
       }
     } catch (reason) {
       notify(reason instanceof Error ? reason.message : t("Unable to start binding."), true)
-    } finally {
-      setBusyProvider(null)
-    }
-  }
-
-  const handleUnbind = async (record: SocialProviderRecord) => {
-    const ok = await confirm({
-      title: isZh
-        ? `解除 ${providerTitle(record.provider)} 绑定？`
-        : `Disconnect ${providerTitle(record.provider)}?`,
-      description:
-        record.provider === "TELEGRAM"
-          ? isZh
-            ? "解绑后将自动关闭 Telegram 实时通知推送，可随时重新绑定。"
-            : "Telegram real-time alerts will be turned off until you reconnect."
-          : isZh
-            ? "解绑后将无法使用该第三方账号快捷登录，可随时重新绑定。"
-            : "You can reconnect this provider anytime.",
-      confirmLabel: isZh ? "确认解绑" : "Disconnect",
-      danger: true,
-    })
-    if (!ok) return
-    setBusyProvider(record.provider)
-    try {
-      await unbindSocialProvider(record.provider)
-      notify(isZh ? `已解除 ${providerTitle(record.provider)} 绑定` : "Account disconnected")
-      await loadAll()
-    } catch (reason) {
-      notify(reason instanceof Error ? reason.message : t("Unable to disconnect."), true)
     } finally {
       setBusyProvider(null)
     }
@@ -403,14 +381,15 @@ export function UserProfilePage() {
     setTestingTelegram(true)
     try {
       const res = await sendTelegramTestNotification()
-      if (res.sent) {
-        notify(
-          isZh ? "测试通知已发送至您的 Telegram，请查收" : "Test alert delivered to your Telegram",
-        )
-      } else {
-        notify(res.reason || (isZh ? "发送失败，请检查绑定状态" : "Delivery failed"), true)
-        void loadAll()
-      }
+      notify(
+        res.sent
+          ? isZh
+            ? "测试消息已发送"
+            : "Test alert sent"
+          : res.reason || (isZh ? "发送失败" : "Delivery failed"),
+        !res.sent,
+      )
+      if (!res.sent) void loadAll()
     } catch (reason) {
       notify(reason instanceof Error ? reason.message : t("Test message failed."), true)
     } finally {
@@ -431,256 +410,167 @@ export function UserProfilePage() {
       ) : null}
 
       <Panel className="user-hero-card">
-        <div className="user-hero-identity">
-          <div className="user-hero-avatar" aria-hidden="true">
-            {displayName.trim().slice(0, 1).toUpperCase() || "U"}
+        <div className="user-hero-row">
+          <div className="user-hero-identity">
+            <div className="user-hero-avatar" aria-hidden="true">
+              {displayName.trim().slice(0, 1).toUpperCase() || "U"}
+            </div>
+            <div className="user-hero-meta">
+              <div className="user-hero-name-row">
+                <h1>{displayName}</h1>
+                <span className="user-vip-badge">
+                  <Crown size={12} aria-hidden="true" />
+                  VIP {vipLevel}
+                </span>
+              </div>
+              <div className="user-hero-sub-row">
+                {session?.user.email ? <span>{session.user.email}</span> : null}
+                <button
+                  type="button"
+                  className="user-uid-chip"
+                  onClick={() => {
+                    void navigator.clipboard.writeText(uidText).then(() => {
+                      setCopiedUid(true)
+                      window.setTimeout(() => setCopiedUid(false), 1800)
+                    })
+                  }}
+                >
+                  <span className="mono">UID {uidText}</span>
+                  {copiedUid ? <Check size={12} /> : <Copy size={12} />}
+                </button>
+              </div>
+            </div>
           </div>
-          <div className="user-hero-meta">
-            <div className="user-hero-name-row">
-              <h1>{displayName}</h1>
-              <span className="user-vip-badge">
-                <Crown size={12} aria-hidden="true" />
-                VIP {vipLevel}
-              </span>
-            </div>
-            <div className="user-hero-sub-row">
-              {session?.user.email ? <span>{session.user.email}</span> : null}
-              <button
-                type="button"
-                className="user-uid-chip"
-                onClick={() => {
-                  void navigator.clipboard.writeText(uidText).then(() => {
-                    setCopiedUid(true)
-                    window.setTimeout(() => setCopiedUid(false), 1800)
-                  })
-                }}
-              >
-                <span className="mono">UID {uidText}</span>
-                {copiedUid ? <Check size={12} /> : <Copy size={12} />}
-              </button>
-            </div>
+
+          <div className="social-logo-dock">
+            {loading && providers.length === 0
+              ? [0, 1, 2, 3].map((idx) => <span className="social-logo-skel" key={idx} />)
+              : providers.map((item) => {
+                  const title = providerTitle(item.provider)
+                  const handle = item.username
+                    ? `@${item.username.replace(/^@/, "")}`
+                    : item.email || item.displayName || ""
+                  const tip = item.bound
+                    ? `${title}${handle ? ` (${handle})` : ""} · ${isZh ? "已绑定，点击管理" : "Connected"}`
+                    : item.configured
+                      ? `${isZh ? "绑定" : "Connect"} ${title}`
+                      : `${title} · ${isZh ? "暂未配置" : "Not configured"}`
+                  return (
+                    <button
+                      key={item.provider}
+                      type="button"
+                      className={`social-logo-btn provider-${item.provider.toLowerCase()}${
+                        item.bound ? " is-bound" : ""
+                      }${!item.configured && !item.bound ? " is-unconfigured" : ""}`}
+                      title={tip}
+                      aria-label={tip}
+                      aria-pressed={item.bound}
+                      disabled={busyProvider === item.provider}
+                      onClick={() => void handleLogoClick(item)}
+                    >
+                      <ProviderGlyph provider={item.provider} />
+                      {item.bound ? (
+                        <span className="social-bound-dot" aria-hidden="true">
+                          <Check size={9} strokeWidth={3} />
+                        </span>
+                      ) : null}
+                    </button>
+                  )
+                })}
           </div>
         </div>
       </Panel>
 
-      <section className="user-section" aria-label={isZh ? "第三方账号绑定" : "Connected accounts"}>
-        <div className="user-section-head">
-          <h2>{isZh ? "第三方账号绑定" : "Connected accounts"}</h2>
-          <p>
-            {isZh
-              ? "绑定主流平台账号以支持快捷登录，绑定 Telegram 后即可开启交易所实时通知推送。"
-              : "Link third-party accounts for quick sign-in and connect Telegram to enable real-time alerts."}
-          </p>
-        </div>
-
-        <div className="social-binding-grid">
-          {loading && providers.length === 0
-            ? [0, 1, 2, 3].map((idx) => (
-                <Panel className="social-binding-card is-skeleton" key={idx}>
-                  <span className="social-skel-circle" />
-                  <span className="social-skel-line" />
-                </Panel>
-              ))
-            : providers.map((item) => {
-                const accountDesc = item.bound
-                  ? item.username
-                    ? `@${item.username.replace(/^@/, "")}`
-                    : item.email || item.displayName || (isZh ? "已绑定" : "Connected")
-                  : item.configured
-                    ? isZh
-                      ? "未绑定"
-                      : "Not connected"
-                    : isZh
-                      ? "暂未配置应用密钥"
-                      : "Pending OAuth setup"
-
-                return (
-                  <Panel className="social-binding-card" key={item.provider}>
-                    <div className="social-card-left">
-                      <span className={`social-brand-icon provider-${item.provider.toLowerCase()}`}>
-                        <ProviderGlyph provider={item.provider} />
-                      </span>
-                      <div className="social-card-meta">
-                        <div className="social-card-title-row">
-                          <strong>{providerTitle(item.provider)}</strong>
-                          <span
-                            className={`social-status-pill ${
-                              item.bound
-                                ? "tone-bound"
-                                : item.configured
-                                  ? "tone-idle"
-                                  : "tone-pending"
-                            }`}
-                          >
-                            {item.bound
-                              ? isZh
-                                ? "已绑定"
-                                : "Connected"
-                              : item.configured
-                                ? isZh
-                                  ? "未绑定"
-                                  : "Not linked"
-                                : isZh
-                                  ? "待配置"
-                                  : "Setup required"}
-                          </span>
-                        </div>
-                        <span className="social-card-sub">{accountDesc}</span>
-                      </div>
-                    </div>
-                    <div className="social-card-actions">
-                      {item.bound ? (
-                        <Button
-                          tone="outline"
-                          disabled={busyProvider === item.provider}
-                          onClick={() => void handleUnbind(item)}
-                        >
-                          <Unlink size={14} aria-hidden="true" />
-                          {isZh ? "解绑" : "Disconnect"}
-                        </Button>
-                      ) : (
-                        <Button
-                          tone={item.configured ? "primary" : "outline"}
-                          loading={busyProvider === item.provider}
-                          disabled={Boolean(busyProvider) || !item.configured}
-                          onClick={() => void handleBind(item)}
-                        >
-                          <Link2 size={14} aria-hidden="true" />
-                          {item.configured
-                            ? isZh
-                              ? "去绑定"
-                              : "Connect"
-                            : isZh
-                              ? "即将开放"
-                              : "Coming soon"}
-                        </Button>
-                      )}
-                    </div>
-                  </Panel>
-                )
-              })}
-        </div>
-      </section>
-
-      <section className="user-section" aria-label={isZh ? "Telegram 实时通知" : "Telegram alerts"}>
-        <div className="user-section-head">
-          <div className="user-section-title-row">
-            <h2>
-              <Bell size={18} aria-hidden="true" />
-              {isZh ? "Telegram 实时通知" : "Telegram real-time alerts"}
-            </h2>
+      <Panel className="tg-pref-panel">
+        <div className="tg-pref-header">
+          <div className="tg-pref-title">
+            <Bell size={16} aria-hidden="true" />
+            <strong>{isZh ? "Telegram 通知" : "Telegram Alerts"}</strong>
+            {telegramBound && telegramRecord?.username ? (
+              <span className="tg-handle-chip">@{telegramRecord.username.replace(/^@/, "")}</span>
+            ) : null}
+          </div>
+          <div className="tg-pref-header-right">
             {telegramBound ? (
+              <>
+                <Button
+                  tone="outline"
+                  loading={testingTelegram}
+                  disabled={testingTelegram}
+                  onClick={() => void handleTestTelegram()}
+                >
+                  <Send size={13} aria-hidden="true" />
+                  {isZh ? "测试" : "Test"}
+                </Button>
+                <input
+                  type="checkbox"
+                  {...({ switch: "" } as Record<string, string>)}
+                  className="ux-switch"
+                  aria-label={isZh ? "开启 Telegram 通知" : "Enable Telegram alerts"}
+                  checked={Boolean(prefs?.telegramEnabled)}
+                  disabled={savingPref === "telegramEnabled"}
+                  onChange={(event) => void togglePref("telegramEnabled", event.target.checked)}
+                />
+              </>
+            ) : telegramRecord ? (
               <Button
                 tone="outline"
-                loading={testingTelegram}
-                disabled={testingTelegram}
-                onClick={() => void handleTestTelegram()}
+                loading={busyProvider === "TELEGRAM"}
+                disabled={!telegramRecord.configured}
+                onClick={() => void handleLogoClick(telegramRecord)}
               >
-                <Send size={14} aria-hidden="true" />
-                {isZh ? "发送测试消息" : "Send test alert"}
+                <ProviderGlyph provider="TELEGRAM" />
+                {isZh ? "绑定 Telegram" : "Connect Telegram"}
               </Button>
             ) : null}
           </div>
-          <p>
-            {isZh
-              ? "通过官方 Telegram Bot 毫秒级推送安全、资产、风控强平、成交与 C2C 动态。"
-              : "Receive instant security, funding, margin risk, trade, and C2C alerts via our official Telegram Bot."}
-          </p>
         </div>
 
-        {!telegramBound ? (
-          <Panel className="tg-unbound-callout">
-            <div className="tg-unbound-copy">
-              <ProviderGlyph provider="TELEGRAM" />
-              <div>
-                <strong>
-                  {isZh ? "绑定 Telegram 后即可开启实时推送" : "Connect Telegram to enable alerts"}
-                </strong>
-                <p>
-                  {isZh
-                    ? "点击下方按钮跳转 Telegram Bot 并发送 /start，页面将自动完成绑定并解锁全部通知开关。"
-                    : "Open our Telegram Bot and tap Start; this page will detect the connection automatically."}
-                </p>
-              </div>
-            </div>
-            {telegramRecord ? (
-              <Button
-                loading={busyProvider === "TELEGRAM"}
-                disabled={!telegramRecord.configured}
-                onClick={() => void handleBind(telegramRecord)}
-              >
-                <ExternalLink size={14} aria-hidden="true" />
-                {isZh ? "立即绑定 Telegram" : "Connect Telegram"}
-              </Button>
-            ) : null}
-          </Panel>
-        ) : (
-          <Panel className="tg-pref-panel">
-            {telegramRecord?.botBlocked ? (
-              <div className="tg-blocked-banner" role="alert">
-                <AlertTriangle size={16} aria-hidden="true" />
-                <span>
-                  {isZh
-                    ? "检测到您已屏蔽或停用 Telegram Bot，请重新向 Bot 发送 /start 后点击「发送测试消息」恢复推送。"
-                    : "Our Telegram Bot appears blocked. Unblock it and send /start, then click Send test alert."}
-                </span>
-              </div>
-            ) : null}
+        {telegramRecord?.botBlocked ? (
+          <div className="tg-blocked-banner" role="alert">
+            <AlertTriangle size={15} aria-hidden="true" />
+            <span>
+              {isZh
+                ? "Bot 已被屏蔽，请在 Telegram 发送 /start 后点击「测试」恢复。"
+                : "Bot is blocked. Send /start in Telegram, then tap Test."}
+            </span>
+          </div>
+        ) : null}
 
-            <label className="tg-master-row">
-              <div className="tg-pref-info">
-                <strong>{isZh ? "开启 Telegram 实时通知" : "Enable Telegram notifications"}</strong>
-                <span>
-                  {isZh
-                    ? `当前接收账号：${telegramRecord?.username ? `@${telegramRecord.username.replace(/^@/, "")}` : telegramRecord?.displayName || "已绑定"}`
-                    : `Delivering to ${telegramRecord?.username ? `@${telegramRecord.username.replace(/^@/, "")}` : telegramRecord?.displayName || "connected account"}`}
-                </span>
-              </div>
+        <div
+          className={`tg-category-grid${
+            telegramBound && prefs?.telegramEnabled ? "" : " is-muted"
+          }`}
+        >
+          {TELEGRAM_CATEGORIES.map((cat) => (
+            <label className="tg-category-tile" key={cat.key}>
+              <span className={`tg-cat-icon tone-${cat.tone}`} aria-hidden="true">
+                {cat.icon}
+              </span>
+              <span className="tg-cat-label">{isZh ? cat.titleZh : cat.titleEn}</span>
               <input
                 type="checkbox"
                 {...({ switch: "" } as Record<string, string>)}
                 className="ux-switch"
-                checked={Boolean(prefs?.telegramEnabled)}
-                disabled={savingPref === "telegramEnabled"}
-                onChange={(event) => void togglePref("telegramEnabled", event.target.checked)}
+                checked={Boolean(prefs?.[cat.key])}
+                disabled={!telegramBound || !prefs?.telegramEnabled || savingPref === cat.key}
+                onChange={(event) => void togglePref(cat.key, event.target.checked)}
               />
             </label>
-
-            <div className={`tg-category-list${prefs?.telegramEnabled ? "" : " is-muted"}`}>
-              {TELEGRAM_CATEGORIES.map((cat) => (
-                <label className="tg-category-row" key={cat.key}>
-                  <span className={`tg-cat-icon tone-${cat.tone}`} aria-hidden="true">
-                    {cat.icon}
-                  </span>
-                  <div className="tg-pref-info">
-                    <strong>{isZh ? cat.titleZh : cat.titleEn}</strong>
-                    <span>{isZh ? cat.descZh : cat.descEn}</span>
-                  </div>
-                  <input
-                    type="checkbox"
-                    {...({ switch: "" } as Record<string, string>)}
-                    className="ux-switch"
-                    checked={Boolean(prefs?.[cat.key])}
-                    disabled={!prefs?.telegramEnabled || savingPref === cat.key}
-                    onChange={(event) => void togglePref(cat.key, event.target.checked)}
-                  />
-                </label>
-              ))}
-            </div>
-          </Panel>
-        )}
-      </section>
+          ))}
+        </div>
+      </Panel>
 
       {telegramModal ? (
         <StandardDialog
-          title={isZh ? "绑定 Telegram 账号" : "Connect Telegram"}
+          title={isZh ? "绑定 Telegram" : "Connect Telegram"}
           onClose={() => setTelegramModal(null)}
         >
           <div className="tg-bind-dialog-body">
             <p className="tg-bind-step-desc">
               {isZh
-                ? "点击下方按钮打开 Telegram 官方 Bot 并点击「开始 / Start」，完成后本页面将自动同步绑定状态（有效期 10 分钟）。"
-                : "Open our official Telegram Bot below and tap Start. This page will automatically detect completion."}
+                ? "打开官方 Bot 点击「Start」即可完成绑定，页面将自动刷新。"
+                : "Open the official Bot and tap Start to complete binding."}
             </p>
             <div className="tg-bind-actions">
               <a
@@ -690,26 +580,24 @@ export function UserProfilePage() {
                 rel="noopener noreferrer"
               >
                 <ExternalLink size={15} aria-hidden="true" />
-                {isZh ? "打开 Telegram 完成绑定" : "Open Telegram Bot"}
+                {isZh ? "打开 Telegram" : "Open Telegram"}
               </a>
               <Button
                 tone="outline"
                 onClick={() => {
                   if (!telegramModal.botDeepLink) return
                   void navigator.clipboard.writeText(telegramModal.botDeepLink).then(() => {
-                    notify(isZh ? "绑定链接已复制" : "Binding link copied")
+                    notify(isZh ? "链接已复制" : "Link copied")
                   })
                 }}
               >
                 <Copy size={14} aria-hidden="true" />
-                {isZh ? "复制链接" : "Copy link"}
+                {isZh ? "复制链接" : "Copy"}
               </Button>
             </div>
             <div className="tg-bind-waiting">
               <span className="tg-pulse-dot" aria-hidden="true" />
-              <span>
-                {isZh ? "等待 Telegram 确认中..." : "Waiting for Telegram confirmation..."}
-              </span>
+              <span>{isZh ? "等待确认中..." : "Waiting..."}</span>
             </div>
           </div>
         </StandardDialog>
