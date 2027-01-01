@@ -4,20 +4,27 @@ import {
   Bell,
   Check,
   CheckCheck,
+  ChevronLeft,
+  ChevronRight,
+  Inbox,
   Shield,
   TrendingUp,
   Wallet,
 } from "lucide-react"
-import { useEffect, useMemo, useRef, useState } from "react"
+import { useCallback, useEffect, useMemo, useRef, useState } from "react"
 import {
   loadNotifications,
   markAllNotificationsRead,
   markNotificationRead,
 } from "../../api/endpoints"
 import type { ApiNotification } from "../../api/types"
-import { Button, Panel, StateView } from "../../components/ui/Primitives"
-import { t } from "../../i18n"
+import { FloatingToast, type FloatingToastData } from "../../components/ui/FloatingToast"
+import { Button, StateView } from "../../components/ui/Primitives"
+import { t, useLocale } from "../../i18n"
 import { useSession } from "../../state/session"
+import "./NotificationsPage.css"
+
+const PAGE_SIZE = 10
 
 export function NotificationsPage() {
   const session = useSession()
@@ -25,28 +32,43 @@ export function NotificationsPage() {
     <AccountNotifications key={String(session.user.userId)} />
   ) : (
     <div className="container section notifications-page">
-      <Panel>
+      <div className="notifications-guest">
         <StateView kind="empty" message="Sign in to view account notifications." />
         <a className="button button-primary" href="/auth/login">
           {t("Go to login")}
         </a>
-      </Panel>
+      </div>
     </div>
   )
 }
 
+function formatCompactTime(raw?: string | null): string {
+  if (!raw) return "—"
+  const date = new Date(raw)
+  if (Number.isNaN(date.getTime())) return raw
+  const pad = (n: number) => String(n).padStart(2, "0")
+  return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())} ${pad(date.getHours())}:${pad(date.getMinutes())}:${pad(date.getSeconds())}`
+}
+
 function AccountNotifications() {
+  const locale = useLocale()
+  const isZh = locale.toLowerCase().startsWith("zh")
   const [rows, setRows] = useState<ApiNotification[] | null>(null)
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState("")
-  const [actionError, setActionError] = useState("")
+  const [toast, setToast] = useState<FloatingToastData | null>(null)
   const [busy, setBusy] = useState("")
   const [reload, setReload] = useState(0)
   const [categoryFilter, setCategoryFilter] = useState("ALL")
   const [unreadOnly, setUnreadOnly] = useState(false)
+  const [page, setPage] = useState(1)
   const writing = useRef(false)
   const pendingNavigationReads = useRef(new Set<string>())
   const lifetime = useRef<AbortController | null>(null)
+
+  const notify = useCallback((message: string, tone: FloatingToastData["tone"] = "error") => {
+    setToast({ id: Date.now(), message, tone })
+  }, [])
 
   useEffect(() => {
     const abort = new AbortController()
@@ -59,21 +81,24 @@ function AccountNotifications() {
     setRows(null)
     setLoading(true)
     setError("")
-    setActionError("")
     void loadNotifications(false, abort.signal)
       .then(
         (value) => {
           if (!abort.signal.aborted) setRows(value)
         },
         (reason) => {
-          if (!abort.signal.aborted) setError(readError(reason))
+          if (!abort.signal.aborted) {
+            const msg = readError(reason)
+            setError(msg)
+            notify(msg, "error")
+          }
         },
       )
       .finally(() => {
         if (!abort.signal.aborted) setLoading(false)
       })
     return () => abort.abort()
-  }, [reload])
+  }, [reload, notify])
 
   const unreadCount = useMemo(() => rows?.filter((row) => !row.readAt).length ?? 0, [rows])
 
@@ -91,12 +116,19 @@ function AccountNotifications() {
     })
   }, [rows, unreadOnly, categoryFilter])
 
+  const totalCount = visibleRows.length
+  const totalPages = Math.max(1, Math.ceil(totalCount / PAGE_SIZE))
+  const currentPage = Math.min(page, totalPages)
+  const pagedRows = useMemo(() => {
+    const start = (currentPage - 1) * PAGE_SIZE
+    return visibleRows.slice(start, start + PAGE_SIZE)
+  }, [visibleRows, currentPage])
+
   const mark = async (id?: string) => {
     const signal = lifetime.current?.signal
     if (!signal || signal.aborted || writing.current || loading) return
     writing.current = true
     setBusy(id ?? "all")
-    setActionError("")
     try {
       if (id) {
         const updated = await markNotificationRead(id, signal)
@@ -115,10 +147,11 @@ function AccountNotifications() {
             (current) => current?.map((item) => (item.readAt ? item : { ...item, readAt })) ?? null,
           )
           window.dispatchEvent(new Event("surprising-notifications-updated"))
+          notify(isZh ? "已全部标为已读" : "All notifications marked as read", "success")
         }
       }
     } catch (reason) {
-      if (!signal.aborted) setActionError(readError(reason))
+      if (!signal.aborted) notify(readError(reason), "error")
     } finally {
       writing.current = false
       if (!signal.aborted) setBusy("")
@@ -155,162 +188,204 @@ function AccountNotifications() {
 
   return (
     <div className="container section notifications-page">
-      <div className="page-heading notifications-header">
-        <div>
-          <span className="eyebrow">AETERN · {t("Notifications")}</span>
-          <div className="notifications-title-row">
-            <h1>{t("Notifications")}</h1>
-            {unreadCount > 0 ? (
-              <span className="notifications-unread-badge" role="status">
-                {unreadCount} {t("Unread")}
-              </span>
-            ) : null}
-          </div>
-        </div>
-        <Button
-          tone="outline"
-          disabled={loading || !unreadCount || Boolean(busy)}
-          loading={busy === "all"}
-          onClick={() => void mark()}
-        >
-          <CheckCheck size={16} aria-hidden="true" />
-          {t("Mark all read")}
-        </Button>
-      </div>
+      <FloatingToast toast={toast} onDismiss={() => setToast(null)} />
 
-      {actionError ? (
-        <p className="inline-error content-notice" role="alert">
-          {actionError}
-        </p>
-      ) : null}
-
-      <Panel>
-        {!loading && !error && rows && rows.length > 0 ? (
-          <div className="notifications-controls">
-            <fieldset className="announcement-filter-pills" aria-label={t("Notifications")}>
-              <button
-                type="button"
-                className={`announcement-pill ${categoryFilter === "ALL" ? "active" : ""}`}
-                aria-pressed={categoryFilter === "ALL"}
-                onClick={() => setCategoryFilter("ALL")}
-              >
-                {t("All")}
-              </button>
-              {availableCategories.map((cat) => (
-                <button
-                  key={cat}
-                  type="button"
-                  className={`announcement-pill ${categoryFilter === cat ? "active" : ""}`}
-                  aria-pressed={categoryFilter === cat}
-                  onClick={() => setCategoryFilter(cat)}
-                >
-                  {t(categoryLabel(cat))}
-                </button>
-              ))}
-            </fieldset>
+      <div className="notifications-toolbar">
+        <div className="notifications-filters">
+          <div className="notifications-filter-pills">
             <button
               type="button"
-              className={`announcement-pill ${unreadOnly ? "active" : ""}`}
-              aria-pressed={unreadOnly}
-              onClick={() => setUnreadOnly((value) => !value)}
+              className={`notif-pill${categoryFilter === "ALL" ? " is-active" : ""}`}
+              aria-pressed={categoryFilter === "ALL"}
+              onClick={() => {
+                setCategoryFilter("ALL")
+                setPage(1)
+              }}
             >
-              {unreadOnly ? t("Show all") : t("Unread only")}
+              {t("All")}
             </button>
+            {availableCategories.map((cat) => (
+              <button
+                key={cat}
+                type="button"
+                className={`notif-pill${categoryFilter === cat ? " is-active" : ""}`}
+                aria-pressed={categoryFilter === cat}
+                onClick={() => {
+                  setCategoryFilter(cat)
+                  setPage(1)
+                }}
+              >
+                {t(categoryLabel(cat))}
+              </button>
+            ))}
           </div>
-        ) : null}
+          <button
+            type="button"
+            className={`notif-pill${unreadOnly ? " is-active" : ""}`}
+            aria-pressed={unreadOnly}
+            onClick={() => {
+              setUnreadOnly((value) => !value)
+              setPage(1)
+            }}
+          >
+            {unreadOnly ? t("Show all") : t("Unread only")}
+            {unreadCount > 0 ? <span className="notif-pill-count mono">{unreadCount}</span> : null}
+          </button>
+        </div>
 
-        {loading ? (
-          <div role="status" aria-busy="true">
-            <StateView kind="loading" message="Loading notifications" />
-            <span className="sr-only">{t("Loading notifications")}</span>
-          </div>
-        ) : error ? (
-          <StateView kind="error" message={error} retry={() => setReload((value) => value + 1)} />
-        ) : !rows?.length ? (
-          <StateView kind="empty" message="No notifications yet." />
-        ) : visibleRows.length === 0 ? (
-          <StateView kind="empty" message="No notifications yet." />
-        ) : (
-          <>
-            <div className="notification-list">
-              {visibleRows.map((row) => {
+        <div className="notifications-actions">
+          <Button
+            tone="outline"
+            disabled={loading || !unreadCount || Boolean(busy)}
+            loading={busy === "all"}
+            onClick={() => void mark()}
+          >
+            <CheckCheck size={15} aria-hidden="true" />
+            {t("Mark all read")}
+          </Button>
+        </div>
+      </div>
+
+      <div className="notifications-table-wrap">
+        <table className="data-table notifications-table">
+          <thead>
+            <tr>
+              <th>{isZh ? "类型" : "Type"}</th>
+              <th>{isZh ? "通知内容" : "Notification"}</th>
+              <th>{isZh ? "时间" : "Time"}</th>
+              <th>{isZh ? "状态" : "Status"}</th>
+              <th className="notifications-col-actions">{isZh ? "操作" : "Actions"}</th>
+            </tr>
+          </thead>
+          <tbody>
+            {loading ? (
+              <tr>
+                <td colSpan={5} className="table-empty-cell">
+                  <span className="notifications-loading-text" role="status">
+                    {t("Loading notifications")}
+                  </span>
+                </td>
+              </tr>
+            ) : error ? (
+              <tr>
+                <td colSpan={5} className="table-empty-cell">
+                  <div className="notifications-error-cell">
+                    <span>{error}</span>
+                    <Button tone="outline" onClick={() => setReload((v) => v + 1)}>
+                      {t("Retry")}
+                    </Button>
+                  </div>
+                </td>
+              </tr>
+            ) : pagedRows.length === 0 ? (
+              <tr>
+                <td colSpan={5} className="table-empty-cell">
+                  <div className="orders-empty-icon-box" aria-hidden="true">
+                    <span className="orders-empty-icon-circle">
+                      <Inbox size={20} />
+                    </span>
+                  </div>
+                </td>
+              </tr>
+            ) : (
+              pagedRows.map((row) => {
                 const routeLabel = row.route ? resolveNotificationRouteLabel(row.route) : null
                 const routeUrl = row.route ? resolveNotificationUrl(row.route, row.routeParams) : ""
                 const isUnread = !row.readAt
                 const isMarking = busy === row.notificationId
                 return (
-                  <article
+                  <tr
                     key={row.notificationId}
-                    className={`notification-card ${isUnread ? "is-unread" : "is-read"}`}
+                    className={`notif-row${isUnread ? " is-unread" : ""}`}
                   >
-                    <div
-                      className="notification-icon"
-                      data-category={row.category}
-                      aria-hidden="true"
-                    >
-                      <CategoryIcon category={row.category} />
-                    </div>
-                    <div className="notification-main">
-                      <div className="notification-header-row">
-                        <div className="notification-title-group">
-                          {isUnread ? (
-                            <span className="notification-dot" aria-hidden="true" />
-                          ) : null}
-                          <span className="notification-category-tag" data-category={row.category}>
-                            {t(categoryLabel(row.category))}
-                          </span>
-                          <h2>{row.title}</h2>
-                        </div>
-                        <time className="notification-time" dateTime={row.createdAt}>
-                          {new Date(row.createdAt).toLocaleString()}
-                        </time>
+                    <td className="notif-col-type">
+                      <span className="notif-cat-chip" data-category={row.category}>
+                        <CategoryIcon category={row.category} />
+                        <span>{t(categoryLabel(row.category))}</span>
+                      </span>
+                    </td>
+                    <td className="notif-col-content">
+                      <div className="notif-title-line">
+                        {isUnread ? <span className="notif-unread-dot" aria-hidden="true" /> : null}
+                        <strong className="notif-title">{row.title}</strong>
                       </div>
-                      <p className="notification-body">{row.body}</p>
-                      <div className="notification-footer">
-                        <div className="notification-status">
-                          {isUnread ? (
-                            <button
-                              type="button"
-                              className="notification-mark-btn"
-                              disabled={Boolean(busy)}
-                              onClick={() => void mark(row.notificationId)}
-                            >
-                              <Check size={14} aria-hidden="true" />
-                              {isMarking ? t("Updating read status…") : t("Mark read")}
-                            </button>
-                          ) : (
-                            <span className="notification-read-label">
-                              <Check size={14} aria-hidden="true" />
-                              {t("Read")}
-                            </span>
-                          )}
-                        </div>
+                      {row.body ? <p className="notif-body">{row.body}</p> : null}
+                    </td>
+                    <td className="notif-col-time mono">
+                      <time dateTime={row.createdAt}>{formatCompactTime(row.createdAt)}</time>
+                    </td>
+                    <td className="notif-col-status">
+                      <span className={`notif-status-pill ${isUnread ? "is-unread" : "is-read"}`}>
+                        {isUnread ? t("Unread") : t("Read")}
+                      </span>
+                    </td>
+                    <td className="notifications-col-actions">
+                      <div className="notif-row-actions">
+                        {isUnread ? (
+                          <button
+                            type="button"
+                            className="notif-action-btn"
+                            disabled={Boolean(busy)}
+                            onClick={() => void mark(row.notificationId)}
+                          >
+                            <Check size={13} aria-hidden="true" />
+                            <span>{isMarking ? "…" : t("Mark read")}</span>
+                          </button>
+                        ) : null}
                         {routeLabel && routeUrl ? (
                           <a
                             href={routeUrl}
-                            className="notification-route-link"
+                            className="notif-action-link"
                             onClick={() => {
                               if (isUnread) markOnNavigate(row.notificationId)
                             }}
                           >
-                            {t(routeLabel)}
-                            <ArrowUpRight size={14} aria-hidden="true" />
+                            <span>{t(routeLabel)}</span>
+                            <ArrowUpRight size={13} aria-hidden="true" />
                           </a>
+                        ) : !isUnread ? (
+                          <span className="notif-action-muted">—</span>
                         ) : null}
                       </div>
-                    </div>
-                  </article>
+                    </td>
+                  </tr>
                 )
-              })}
-            </div>
-            {rows.length === 100 ? (
-              <p className="muted content-limit-note">
-                {t("Showing the latest 100 notifications in this view.")}
-              </p>
-            ) : null}
-          </>
-        )}
-      </Panel>
+              })
+            )}
+          </tbody>
+        </table>
+      </div>
+
+      <div className="notifications-pagination">
+        <span className="notifications-page-info mono">
+          {isZh
+            ? `共 ${totalCount} 条 · 第 ${currentPage} / ${totalPages} 页`
+            : `${totalCount} total · Page ${currentPage} of ${totalPages}`}
+        </span>
+        <div className="notifications-page-controls">
+          <button
+            type="button"
+            className="notif-page-btn"
+            disabled={currentPage <= 1}
+            aria-label={isZh ? "上一页" : "Previous page"}
+            onClick={() => setPage((p) => Math.max(1, p - 1))}
+          >
+            <ChevronLeft size={14} aria-hidden="true" />
+          </button>
+          <span className="notif-page-current mono">
+            {currentPage} / {totalPages}
+          </span>
+          <button
+            type="button"
+            className="notif-page-btn"
+            disabled={currentPage >= totalPages}
+            aria-label={isZh ? "下一页" : "Next page"}
+            onClick={() => setPage((p) => Math.min(totalPages, p + 1))}
+          >
+            <ChevronRight size={14} aria-hidden="true" />
+          </button>
+        </div>
+      </div>
     </div>
   )
 }
@@ -318,18 +393,18 @@ function AccountNotifications() {
 function CategoryIcon({ category }: { readonly category: string }) {
   switch (category) {
     case "SECURITY":
-      return <Shield size={18} />
+      return <Shield size={13} aria-hidden="true" />
     case "RISK":
-      return <AlertTriangle size={18} />
+      return <AlertTriangle size={13} aria-hidden="true" />
     case "TRADING":
     case "TRADE":
     case "MARKET":
-      return <TrendingUp size={18} />
+      return <TrendingUp size={13} aria-hidden="true" />
     case "FUNDING":
     case "WALLET":
-      return <Wallet size={18} />
+      return <Wallet size={13} aria-hidden="true" />
     default:
-      return <Bell size={18} />
+      return <Bell size={13} aria-hidden="true" />
   }
 }
 
