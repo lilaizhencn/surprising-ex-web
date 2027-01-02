@@ -180,6 +180,14 @@ export function useRealtimeFeed(
       (raw) => {
         if (closed || raw.op === "authenticated") return
         if (
+          raw.productLine &&
+          raw.op !== "error" &&
+          publicLive.current.get(raw.productLine) !== true
+        ) {
+          publicLive.current.set(raw.productLine, true)
+          syncRealtimeState()
+        }
+        if (
           sessionKey &&
           userId &&
           String(raw.userId) === userId &&

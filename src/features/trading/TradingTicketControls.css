@@ -532,7 +532,7 @@
 .advanced-order-settings {
   margin: 10px 0;
   border-radius: var(--radius-sm);
-  background: var(--bg-elevated-1);
+  background: transparent;
   border: var(--hairline-width) solid var(--border-subtle);
   overflow: hidden;
   transition:
@@ -566,7 +566,7 @@
 .advanced-toggle-btn:hover,
 .advanced-order-settings.is-open .advanced-toggle-btn {
   color: var(--text-primary);
-  background: var(--bg-elevated-2);
+  background: color-mix(in srgb, var(--text-primary) 3%, transparent);
 }
 
 .advanced-toggle-title {
@@ -638,7 +638,7 @@
   min-width: 0;
   min-height: 36px;
   height: 36px;
-  background: var(--bg-elevated-2);
+  background: transparent;
   border: var(--hairline-width) solid var(--border-default);
   border-radius: var(--radius-xs);
   padding: 0 8px;

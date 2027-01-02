@@ -1558,16 +1558,41 @@
 }
 
 /* Transparent obsidian surfaces across Option Trading Workspace (keep popovers/modals solid opaque) */
+.option-workspace .option-top-bar,
 .option-workspace .option-header-bar,
+.option-workspace .option-underlying-tabs,
 .option-workspace .option-underlying-btn,
 .option-workspace .option-mode-switch,
+.option-workspace .option-help-btn,
 .option-workspace .option-header-action-btn,
 .option-workspace .option-expiry-bar,
+.option-workspace .option-expiry-tabs,
+.option-workspace .option-expiry-tabs button,
 .option-workspace .option-expiry-chip,
+.option-workspace .option-cycle-tag,
+.option-workspace .option-side-filter,
+.option-workspace .option-side-filter button,
+.option-workspace .option-filter-toggle,
+.option-workspace .option-filter-strip,
+.option-workspace .option-around-group,
+.option-workspace .option-around-group button,
+.option-workspace .option-chain-subbar,
 .option-workspace .option-chain-toolbar,
 .option-workspace .option-filter-group,
 .option-workspace .option-filter-btn,
 .option-workspace .option-chain-panel,
+.option-workspace .option-chain-scroll,
+.option-workspace .option-chain-table,
+.option-workspace .option-chain-table td,
+.option-workspace .option-chain-table tr,
+.option-workspace .option-expiry-group-bar,
+.option-workspace .option-empty-state,
+.option-workspace .option-chart-panel,
+.option-workspace .option-chart-head,
+.option-workspace .option-chart-periods,
+.option-workspace .option-chart-periods button,
+.option-workspace .option-chart-toggle,
+.option-workspace .option-chart-body,
 .option-workspace .option-order-pane,
 .option-workspace .option-ticket-card,
 .option-workspace .option-ticket-header,
@@ -1578,7 +1603,13 @@
 .option-workspace .option-greeks-box,
 .option-workspace .option-payoff-card,
 .option-workspace .option-pro-trades-card,
+.option-workspace .option-account-shell,
 .option-workspace .option-account-panel,
+.option-workspace .trade-account-tabs,
+.option-workspace .trade-account-body,
+.option-workspace .trade-account-body > .panel,
+.option-workspace .trade-orders-panel,
+.option-workspace .account-table-toolbar,
 .option-workspace .option-mini-chart-card,
 .option-workspace .option-mini-chart-periods button,
 .option-workspace .panel,
@@ -1591,13 +1622,20 @@
 
 .option-workspace .option-chain-table thead th,
 .option-workspace .option-chain-table tbody th.option-strike-col,
-.option-workspace .option-chain-table thead th.option-strike-col {
+.option-workspace .option-chain-table thead th.option-strike-col,
+.option-workspace .option-spot-pill {
   background: var(--bg-void) !important;
 }
 
 .option-workspace .option-expiry-chip.active,
+.option-workspace .option-expiry-tabs button.active,
+.option-workspace .option-underlying-btn.active,
 .option-workspace .option-mode-switch button.active,
+.option-workspace .option-side-filter button.active,
+.option-workspace .option-around-group button.active,
+.option-workspace .option-filter-toggle.active,
 .option-workspace .option-filter-btn.active,
+.option-workspace .option-chart-periods button.active,
 .option-workspace .option-mini-chart-periods button.active {
   background: color-mix(in srgb, var(--aurora-cyan) 12%, transparent) !important;
   border-color: var(--aurora-cyan) !important;

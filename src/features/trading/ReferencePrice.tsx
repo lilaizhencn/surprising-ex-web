@@ -23,7 +23,8 @@ export function ReferencePrice({
     const timer = window.setInterval(() => setNow(Date.now()), 1_000)
     return () => window.clearInterval(timer)
   }, [eventTime])
-  const fresh = connected && referencePriceFresh(eventTime, Math.max(now, Date.now()))
+  const currentNow = Math.max(now, Date.now())
+  const fresh = referencePriceFresh(eventTime, currentNow) && (connected || Boolean(eventTime))
   return fresh ? (
     children
   ) : (

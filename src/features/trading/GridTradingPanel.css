@@ -7,7 +7,7 @@
 
 .trade-pane-mode-tabs {
   display: flex;
-  background: var(--bg-elevated-2);
+  background: transparent;
   border: var(--hairline-width) solid var(--border-subtle);
   border-radius: var(--radius-xs);
   padding: var(--space-half);
