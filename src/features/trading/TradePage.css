@@ -598,7 +598,7 @@
   line-height: 1;
   font-variant-numeric: tabular-nums;
   color: var(--color-ink);
-  background: var(--bg-elevated-2);
+  background: transparent;
   border: 1px solid var(--color-border);
   border-radius: var(--radius-xs);
   display: inline-flex;
@@ -621,9 +621,18 @@
 .ticket-contract-settings > .dropdown-select:hover:not(:disabled),
 .ticket-contract-settings > .dropdown-select[aria-expanded="true"] {
   border-color: var(--color-primary);
-  background: var(--bg-elevated-3);
+  background: color-mix(in srgb, var(--aurora-cyan) 8%, transparent);
   color: var(--color-primary);
   box-shadow: var(--glow-1);
+}
+.trade-page input:not([type="checkbox"]):not([type="radio"]):not([type="range"]),
+.trade-page select,
+.trade-page .dropdown-select,
+.trade-page .field input,
+.trade-page .input-with-unit,
+.trade-page .ticket-input-shell,
+.trade-page .grid-input-box {
+  background: transparent !important;
 }
 .order-type-tabs {
   display: grid;

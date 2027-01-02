@@ -331,15 +331,33 @@ function AnnouncementCenter({
         ) : (
           <>
             {visible.length === 0 ? (
-              <div className="announcement-empty-state" role="status">
-                <EmptyStateGlyph />
-                {hasActiveFilter ? (
-                  <p>
-                    {unreadOnly
-                      ? t("No unread announcements on this page.")
-                      : t("No announcements match the current filter.")}
-                  </p>
-                ) : null}
+              <div className="announcement-empty-table-wrap">
+                <table className="data-table announcement-empty-table">
+                  <thead>
+                    <tr>
+                      <th>{t("Category")}</th>
+                      <th>{t("Title")}</th>
+                      <th>{t("Published")}</th>
+                      <th>{t("Status")}</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    <tr>
+                      <td colSpan={4} className="table-empty-cell">
+                        <div className="announcement-empty-state" role="status">
+                          <EmptyStateGlyph />
+                          {hasActiveFilter ? (
+                            <p>
+                              {unreadOnly
+                                ? t("No unread announcements on this page.")
+                                : t("No announcements match the current filter.")}
+                            </p>
+                          ) : null}
+                        </div>
+                      </td>
+                    </tr>
+                  </tbody>
+                </table>
               </div>
             ) : (
               <div className="announcement-layout">

@@ -1,6 +1,21 @@
 .markets-page {
   background: transparent;
 }
+.markets-page .panel,
+.markets-page .table-wrap,
+.markets-page .market-results,
+.markets-page .markets-table,
+.markets-page .markets-table thead,
+.markets-page .markets-table th,
+.markets-page .markets-table td,
+.markets-page .search-field,
+.markets-page .dropdown-select {
+  background: transparent !important;
+  box-shadow: none !important;
+}
+.markets-page .markets-table tbody tr:hover td {
+  background: color-mix(in srgb, var(--text-primary) 3%, transparent) !important;
+}
 .markets-page .page-heading {
   margin-bottom: var(--space-6);
 }
