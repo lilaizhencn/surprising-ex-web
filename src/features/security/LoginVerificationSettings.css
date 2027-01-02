@@ -82,7 +82,7 @@
   gap: var(--space-4);
   padding: var(--space-5);
   border-radius: var(--radius-md);
-  background: var(--bg-elevated-1);
+  background: transparent;
   border: var(--hairline-width) solid var(--border-subtle);
   transition: border-color 150ms var(--ease-standard);
 }
@@ -180,7 +180,8 @@
 }
 
 .sec-status-pill.tone-muted {
-  background: var(--bg-elevated-2);
+  background: transparent;
+  border: var(--hairline-width) solid var(--border-subtle);
   color: var(--text-tertiary);
 }
 
@@ -197,7 +198,7 @@
   gap: var(--space-3);
   padding: var(--space-4);
   border-radius: var(--radius-md);
-  background: var(--bg-elevated-1);
+  background: transparent;
   border: var(--hairline-width) solid var(--border-subtle);
   transition: border-color 150ms var(--ease-standard);
 }

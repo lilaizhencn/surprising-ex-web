@@ -40,9 +40,7 @@
 .affiliate-hero-card {
   display: grid;
   gap: 16px;
-  background:
-    radial-gradient(circle at 90% 10%, rgba(245, 196, 81, 0.08), transparent 45%),
-    var(--color-surface);
+  background: transparent;
   border-color: rgba(245, 196, 81, 0.22);
 }
 .affiliate-hero-top {
@@ -98,7 +96,7 @@
   height: 38px;
   padding: 0 6px 0 12px;
   border-radius: 8px;
-  background: var(--color-surface-elevated, rgba(10, 13, 24, 0.7));
+  background: transparent;
   border: 1px solid var(--color-border);
   min-width: 0;
 }
@@ -211,7 +209,7 @@
   padding: 0 10px;
   border: 1px solid var(--color-border);
   border-radius: 8px;
-  background: var(--color-surface);
+  background: transparent;
   color: inherit;
   font-size: 13px;
 }
@@ -223,7 +221,7 @@
   padding: 0 10px;
   border: 1px solid var(--color-border);
   border-radius: 8px;
-  background: var(--color-surface);
+  background: transparent;
   color: inherit;
   font-size: 12px;
   cursor: pointer;
@@ -265,15 +263,15 @@
   padding: 0 12px;
   border-radius: var(--radius-xs);
   border: var(--hairline-width) solid var(--border-subtle);
-  background: var(--bg-elevated-2);
+  background: transparent;
   color: var(--text-tertiary);
   transition:
     border-color 150ms var(--ease-standard),
     background-color 150ms var(--ease-standard);
 }
 .affiliate-search-box:focus-within {
-  border-color: var(--border-strong);
-  background: var(--bg-elevated-3);
+  border-color: var(--aurora-cyan);
+  background: transparent;
   color: var(--text-primary);
 }
 .affiliate-search-box input {
@@ -421,7 +419,7 @@
   width: 48px;
   height: 48px;
   border-radius: var(--radius-pill);
-  background: var(--bg-elevated-2);
+  background: transparent;
   border: var(--hairline-width) solid var(--border-subtle);
   color: var(--text-tertiary);
 }
@@ -494,7 +492,7 @@
   gap: 6px;
 }
 .affiliate-table tbody tr:hover {
-  background: var(--bg-elevated-2);
+  background: color-mix(in srgb, var(--text-primary) 4%, transparent);
 }
 .affiliate-pagination {
   display: flex;

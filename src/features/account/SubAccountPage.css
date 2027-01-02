@@ -38,7 +38,7 @@
   align-items: center;
   padding: 3px 9px;
   border-radius: var(--radius-pill);
-  background: var(--bg-elevated-2);
+  background: transparent;
   border: var(--hairline-width) solid var(--border-subtle);
   color: var(--text-secondary);
   font-size: 12px;
@@ -132,7 +132,7 @@
 }
 
 .sub-account-card {
-  background: var(--bg-elevated-1);
+  background: transparent;
   border: var(--hairline-width) solid var(--border-subtle);
   border-radius: var(--radius-md);
   padding: var(--space-4) var(--space-5);
@@ -291,7 +291,7 @@
   padding: 0 10px;
   border-radius: var(--radius-xs);
   border: var(--hairline-width) solid var(--border-subtle);
-  background: var(--bg-elevated-2);
+  background: transparent;
   color: var(--text-primary);
   font-size: 12px;
   font-weight: 500;
@@ -305,7 +305,7 @@
 
 .sub-action-btn:hover:not(:disabled),
 .sub-action-btn.active {
-  background: var(--bg-elevated-3);
+  background: color-mix(in srgb, var(--text-primary) 5%, transparent);
   border-color: var(--border-strong);
 }
 
@@ -342,7 +342,7 @@
 .sub-assets-expand-box {
   padding: var(--space-3) var(--space-4);
   border-radius: var(--radius-sm);
-  background: var(--bg-elevated-2);
+  background: transparent;
   border: var(--hairline-width) solid var(--border-subtle);
 }
 
@@ -352,7 +352,7 @@
 }
 
 .transfer-btn {
-  background: var(--bg-elevated-2);
+  background: transparent;
   border: var(--hairline-width) solid var(--border-subtle);
   color: var(--text-primary);
   padding: 4px 10px;
@@ -363,7 +363,7 @@
 }
 
 .transfer-btn:hover {
-  background: var(--bg-elevated-3);
+  background: color-mix(in srgb, var(--text-primary) 5%, transparent);
   border-color: var(--border-strong);
 }
 

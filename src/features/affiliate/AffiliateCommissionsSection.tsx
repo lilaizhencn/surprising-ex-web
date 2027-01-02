@@ -230,21 +230,23 @@ export function AffiliateCommissionsSection({
               placeholder={t("搜索结算币种 / 产品线")}
               ariaLabel={t("搜索结算记录")}
             />
-            <DropdownSelect
-              aria-label={t("筛选结算状态")}
-              value={payoutStatus}
-              onChange={(event) => {
-                setPayoutStatus(event.target.value)
-                setPayoutPage(1)
-              }}
-            >
-              <option value="ALL">{t("全部状态")}</option>
-              {Object.entries(statusText).map(([code, label]) => (
-                <option key={code} value={code}>
-                  {t(label)}
-                </option>
-              ))}
-            </DropdownSelect>
+            <div className="affiliate-product-select">
+              <DropdownSelect
+                aria-label={t("筛选结算状态")}
+                value={payoutStatus}
+                onChange={(event) => {
+                  setPayoutStatus(event.target.value)
+                  setPayoutPage(1)
+                }}
+              >
+                <option value="ALL">{t("全部状态")}</option>
+                {Object.entries(statusText).map(([code, label]) => (
+                  <option key={code} value={code}>
+                    {t(label)}
+                  </option>
+                ))}
+              </DropdownSelect>
+            </div>
           </div>
         </div>
 

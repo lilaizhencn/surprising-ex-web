@@ -1629,10 +1629,15 @@ export function OptionTradeWorkspace({
             quote={current ? (quotes[current.instrumentId] ?? null) : null}
             spotPrice={spotPrice}
             book={book}
-            candles={candles}
-            period={period}
-            onPeriodChange={onPeriodChange}
-            onLoadMoreCandles={onLoadMoreCandles}
+            latestTrade={
+              current
+                ? (recentTrades.find(
+                    (tr) => String(tr["instrumentId"] ?? "") === current.instrumentId,
+                  ) ??
+                  recentTrades[0] ??
+                  null)
+                : null
+            }
             assetScales={assetScales}
             balances={balances}
             positions={positions}

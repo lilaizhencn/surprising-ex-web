@@ -1707,18 +1707,29 @@
 .limit-price-control > .dropdown-select {
   flex: 1;
   min-width: 0;
-  border: 0;
+  border: 0 !important;
   background: transparent;
+  box-shadow: none !important;
+  outline: none !important;
 }
 .limit-price-control > .number-input:focus-within,
 .limit-price-control > .number-input:has(input:focus-visible) {
+  border: 0 !important;
   border-color: transparent;
   outline: none;
   box-shadow: none;
 }
-.limit-price-control .number-input input {
+.limit-price-control .number-input input,
+.trade-page .field .number-input input,
+.trade-page .field .number-input input:focus,
+.trade-page .field .number-input input:focus-visible,
+.trade-page .book-toolbar-field .dropdown-select {
   min-width: 0;
-  border: 0;
+  border: 0 !important;
+  outline: none !important;
+  box-shadow: none !important;
+}
+.limit-price-control .number-input input {
   padding: 0;
 }
 .bbo-toggle-wrap {

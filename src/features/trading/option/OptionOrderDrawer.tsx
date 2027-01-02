@@ -1,12 +1,11 @@
-import { AlertTriangle, BookOpen, LineChart, ShieldCheck, X } from "lucide-react"
+import { AlertTriangle, BookOpen, ShieldCheck, X } from "lucide-react"
 import { type CSSProperties, useEffect, useMemo, useRef, useState } from "react"
 import type { OptionReference } from "../../../api/optionQuote"
 import type { ApiBalance, ApiOrderBook, AuthSession } from "../../../api/types"
-import { PriceChart } from "../../../components/trading/PriceChart"
 import { DropdownSelect } from "../../../components/ui/DropdownSelect"
 import { t } from "../../../i18n"
 import { currentAccountUserId } from "../../../state/session"
-import { type Candle, type Market, type OrderSide, PRODUCT_LINES } from "../../../types/domain"
+import { type Market, type OrderSide, PRODUCT_LINES } from "../../../types/domain"
 import { OrderBook } from "../OrderBook"
 import { prepareOrderSubmission, submitPreparedOrder } from "../orderSubmission"
 import { balanceAmount, levelPrice, readError } from "../orderTicketHelpers"
@@ -33,10 +32,7 @@ export function OptionOrderDrawer({
   quote,
   spotPrice,
   book,
-  candles,
-  period,
-  onPeriodChange,
-  onLoadMoreCandles,
+  latestTrade,
   assetScales,
   balances,
   positions,
@@ -55,10 +51,7 @@ export function OptionOrderDrawer({
   readonly quote: OptionReference | null
   readonly spotPrice: number | null
   readonly book: ApiOrderBook | null
-  readonly candles: readonly Candle[]
-  readonly period: string
-  readonly onPeriodChange: (p: string) => void
-  readonly onLoadMoreCandles: () => void
+  readonly latestTrade: Readonly<Record<string, unknown>> | null
   readonly assetScales: Readonly<Record<string, string>>
   readonly balances: readonly ApiBalance[]
   readonly positions: readonly Record<string, unknown>[]
@@ -73,7 +66,9 @@ export function OptionOrderDrawer({
   readonly onNotice: (message: string, failed?: boolean) => void
   readonly tourHighlighted?: boolean
 }) {
-  const [paneTab, setPaneTab] = useState<"order" | "book" | "chart">("order")
+  const [paneTab, setPaneTab] = useState<"order" | "book">("order")
+  const [bookDepth, setBookDepth] = useState<10 | 20 | 50>(10)
+  const [bookPrecision, setBookPrecision] = useState(1)
   const [side, setSide] = useState<OrderSide>("BUY")
   const [price, setPrice] = useState("")
   const [quantity, setQuantity] = useState("1")
@@ -349,24 +344,15 @@ export function OptionOrderDrawer({
         >
           <BookOpen size={13} aria-hidden="true" /> {t("Order Book")}
         </button>
-        <button
-          type="button"
-          role="tab"
-          aria-selected={paneTab === "chart"}
-          className={paneTab === "chart" ? "active" : ""}
-          onClick={() => setPaneTab("chart")}
-        >
-          <LineChart size={13} aria-hidden="true" /> {t("Chart")}
-        </button>
       </div>
 
       {paneTab === "book" ? (
         <div className="option-mini-subpane">
           <OrderBook
             book={book}
-            latestTrade={null}
-            depth={10}
-            precision={pricePrec}
+            latestTrade={latestTrade}
+            depth={bookDepth}
+            precision={bookPrecision}
             priceStep={
               Number(market.priceTickUnits ?? 1) / Number(assetScales[market.quoteAsset] ?? 1)
             }
@@ -374,42 +360,12 @@ export function OptionOrderDrawer({
             quoteAsset={market.quoteAsset}
             baseAsset={market.baseAsset}
             dollar={market.quoteAsset === "USDT" || market.quoteAsset === "USD"}
-            onDepthChange={() => {}}
-            onPrecisionChange={() => {}}
+            onDepthChange={setBookDepth}
+            onPrecisionChange={setBookPrecision}
             onPriceSelect={(p) => {
               setPrice(p)
               setPaneTab("order")
             }}
-          />
-        </div>
-      ) : null}
-
-      {paneTab === "chart" ? (
-        <div className="option-mini-subpane">
-          <div className="option-mini-chart-periods">
-            {["5m", "15m", "1h", "4h", "1d"].map((p) => (
-              <button
-                key={p}
-                type="button"
-                className={period === p ? "active" : ""}
-                onClick={() => onPeriodChange(p)}
-              >
-                {p}
-              </button>
-            ))}
-          </div>
-          <PriceChart
-            key={`OPTION:${market.instrumentId}`}
-            candles={candles}
-            period={period}
-            priceStep={
-              Number(market.priceTickUnits ?? 0) / Number(assetScales[market.quoteAsset] ?? 1)
-            }
-            pricePrecision={pricePrec}
-            volumeUnit={market.baseAsset}
-            demo={false}
-            unavailable={candles.length === 0}
-            onLoadMoreHistory={onLoadMoreCandles}
           />
         </div>
       ) : null}
