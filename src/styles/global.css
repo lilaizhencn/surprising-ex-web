@@ -22,12 +22,17 @@ html {
 }
 body {
   margin: 0;
-  background: var(--bg-void);
+  background-color: var(--bg-void);
+  background-image: var(--theme-ambient-bg, none);
+  background-attachment: fixed;
   color: var(--text-primary);
   font-family: var(--font-family-sans);
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
   text-rendering: optimizeLegibility;
+  transition:
+    background-color 220ms var(--ease-standard),
+    color 220ms var(--ease-standard);
 }
 table,
 th,

@@ -1,22 +1,26 @@
 .theme-trigger-btn {
+  background: transparent !important;
   color: var(--aurora-violet);
 }
 .theme-trigger-btn:hover {
+  background: color-mix(in srgb, var(--aurora-cyan) 10%, transparent) !important;
   color: var(--aurora-cyan);
 }
 .theme-dialog {
-  width: min(640px, calc(100vw - 32px));
+  width: min(660px, calc(100vw - 32px));
   max-height: calc(100dvh - 48px);
   padding: var(--space-6);
   overflow: auto;
   color: var(--text-primary);
-  background: var(--bg-elevated-2);
+  background: var(--bg-void);
   border: var(--hairline-width) solid var(--border-strong);
   border-radius: var(--radius-md);
   box-shadow: var(--shadow-elevation-3);
 }
 .theme-dialog::backdrop {
   background: rgba(0, 0, 0, 0.72);
+  backdrop-filter: blur(6px);
+  -webkit-backdrop-filter: blur(6px);
 }
 .theme-dialog-heading {
   display: flex;
@@ -65,7 +69,7 @@
   padding: var(--space-2);
   text-align: left;
   color: var(--text-primary);
-  background: var(--bg-elevated-1);
+  background: transparent;
   border: var(--hairline-width) solid var(--border-subtle);
   border-radius: var(--radius-sm);
   cursor: pointer;
@@ -78,11 +82,11 @@
 .theme-option:hover {
   transform: translateY(-2px);
   border-color: var(--border-strong);
-  background: var(--bg-elevated-3);
+  background: color-mix(in srgb, var(--aurora-cyan) 6%, transparent);
 }
 .theme-option[aria-pressed="true"] {
   border-color: var(--aurora-cyan);
-  background: color-mix(in oklab, var(--aurora-cyan) 8%, var(--bg-elevated-1));
+  background: color-mix(in srgb, var(--aurora-cyan) 10%, transparent);
   box-shadow: 0 0 0 1px var(--aurora-cyan);
 }
 .theme-preview {
@@ -92,8 +96,9 @@
   height: 92px;
   padding: 9px;
   border-radius: var(--radius-xs);
-  background: var(--color-canvas);
-  border: var(--hairline-width) solid var(--color-border-soft);
+  background-color: var(--bg-void);
+  background-image: var(--theme-ambient-bg, none);
+  border: var(--hairline-width) solid var(--border-default);
 }
 .theme-preview-check {
   position: absolute;
@@ -152,7 +157,7 @@
   border-radius: 3px;
 }
 .theme-preview-order i:last-child {
-  background: var(--color-primary);
+  background: var(--gradient-brand);
 }
 .theme-preview-palette {
   display: flex;
