@@ -1,9 +1,9 @@
 import { CheckCircle2 } from "lucide-react"
 import type { Dispatch, MutableRefObject, SetStateAction } from "react"
-import { type C2cTradingOrder, c2cDecimal } from "../../api/c2cTrading"
+import type { C2cTradingOrder } from "../../api/c2cTrading"
 import { Badge, EmptyStateGlyph } from "../../components/ui/Primitives"
 import { t } from "../../i18n"
-import { c2cStatusLabel } from "./C2cOrderPanel"
+import { c2cStatusLabel, formatC2cFiat, formatC2cQty } from "./C2cOrderPanel"
 
 export type C2cOrderScope = "ONGOING" | "ENDED" | "APPEALED"
 
@@ -106,14 +106,14 @@ export function C2cOrdersTab({
                       </span>
                     </td>
                     <td className="mono">
-                      {c2cDecimal(row.price)} {row.market.fiat}
+                      {formatC2cFiat(row.price)} {row.market.fiat}
                     </td>
                     <td className="mono">
-                      {row.quantity} {row.market.asset}
+                      {formatC2cQty(row.quantity)} {row.market.asset}
                     </td>
                     <td className="mono">
                       <strong>
-                        {c2cDecimal(row.fiatAmount)} {row.market.fiat}
+                        {formatC2cFiat(row.fiatAmount)} {row.market.fiat}
                       </strong>
                     </td>
                     <td>

@@ -1,7 +1,9 @@
 import {
   ArrowLeft,
+  Check,
   CheckCircle2,
   ChevronRight,
+  Copy,
   MessageCircle,
   Plus,
   RefreshCw,
@@ -37,7 +39,13 @@ import { unitsToDecimal } from "../../lib/units"
 import { acquireRealtimeConnections } from "../../sharedRealtimeConnections"
 import { useSession } from "../../state/session"
 import { C2cOrderConfirmModal } from "./C2cOrderConfirmModal"
-import { c2cPaymentMethodLabel, c2cStatusLabel } from "./C2cOrderPanel"
+import {
+  c2cFiatLabel,
+  c2cPaymentMethodLabel,
+  c2cStatusLabel,
+  formatC2cFiat,
+  formatC2cQty,
+} from "./C2cOrderPanel"
 import { ChatAttachment } from "./ChatAttachment"
 import { ChatComposer } from "./ChatComposer"
 import { useC2cConversation } from "./useC2cConversation"
@@ -360,9 +368,9 @@ function C2cWorkspace({
                   </span>
                   <span>
                     <strong>
-                      {order.fiatAmount} {order.market.fiat}
+                      {formatC2cFiat(order.fiatAmount)} {order.market.fiat}
                     </strong>
-                    <small>{orderStatus(order.status)}</small>
+                    <small>{c2cStatusLabel(order.status, order.status)}</small>
                   </span>
                   <ChevronRight size={16} />
                 </button>
@@ -428,6 +436,7 @@ function ConversationPanel({
   const [orderBusy, setOrderBusy] = useState(false)
   const [toast, setToast] = useState<FloatingToastData | null>(null)
   const [orderRev, setOrderRev] = useState(0)
+  const [copiedOrderId, setCopiedOrderId] = useState(false)
   const [atBottom, setAtBottom] = useState(true)
 
   const handleMarkPaid = () => {
@@ -566,10 +575,43 @@ function ConversationPanel({
       </header>
       {conversation.orderId ? (
         <div className="c2c-order-strip">
-          <span>
-            {t("Order")} {conversation.orderId}
+          <span className="c2c-dialog-copy-dd mono">
+            <span>
+              {t("Order")} {conversation.orderId}
+            </span>
+            <button
+              type="button"
+              className="c2c-od-copy-mini"
+              aria-label={t("复制订单编号")}
+              onClick={() => {
+                const oid = conversation.orderId ?? ""
+                void navigator.clipboard.writeText(oid).then(
+                  () => {
+                    setCopiedOrderId(true)
+                    setTimeout(() => setCopiedOrderId(false), 1600)
+                  },
+                  () =>
+                    setToast({ id: Date.now(), message: t("复制失败，请手动复制"), tone: "error" }),
+                )
+              }}
+            >
+              {copiedOrderId ? <Check size={12} /> : <Copy size={12} />}
+            </button>
           </span>
-          <Badge>{orderStatus(chat.currentConversation.order?.status ?? "")}</Badge>
+          <Badge
+            tone={
+              (chat.currentConversation.order?.status ?? liveOrder?.status) === "COMPLETED"
+                ? "positive"
+                : (chat.currentConversation.order?.status ?? liveOrder?.status) === "APPEALED"
+                  ? "negative"
+                  : "info"
+            }
+          >
+            {c2cStatusLabel(
+              chat.currentConversation.order?.status ?? liveOrder?.status ?? "",
+              chat.currentConversation.order?.status ?? "",
+            )}
+          </Badge>
         </div>
       ) : null}
       <FloatingToast toast={toast} onDismiss={() => setToast(null)} />
@@ -588,8 +630,9 @@ function ConversationPanel({
               {c2cStatusLabel(liveOrder.status, liveOrder.status)}
             </Badge>
             <span>
-              {liveOrder.buyerUserId === owner ? t("购买") : t("出售")} {liveOrder.quantity}{" "}
-              {liveOrder.market.asset} · {liveOrder.fiatAmount} {liveOrder.market.fiat}
+              {liveOrder.buyerUserId === owner ? t("购买") : t("出售")}{" "}
+              {formatC2cQty(liveOrder.quantity)} {liveOrder.market.asset} ·{" "}
+              {formatC2cFiat(liveOrder.fiatAmount)} {liveOrder.market.fiat}
             </span>
           </div>
           <div className="c2c-chat-order-actions">
@@ -679,8 +722,8 @@ function ConversationPanel({
                     <time>{time(item.at)}</time>
                   </div>
                   <div className="c2c-action-card-amount mono">
-                    {liveOrder.fiatAmount} {liveOrder.market.fiat} → {liveOrder.quantity}{" "}
-                    {liveOrder.market.asset}
+                    {formatC2cFiat(liveOrder.fiatAmount)} {liveOrder.market.fiat} →{" "}
+                    {formatC2cQty(liveOrder.quantity)} {liveOrder.market.asset}
                   </div>
                   <p className="c2c-action-card-desc">
                     {t("请按订单收款信息完成转账，转账完成后点击下方按钮通知卖家放币。")}
@@ -704,8 +747,8 @@ function ConversationPanel({
                     <time>{time(item.at)}</time>
                   </div>
                   <div className="c2c-action-card-amount mono">
-                    +{liveOrder.fiatAmount} {liveOrder.market.fiat} · {t("需放币")}{" "}
-                    {liveOrder.quantity} {liveOrder.market.asset}
+                    +{formatC2cFiat(liveOrder.fiatAmount)} {liveOrder.market.fiat} · {t("需放币")}{" "}
+                    {formatC2cQty(liveOrder.quantity)} {liveOrder.market.asset}
                   </div>
                   <p className="c2c-action-card-desc">
                     {t("请登录收款账户核实资金实际到账后再放币，切勿仅凭截图放行。")}
@@ -742,7 +785,10 @@ function ConversationPanel({
                     <time>{time(item.at)}</time>
                   </div>
                   <div className="c2c-action-card-amount mono">
-                    +{unitsToDecimal(liveOrder.buyerReceivesUnits, liveOrder.market.assetScale)}{" "}
+                    +
+                    {formatC2cQty(
+                      unitsToDecimal(liveOrder.buyerReceivesUnits, liveOrder.market.assetScale),
+                    )}{" "}
                     {liveOrder.market.asset}
                   </div>
                   <p className="c2c-action-card-desc">
@@ -970,7 +1016,18 @@ function OrderDialog({
   const [receivedMoney, setReceivedMoney] = useState(false)
   const [emailCode, setEmailCode] = useState("")
   const [totpCode, setTotpCode] = useState("")
+  const [copiedKey, setCopiedKey] = useState("")
   const [toast, setToast] = useState<FloatingToastData | null>(null)
+
+  const copyField = (key: string, value: string) => {
+    void navigator.clipboard.writeText(value).then(
+      () => {
+        setCopiedKey(key)
+        setTimeout(() => setCopiedKey((curr) => (curr === key ? "" : curr)), 1600)
+      },
+      () => setToast({ id: Date.now(), message: t("复制失败，请手动复制"), tone: "error" }),
+    )
+  }
 
   useEffect(() => {
     dialog.current?.showModal()
@@ -1050,30 +1107,41 @@ function OrderDialog({
                   : "info"
             }
           >
-            {orderStatus(order.status)}
+            {c2cStatusLabel(order.status, order.status)}
           </Badge>
           <dl>
             <dt>{t("Order ID")}</dt>
-            <dd>{order.orderId}</dd>
+            <dd className="c2c-dialog-copy-dd mono">
+              <span>{order.orderId}</span>
+              <button
+                type="button"
+                className="c2c-od-copy-mini"
+                aria-label={t("复制订单编号")}
+                onClick={() => copyField("orderId", order.orderId)}
+              >
+                {copiedKey === "orderId" ? <Check size={12} /> : <Copy size={12} />}
+              </button>
+            </dd>
             <dt>{t("Amount")}</dt>
-            <dd>
-              {order.fiatAmount} {order.market.fiat}
+            <dd className="mono">
+              {formatC2cFiat(order.fiatAmount)} {order.market.fiat}
             </dd>
             <dt>{t("Quantity")}</dt>
-            <dd>
-              {order.quantity} {order.market.asset}
+            <dd className="mono">
+              {formatC2cQty(order.quantity)} {order.market.asset}
             </dd>
             <dt>{t("Price")}</dt>
-            <dd>
-              {order.price} {order.market.fiat}
+            <dd className="mono">
+              {formatC2cFiat(order.price)} {order.market.fiat}
             </dd>
             <dt>{t("Buyer fee")}</dt>
-            <dd>
-              {unitsToDecimal(order.buyerFeeUnits, order.market.assetScale)} {order.market.asset}
+            <dd className="mono">
+              {formatC2cQty(unitsToDecimal(order.buyerFeeUnits, order.market.assetScale))}{" "}
+              {order.market.asset}
             </dd>
             <dt>{t("Buyer receives")}</dt>
-            <dd>
-              {unitsToDecimal(order.buyerReceivesUnits, order.market.assetScale)}{" "}
+            <dd className="mono">
+              {formatC2cQty(unitsToDecimal(order.buyerReceivesUnits, order.market.assetScale))}{" "}
               {order.market.asset}
             </dd>
           </dl>
@@ -1082,17 +1150,49 @@ function OrderDialog({
               <h3>{t("收款资料")}</h3>
               <dl>
                 <dt>{t("收款姓名")}</dt>
-                <dd>{order.payment.holderName}</dd>
+                <dd className="c2c-dialog-copy-dd">
+                  <span>{order.payment.holderName}</span>
+                  <button
+                    type="button"
+                    className="c2c-od-copy-mini"
+                    aria-label={t("复制收款姓名")}
+                    onClick={() => copyField("holder", order.payment?.holderName ?? "")}
+                  >
+                    {copiedKey === "holder" ? <Check size={12} /> : <Copy size={12} />}
+                  </button>
+                </dd>
                 <dt>{t("收款账号")}</dt>
-                <dd>{order.payment.accountNumber}</dd>
+                <dd className="c2c-dialog-copy-dd mono">
+                  <span>{order.payment.accountNumber}</span>
+                  <button
+                    type="button"
+                    className="c2c-od-copy-mini"
+                    aria-label={t("复制收款账号")}
+                    onClick={() => copyField("account", order.payment?.accountNumber ?? "")}
+                  >
+                    {copiedKey === "account" ? <Check size={12} /> : <Copy size={12} />}
+                  </button>
+                </dd>
                 {order.payment.bankName ? (
                   <>
                     <dt>{t("开户银行")}</dt>
-                    <dd>{order.payment.bankName}</dd>
+                    <dd className="c2c-dialog-copy-dd">
+                      <span>{order.payment.bankName}</span>
+                      <button
+                        type="button"
+                        className="c2c-od-copy-mini"
+                        aria-label={t("复制开户银行")}
+                        onClick={() => copyField("bank", order.payment?.bankName ?? "")}
+                      >
+                        {copiedKey === "bank" ? <Check size={12} /> : <Copy size={12} />}
+                      </button>
+                    </dd>
                   </>
                 ) : null}
                 <dt>{t("收款方式")}</dt>
                 <dd>{c2cPaymentMethodLabel(order.payment.methodCode)}</dd>
+                <dt>{t("结算币种")}</dt>
+                <dd>{c2cFiatLabel(order.payment.fiat)}</dd>
               </dl>
             </div>
           ) : null}

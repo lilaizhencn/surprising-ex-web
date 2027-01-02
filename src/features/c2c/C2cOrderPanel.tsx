@@ -87,6 +87,22 @@ export function c2cFiatLabel(fiat?: string | null) {
   const name = c2cFiatText[upper]
   return name ? `${t(name)} (${upper})` : upper
 }
+export function formatC2cFiat(value?: string | null, maxDecimals = 2) {
+  if (!value) return "0"
+  const trimmed = c2cDecimal(value)
+  const [intPart, fracPart] = trimmed.split(".")
+  if (!fracPart) return intPart ?? "0"
+  const clipped = fracPart.slice(0, maxDecimals).replace(/0+$/, "")
+  return clipped ? `${intPart}.${clipped}` : (intPart ?? "0")
+}
+export function formatC2cQty(value?: string | null, maxDecimals = 6) {
+  if (!value) return "0"
+  const trimmed = c2cDecimal(value)
+  const [intPart, fracPart] = trimmed.split(".")
+  if (!fracPart) return intPart ?? "0"
+  const clipped = fracPart.slice(0, maxDecimals).replace(/0+$/, "")
+  return clipped ? `${intPart}.${clipped}` : (intPart ?? "0")
+}
 export function responseDeadline(expiresAt: string, serverTime: string, startedAt: number) {
   return startedAt + Math.max(0, Date.parse(expiresAt) - Date.parse(serverTime))
 }
@@ -385,32 +401,32 @@ export function C2cOrderPanel({
             <div className="c2c-od-metric is-primary">
               <dt>{t("交易金额")}</dt>
               <dd className="mono">
-                {c2cDecimal(order.fiatAmount)} <small>{order.market.fiat}</small>
+                {formatC2cFiat(order.fiatAmount)} <small>{order.market.fiat}</small>
               </dd>
             </div>
             <div className="c2c-od-metric">
               <dt>{t("交易数量")}</dt>
               <dd className="mono">
-                {order.quantity} <small>{order.market.asset}</small>
+                {formatC2cQty(order.quantity)} <small>{order.market.asset}</small>
               </dd>
             </div>
             <div className="c2c-od-metric">
               <dt>{t("单价")}</dt>
               <dd className="mono">
-                {c2cDecimal(order.price)} <small>{order.market.fiat}</small>
+                {formatC2cFiat(order.price)} <small>{order.market.fiat}</small>
               </dd>
             </div>
             <div className="c2c-od-metric">
               <dt>{t("买方实收")}</dt>
               <dd className="mono">
-                {unitsToDecimal(order.buyerReceivesUnits, order.market.assetScale)}{" "}
+                {formatC2cQty(unitsToDecimal(order.buyerReceivesUnits, order.market.assetScale))}{" "}
                 <small>{order.market.asset}</small>
               </dd>
             </div>
             <div className="c2c-od-metric">
               <dt>{t("手续费")}</dt>
               <dd className="mono">
-                {unitsToDecimal(order.buyerFeeUnits, order.market.assetScale)}{" "}
+                {formatC2cQty(unitsToDecimal(order.buyerFeeUnits, order.market.assetScale))}{" "}
                 <small>{order.market.asset}</small>
               </dd>
             </div>

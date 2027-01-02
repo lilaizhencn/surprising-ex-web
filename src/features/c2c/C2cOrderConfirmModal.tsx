@@ -1,10 +1,9 @@
 import { AlertTriangle, ShieldAlert } from "lucide-react"
 import { useEffect, useState } from "react"
-import { c2cDecimal } from "../../api/c2cTrading"
 import { Button } from "../../components/ui/Primitives"
 import { StandardDialog } from "../../components/ui/StandardDialog"
 import { t } from "../../i18n"
-import { c2cPaymentMethodLabel } from "./C2cOrderPanel"
+import { c2cPaymentMethodLabel, formatC2cFiat, formatC2cQty } from "./C2cOrderPanel"
 
 export type C2cConfirmAction = "paid" | "release" | "cancel" | "appeal"
 
@@ -99,13 +98,13 @@ export function C2cOrderConfirmModal({
           <div className="is-amount">
             <dt>{t("交易金额")}</dt>
             <dd className="mono">
-              {c2cDecimal(order.fiatAmount)} <small>{order.fiat}</small>
+              {formatC2cFiat(order.fiatAmount)} <small>{order.fiat}</small>
             </dd>
           </div>
           <div>
             <dt>{t("交易数量")}</dt>
             <dd className="mono">
-              {order.quantity} <small>{order.asset}</small>
+              {formatC2cQty(order.quantity)} <small>{order.asset}</small>
             </dd>
           </div>
           <div>

@@ -3611,3 +3611,10 @@
   gap: var(--space-2);
   padding-top: var(--space-2);
 }
+
+.c2c-dialog-copy-dd {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  flex-wrap: wrap;
+}
