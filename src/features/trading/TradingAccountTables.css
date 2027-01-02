@@ -231,7 +231,7 @@
   font-weight: 500;
   letter-spacing: 0.02em;
   color: var(--color-ink-subtle, var(--color-ink-muted));
-  background: var(--bg-elevated-1);
+  background: var(--bg-void);
   border-bottom: 1px solid var(--border-subtle, var(--color-border));
   white-space: nowrap;
 }
@@ -240,7 +240,7 @@
   position: sticky;
   right: 0;
   z-index: 5;
-  background: var(--bg-elevated-1);
+  background: var(--bg-void);
   box-shadow: -1px 0 0 var(--border-subtle, var(--color-border));
 }
 
@@ -526,12 +526,12 @@
   width: auto;
   padding: 6px 8px;
   text-align: left;
-  background: var(--bg-elevated-1, var(--color-surface, #131622));
+  background: var(--bg-void);
   box-shadow: -1px 0 0 var(--border-subtle, var(--color-border));
 }
 
 .compact-trading-table tbody tr:hover td.trading-order-actions {
-  background: color-mix(in oklab, var(--bg-elevated-1, #131622) 96%, var(--text-primary));
+  background: color-mix(in srgb, var(--text-primary) 3%, var(--bg-void));
 }
 
 .spot-trading-table .trading-order-actions {
@@ -539,7 +539,7 @@
 }
 
 .compact-trading-table th.trading-order-actions {
-  background: var(--color-surface-muted, #161926);
+  background: var(--bg-void);
 }
 
 .trading-actions-group {

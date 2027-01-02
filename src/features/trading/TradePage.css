@@ -533,7 +533,7 @@
   margin-top: var(--space-3);
   padding: var(--space-3);
   border-radius: var(--radius-xs);
-  background: var(--bg-elevated-1);
+  background: transparent;
   border: var(--hairline-width) solid var(--border-subtle);
   display: flex;
   flex-direction: column;
@@ -629,10 +629,21 @@
 .trade-page select,
 .trade-page .dropdown-select,
 .trade-page .field input,
+.trade-page .field .number-input,
+.trade-page .number-input,
+.trade-page .limit-price-control,
 .trade-page .input-with-unit,
 .trade-page .ticket-input-shell,
-.trade-page .grid-input-box {
+.trade-page .grid-input-box,
+.trade-page .order-type-tabs,
+.trade-page .protection-mode,
+.trade-page .bbo-toggle,
+.trade-page .trade-account-body > .panel,
+.trade-page .trade-orders-panel,
+.trade-page .trade-account-subtabs,
+.trade-page .ticket-margin-overview {
   background: transparent !important;
+  box-shadow: none !important;
 }
 .order-type-tabs {
   display: grid;
