@@ -1581,6 +1581,7 @@
 .option-workspace .option-filter-group,
 .option-workspace .option-filter-btn,
 .option-workspace .option-chain-panel,
+.option-workspace .option-chain-table-wrap,
 .option-workspace .option-chain-scroll,
 .option-workspace .option-chain-table,
 .option-workspace .option-chain-table tbody,
@@ -1588,6 +1589,7 @@
 .option-workspace .option-chain-table tbody td,
 .option-workspace .option-chain-table tbody td.itm-call,
 .option-workspace .option-chain-table tbody td.itm-put,
+.option-workspace .option-chain-table tbody td.selected,
 .option-workspace .option-chain-table tbody tr.selected td,
 .option-workspace .option-chain-table .opt-cell-btn,
 .option-workspace .option-expiry-group-bar,
@@ -1669,8 +1671,13 @@
 }
 
 .option-workspace .option-help-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
   width: var(--control-sm);
+  height: var(--control-sm);
   min-width: var(--control-sm);
+  min-height: var(--control-sm);
   padding: 0;
 }
 
