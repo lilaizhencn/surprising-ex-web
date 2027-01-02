@@ -304,7 +304,15 @@ function TradingAccountTablesView(props: Props) {
     userId,
     onNotice,
   } = props
-  const [tab, setTab] = useState<"positions" | "orders" | "history" | "liquidations">("orders")
+  const [tab, setTab] = useState<"positions" | "orders" | "history" | "liquidations">(() =>
+    productLine !== "SPOT" && positions.length > 0 ? "positions" : "orders",
+  )
+  const userSelectedTabRef = useRef(false)
+  useEffect(() => {
+    if (productLine !== "SPOT" && !userSelectedTabRef.current && positions.length > 0) {
+      setTab("positions")
+    }
+  }, [productLine, positions.length])
   const [onlyCurrent, setOnlyCurrent] = useState(true)
   const [cancelingAll, setCancelingAll] = useState(false)
   const [closingAll, setClosingAll] = useState(false)
@@ -500,7 +508,10 @@ function TradingAccountTablesView(props: Props) {
               role="tab"
               aria-selected={tab === value}
               className="account-tab"
-              onClick={() => setTab(value)}
+              onClick={() => {
+                userSelectedTabRef.current = true
+                setTab(value)
+              }}
             >
               <span className="account-tab-label">{label}</span>
               {count !== null ? (

@@ -641,6 +641,9 @@
 .trade-page .trade-account-body > .panel,
 .trade-page .trade-orders-panel,
 .trade-page .trade-account-subtabs,
+.trade-page .panel.contract-details,
+.trade-page .contract-details,
+.trade-page .contract-detail,
 .trade-page .ticket-margin-overview {
   background: transparent !important;
   box-shadow: none !important;

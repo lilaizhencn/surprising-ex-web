@@ -1556,3 +1556,50 @@
     min-height: var(--control-lg);
   }
 }
+
+/* Transparent obsidian surfaces across Option Trading Workspace (keep popovers/modals solid opaque) */
+.option-workspace .option-header-bar,
+.option-workspace .option-underlying-btn,
+.option-workspace .option-mode-switch,
+.option-workspace .option-header-action-btn,
+.option-workspace .option-expiry-bar,
+.option-workspace .option-expiry-chip,
+.option-workspace .option-chain-toolbar,
+.option-workspace .option-filter-group,
+.option-workspace .option-filter-btn,
+.option-workspace .option-chain-panel,
+.option-workspace .option-order-pane,
+.option-workspace .option-ticket-card,
+.option-workspace .option-ticket-header,
+.option-workspace .option-side-switch,
+.option-workspace .option-type-switch,
+.option-workspace .option-input-box,
+.option-workspace .option-summary-box,
+.option-workspace .option-greeks-box,
+.option-workspace .option-payoff-card,
+.option-workspace .option-pro-trades-card,
+.option-workspace .option-account-panel,
+.option-workspace .option-mini-chart-card,
+.option-workspace .option-mini-chart-periods button,
+.option-workspace .panel,
+.option-workspace input:not([type="checkbox"]):not([type="radio"]):not([type="range"]),
+.option-workspace select,
+.option-workspace .dropdown-select {
+  background: transparent !important;
+  box-shadow: none !important;
+}
+
+.option-workspace .option-chain-table thead th,
+.option-workspace .option-chain-table tbody th.option-strike-col,
+.option-workspace .option-chain-table thead th.option-strike-col {
+  background: var(--bg-void) !important;
+}
+
+.option-workspace .option-expiry-chip.active,
+.option-workspace .option-mode-switch button.active,
+.option-workspace .option-filter-btn.active,
+.option-workspace .option-mini-chart-periods button.active {
+  background: color-mix(in srgb, var(--aurora-cyan) 12%, transparent) !important;
+  border-color: var(--aurora-cyan) !important;
+  color: var(--aurora-cyan) !important;
+}

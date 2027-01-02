@@ -225,6 +225,7 @@ function AnnouncementCenter({
   const hasAnnouncements = (page?.announcements.length ?? 0) > 0
   const hasActiveFilter = unreadOnly || searchQuery.trim() !== "" || effectiveCategory !== "ALL"
   const unreadCount = page?.unreadCount ?? 0
+  const isZh = locale.toLowerCase().startsWith("zh")
 
   return (
     <div className="container section announcements-page">
@@ -335,10 +336,10 @@ function AnnouncementCenter({
                 <table className="data-table announcement-empty-table">
                   <thead>
                     <tr>
-                      <th>{t("Category")}</th>
-                      <th>{t("Title")}</th>
-                      <th>{t("Published")}</th>
-                      <th>{t("Status")}</th>
+                      <th>{isZh ? "分类" : "Category"}</th>
+                      <th>{isZh ? "公告标题" : "Title"}</th>
+                      <th>{isZh ? "发布时间" : "Published"}</th>
+                      <th>{isZh ? "状态" : "Status"}</th>
                     </tr>
                   </thead>
                   <tbody>
