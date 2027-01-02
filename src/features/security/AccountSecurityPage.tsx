@@ -311,6 +311,7 @@ function AccountSecurityForUser() {
                     aria-label={t("Current password")}
                     type="password"
                     autoComplete="current-password"
+                    placeholder={t("Current password")}
                     value={currentPassword}
                     onChange={(event) => setCurrentPassword(event.target.value)}
                   />
@@ -320,6 +321,7 @@ function AccountSecurityForUser() {
                     aria-label={t("New password")}
                     type="password"
                     autoComplete="new-password"
+                    placeholder={t("New password")}
                     value={newPassword}
                     onChange={(event) => setNewPassword(event.target.value)}
                   />
@@ -329,6 +331,7 @@ function AccountSecurityForUser() {
                     aria-label={t("Confirm new password")}
                     type="password"
                     autoComplete="new-password"
+                    placeholder={t("Confirm new password")}
                     value={confirmation}
                     onChange={(event) => setConfirmation(event.target.value)}
                   />
@@ -361,13 +364,18 @@ function AccountSecurityForUser() {
                 </Button>
               </>
             ) : (
-              <Button
-                loading={busy === "write"}
-                disabled={Boolean(busy)}
-                onClick={() => void submit()}
-              >
-                {t("Confirm")}
-              </Button>
+              <div className="security-dialog-actions">
+                <Button tone="outline" disabled={Boolean(busy)} onClick={close}>
+                  {t("Cancel")}
+                </Button>
+                <Button
+                  loading={busy === "write"}
+                  disabled={Boolean(busy)}
+                  onClick={() => void submit()}
+                >
+                  {t("Confirm")}
+                </Button>
+              </div>
             )}
           </fieldset>
         </SecurityActionDialog>
@@ -383,7 +391,7 @@ function sceneLabel(code: string) {
         API_WITHDRAWAL: "API withdrawals",
         WHITELIST: "Withdrawal allowlist",
         TRANSFER: "Product transfers",
-        LOGIN: "Login",
+        LOGIN: "Login 2FA",
         CHANGE_PASSWORD: "Password changes",
         LARGE_TRANSFER: "Large transfers",
         SECURITY_SETTINGS: "Security settings",

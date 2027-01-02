@@ -2000,21 +2000,25 @@ button:disabled {
   outline-offset: 3px;
 }
 .standard-dialog {
-  width: min(480px, calc(100vw - 32px));
+  width: min(460px, calc(100vw - 32px));
   max-height: calc(100dvh - 32px);
   overflow: auto;
-  padding: 24px;
-  border: 1px solid var(--color-border);
+  padding: var(--space-5) var(--space-6);
+  border: var(--hairline-width) solid var(--border-strong);
   border-radius: var(--radius-md);
-  background: var(--color-popover-bg);
-  color: var(--color-ink);
-  box-shadow: 0 24px 70px rgba(0, 0, 0, 0.2);
+  background: var(--bg-elevated-2);
+  color: var(--text-primary);
+  box-shadow:
+    0 24px 64px rgba(0, 0, 0, 0.72),
+    inset 0 1px 0 rgba(255, 255, 255, 0.08);
 }
 .standard-dialog:modal {
   overscroll-behavior: contain;
 }
 .standard-dialog::backdrop {
-  background: rgba(8, 16, 32, 0.65);
+  background: rgba(0, 0, 0, 0.72);
+  backdrop-filter: blur(6px);
+  -webkit-backdrop-filter: blur(6px);
   overflow: hidden;
   overscroll-behavior: contain;
 }
@@ -2032,11 +2036,15 @@ button:disabled {
   width: 100%;
 }
 .standard-dialog-heading {
-  margin-bottom: 8px;
+  padding-bottom: var(--space-3);
+  margin-bottom: var(--space-4);
+  border-bottom: var(--hairline-width) solid var(--border-subtle);
 }
 .standard-dialog-heading h2 {
   margin: 0;
-  font-size: 20px;
+  font-size: var(--text-lg);
+  font-weight: 600;
+  color: var(--text-primary);
 }
 .standard-dialog-heading button {
   display: inline-grid;
@@ -2079,11 +2087,35 @@ button:disabled {
   min-width: 170px;
 }
 .security-dialog-actions {
-  justify-content: center;
-  margin-top: 8px;
+  justify-content: flex-end;
+  gap: var(--space-2);
+  margin-top: var(--space-2);
 }
 .security-dialog-actions > .button {
-  min-width: 170px;
+  min-width: 96px;
+  height: var(--control-md);
+  min-height: var(--control-md);
+}
+.security-dialog .field input,
+.login-verification-dialog .field input {
+  min-height: 40px;
+  height: 40px;
+  background: var(--bg-elevated-1);
+  border: var(--hairline-width) solid var(--border-default);
+  border-radius: var(--radius-xs);
+  color: var(--text-primary);
+}
+.security-dialog .field input:focus,
+.security-dialog .field input:focus-visible,
+.login-verification-dialog .field input:focus,
+.login-verification-dialog .field input:focus-visible {
+  outline: none;
+  border-color: var(--aurora-cyan);
+  box-shadow: none;
+}
+.login-verification-dialog form {
+  display: grid;
+  gap: var(--space-4);
 }
 .security-action-dialog {
   width: min(500px, calc(100vw - 32px));

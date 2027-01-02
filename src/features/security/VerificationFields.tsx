@@ -27,6 +27,7 @@ export function VerificationFields({
             aria-label={t("Email code")}
             inputMode="numeric"
             autoComplete="one-time-code"
+            placeholder="000000"
             value={email}
             disabled={disabled}
             onChange={(event) => onEmail(event.target.value)}
@@ -48,6 +49,7 @@ export function VerificationFields({
             aria-label={t("Authenticator code")}
             inputMode="numeric"
             autoComplete="one-time-code"
+            placeholder="000000"
             value={totp}
             disabled={disabled}
             onChange={(event) => onTotp(event.target.value)}

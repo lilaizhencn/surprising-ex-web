@@ -298,6 +298,9 @@ export function LoginVerificationSettings({
                 </Field>
               ))}
               <div className="security-dialog-actions">
+                <Button tone="outline" disabled={busy} onClick={close}>
+                  {t("Cancel")}
+                </Button>
                 <Button
                   type="submit"
                   loading={busy}
@@ -336,6 +339,9 @@ export function LoginVerificationSettings({
                 </Field>
               ) : null}
               <div className="security-dialog-actions">
+                <Button tone="outline" disabled={busy} onClick={close}>
+                  {t("Cancel")}
+                </Button>
                 <Button
                   loading={busy}
                   disabled={

@@ -67,7 +67,6 @@ export function LoginVerificationDialog({
   return (
     <StandardDialog
       title={t("Security verification")}
-      subtitle={t("Enter every required code to complete verification.")}
       onClose={onCancel}
       closeDisabled={loading || resending}
       className="login-verification-dialog"
@@ -167,9 +166,14 @@ export function LoginVerificationDialog({
             {expired ? t("Verification expired or too many attempts. Please start again.") : error}
           </p>
         ) : null}
-        <Button type="submit" loading={loading} disabled={expired}>
-          {t("Confirm")}
-        </Button>
+        <div className="security-dialog-actions">
+          <Button type="button" tone="outline" disabled={loading || resending} onClick={onCancel}>
+            {t("Cancel")}
+          </Button>
+          <Button type="submit" loading={loading} disabled={expired}>
+            {t("Confirm")}
+          </Button>
+        </div>
       </form>
     </StandardDialog>
   )
