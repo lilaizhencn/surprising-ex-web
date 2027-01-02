@@ -52,7 +52,7 @@
 
 .grid-form-card,
 .grid-list-card {
-  background: var(--bg-elevated-1);
+  background: transparent;
   border: var(--hairline-width) solid var(--border-subtle);
   border-radius: var(--radius-sm);
   padding: var(--space-3);
@@ -108,7 +108,7 @@
   margin-bottom: var(--space-3);
   padding: var(--space-2) var(--space-3);
   border-radius: var(--radius-xs);
-  background: var(--bg-elevated-2);
+  background: transparent;
   border: var(--hairline-width) solid var(--border-default);
   font-size: var(--text-xs);
   line-height: 1.5;
@@ -121,7 +121,7 @@
   font-weight: 600;
   padding: var(--space-half) var(--space-2);
   border-radius: var(--radius-xs);
-  background: var(--bg-elevated-2);
+  background: transparent;
   border: var(--hairline-width) solid var(--border-default);
   color: var(--aurora-cyan);
 }
@@ -132,7 +132,7 @@
   gap: var(--space-1);
   margin: 0 0 var(--space-3);
   min-inline-size: 0;
-  background: var(--bg-elevated-2);
+  background: transparent;
   padding: var(--space-half);
   border-radius: var(--radius-xs);
   border: var(--hairline-width) solid var(--border-subtle);
@@ -146,7 +146,7 @@
   font-weight: 500;
   color: var(--text-secondary);
   background: transparent;
-  border: 0;
+  border: var(--hairline-width) solid transparent;
   border-radius: var(--radius-xs);
   cursor: pointer;
   white-space: nowrap;
@@ -155,8 +155,9 @@
 }
 
 .grid-mode-selector button.active {
-  background: var(--bg-elevated-4);
-  color: var(--text-primary);
+  background: color-mix(in srgb, var(--aurora-cyan) 12%, transparent);
+  border-color: var(--aurora-cyan);
+  color: var(--aurora-cyan);
   font-weight: 600;
 }
 
@@ -194,7 +195,7 @@
   width: 100%;
   min-width: 0;
   height: var(--control-md);
-  background: var(--bg-elevated-2);
+  background: transparent;
   border: var(--hairline-width) solid var(--border-default);
   border-radius: var(--radius-xs);
   padding: 0 var(--space-2);
@@ -218,13 +219,13 @@
   min-height: 0;
   padding: 0;
   background: transparent;
-  border: 0;
-  box-shadow: none;
+  border: 0 !important;
+  box-shadow: none !important;
   color: var(--text-primary);
   font: inherit;
   font-size: var(--text-sm);
   font-variant-numeric: tabular-nums;
-  outline: none;
+  outline: none !important;
 }
 
 .grid-inputs-row .number-input input::placeholder {
@@ -258,7 +259,7 @@
   margin-bottom: var(--space-3);
   padding: var(--space-2) var(--space-3);
   border-radius: var(--radius-xs);
-  background: var(--bg-elevated-2);
+  background: transparent;
   border: var(--hairline-width) solid var(--border-subtle);
   font-size: var(--text-xs);
 }
@@ -304,7 +305,7 @@
   padding: 0 var(--space-2);
   border-radius: var(--radius-xs);
   border: var(--hairline-width) solid var(--border-default);
-  background: var(--bg-elevated-2);
+  background: transparent;
   color: var(--text-secondary);
   font-size: var(--text-2xs);
   font-weight: 500;
@@ -343,7 +344,7 @@
   gap: var(--space-2);
   padding: var(--space-2) var(--space-3);
   border-radius: var(--radius-xs);
-  background: var(--bg-elevated-2);
+  background: transparent;
   border: var(--hairline-width) solid var(--border-subtle);
 }
 
@@ -371,7 +372,8 @@
   font-size: var(--text-2xs);
   padding: 0 var(--space-1);
   border-radius: var(--radius-2xs);
-  background: var(--bg-elevated-3);
+  background: transparent;
+  border: var(--hairline-width) solid var(--border-subtle);
   color: var(--text-secondary);
 }
 
@@ -421,7 +423,7 @@
   padding: 0 var(--space-2);
   border-radius: var(--radius-xs);
   border: var(--hairline-width) solid var(--border-default);
-  background: var(--bg-elevated-1);
+  background: transparent;
   color: var(--text-secondary);
   font-size: var(--text-2xs);
   font-weight: 500;
@@ -460,7 +462,7 @@
 }
 
 .grid-more-banner:hover {
-  background: var(--bg-elevated-2);
+  background: color-mix(in srgb, var(--aurora-cyan) 8%, transparent);
 }
 
 .status-pill {
@@ -482,6 +484,7 @@
 }
 
 .status-stopped {
-  background: var(--bg-elevated-3);
+  background: transparent;
+  border: var(--hairline-width) solid var(--border-subtle);
   color: var(--text-tertiary);
 }
