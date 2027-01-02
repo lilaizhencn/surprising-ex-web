@@ -549,10 +549,10 @@ export function OptionTradeWorkspace({
             type="button"
             className="option-help-btn"
             aria-label={t("Open options guide")}
+            title={t("Open options guide")}
             onClick={() => setTourStep(0)}
           >
             <CircleHelp size={15} aria-hidden="true" />
-            <span>{t("Guide")}</span>
           </button>
         </div>
       </header>

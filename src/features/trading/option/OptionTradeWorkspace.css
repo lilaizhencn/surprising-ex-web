@@ -20,9 +20,9 @@
   gap: var(--space-3);
   padding: var(--space-4);
   border-radius: var(--radius-sm);
-  background: var(--bg-elevated-2);
+  background: var(--bg-elevated-1);
   border: var(--hairline-width) solid var(--aurora-cyan);
-  box-shadow: var(--shadow-elevation-2);
+  box-shadow: 0 16px 40px rgb(0 0 0 / 60%);
 }
 
 .option-tour-popover::before {
@@ -30,7 +30,7 @@
   position: absolute;
   width: 10px;
   height: 10px;
-  background: var(--bg-elevated-2);
+  background: var(--bg-elevated-1);
   border: var(--hairline-width) solid var(--aurora-cyan);
   transform: rotate(45deg);
 }
@@ -1593,7 +1593,29 @@
 .option-workspace .option-chart-periods button,
 .option-workspace .option-chart-toggle,
 .option-workspace .option-chart-body,
-.option-workspace .option-order-pane,
+.option-workspace .option-order-pane:not(.drawer),
+.option-workspace .option-order-head,
+.option-workspace .option-order-empty,
+.option-workspace .option-pane-tabs,
+.option-workspace .option-pane-tabs button:not(.active),
+.option-workspace .option-side-row,
+.option-workspace .option-side-row button:not(.active),
+.option-workspace .option-price-presets button,
+.option-workspace .option-pct-bar button:not(.active),
+.option-workspace .option-greeks-strip,
+.option-workspace .option-cost-grid,
+.option-workspace .option-payoff-wrap,
+.option-workspace .option-payoff-svg-wrap,
+.option-workspace .option-payoff-stats,
+.option-workspace .option-book-wrap,
+.option-workspace .option-trades-wrap,
+.option-workspace .option-pro-trades,
+.option-workspace .option-pro-trades-head,
+.option-workspace .option-pro-trades-grid,
+.option-workspace .option-pro-trades-sub,
+.option-workspace .option-pro-trades table,
+.option-workspace .option-pro-trades th,
+.option-workspace .option-pro-trades td,
 .option-workspace .option-ticket-card,
 .option-workspace .option-ticket-header,
 .option-workspace .option-side-switch,
@@ -1618,6 +1640,92 @@
 .option-workspace .dropdown-select {
   background: transparent !important;
   box-shadow: none !important;
+}
+
+.option-workspace .option-help-btn {
+  width: var(--control-sm);
+  min-width: var(--control-sm);
+  padding: 0;
+}
+
+/* Colorful gradient quantity slider matching TradingTicketControls */
+.option-workspace input[type="range"].option-qty-slider {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 100%;
+  height: 18px;
+  background: transparent;
+  cursor: pointer;
+}
+
+.option-workspace input[type="range"].option-qty-slider::-webkit-slider-runnable-track {
+  height: 6px;
+  border-radius: 999px;
+  background:
+    linear-gradient(
+      90deg,
+      #00e5ff 0%,
+      #6366f1 calc(var(--slider-pct, 0%) * 0.55),
+      #ec4899 var(--slider-pct, 0%),
+      transparent var(--slider-pct, 0%),
+      transparent 100%
+    ),
+    linear-gradient(
+      90deg,
+      rgba(0, 229, 255, 0.22) 0%,
+      rgba(99, 102, 241, 0.22) 55%,
+      rgba(236, 72, 153, 0.22) 100%
+    );
+}
+
+.option-workspace input[type="range"].option-qty-slider::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 16px;
+  height: 16px;
+  margin-top: -5px;
+  border-radius: 50%;
+  background: #ffffff;
+  border: 2.5px solid #00e5ff;
+  box-shadow:
+    0 0 10px rgba(0, 229, 255, 0.65),
+    0 2px 5px rgba(0, 0, 0, 0.45);
+  transition:
+    transform 140ms ease,
+    border-color 140ms ease,
+    box-shadow 140ms ease;
+}
+
+.option-workspace input[type="range"].option-qty-slider:hover::-webkit-slider-thumb {
+  transform: scale(1.12);
+  border-color: #ec4899;
+  box-shadow: 0 0 14px rgba(236, 72, 153, 0.7);
+}
+
+.option-workspace input[type="range"].option-qty-slider::-moz-range-track {
+  height: 6px;
+  border-radius: 999px;
+  background: linear-gradient(
+    90deg,
+    rgba(0, 229, 255, 0.25) 0%,
+    rgba(99, 102, 241, 0.25) 55%,
+    rgba(236, 72, 153, 0.25) 100%
+  );
+}
+
+.option-workspace input[type="range"].option-qty-slider::-moz-range-progress {
+  height: 6px;
+  border-radius: 999px;
+  background: linear-gradient(90deg, #00e5ff 0%, #6366f1 55%, #ec4899 100%);
+}
+
+.option-workspace input[type="range"].option-qty-slider::-moz-range-thumb {
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  background: #ffffff;
+  border: 2.5px solid #00e5ff;
+  box-shadow: 0 0 10px rgba(0, 229, 255, 0.65);
 }
 
 .option-workspace .option-chain-table thead th,

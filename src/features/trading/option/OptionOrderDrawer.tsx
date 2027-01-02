@@ -1,5 +1,5 @@
 import { AlertTriangle, BookOpen, LineChart, ShieldCheck, X } from "lucide-react"
-import { useEffect, useMemo, useRef, useState } from "react"
+import { type CSSProperties, useEffect, useMemo, useRef, useState } from "react"
 import type { OptionReference } from "../../../api/optionQuote"
 import type { ApiBalance, ApiOrderBook, AuthSession } from "../../../api/types"
 import { PriceChart } from "../../../components/trading/PriceChart"
@@ -521,6 +521,7 @@ export function OptionOrderDrawer({
                 value={sliderPct}
                 aria-label={t("Order size percentage")}
                 className="option-qty-slider"
+                style={{ "--slider-pct": `${sliderPct}%` } as CSSProperties}
                 onChange={(e) => applyPct(Number(e.target.value))}
               />
               <div className="option-pct-bar">
