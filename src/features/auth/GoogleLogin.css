@@ -8,19 +8,18 @@
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 46px;
-  height: 46px;
+  width: 44px;
+  height: 44px;
   border-radius: var(--radius-pill);
-  border: var(--hairline-width) solid var(--border-default);
-  background: transparent;
   overflow: hidden;
-  transition:
-    border-color 150ms var(--ease-standard),
-    transform 150ms var(--ease-standard);
+  transition: transform 150ms var(--ease-standard);
+}
+
+.google-login-icon-host[hidden] {
+  display: none !important;
 }
 
 .google-login-icon-host:hover:not([inert]) {
-  border-color: var(--aurora-cyan);
   transform: translateY(-1px);
 }
 

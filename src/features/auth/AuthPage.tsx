@@ -541,6 +541,58 @@ export function AuthPage({ mode }: { readonly mode: AuthMode }) {
                     )
                   }}
                 />
+                <button
+                  type="button"
+                  className="auth-social-icon-btn"
+                  disabled={loading || !legalReady}
+                  aria-label="X"
+                  title="X"
+                  onClick={() => notify(t("X login is not configured yet."))}
+                >
+                  <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true">
+                    <path
+                      fill="currentColor"
+                      d="M18.2 3h3.3l-7.2 8.2L22.8 21h-6.6l-5.2-6.8L5 21H1.7l7.7-8.8L1.2 3H8l4.7 6.2L18.2 3zm-1.2 16.2h1.8L7.1 4.7H5.2l11.8 14.5z"
+                    />
+                  </svg>
+                </button>
+                <button
+                  type="button"
+                  className="auth-social-icon-btn"
+                  disabled={loading || !legalReady}
+                  aria-label="Instagram"
+                  title="Instagram"
+                  onClick={() => notify(t("Instagram login is not configured yet."))}
+                >
+                  <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true">
+                    <defs>
+                      <linearGradient id="auth-ig-grad" x1="0%" y1="100%" x2="100%" y2="0%">
+                        <stop offset="0%" stopColor="#FD5949" />
+                        <stop offset="50%" stopColor="#D6249F" />
+                        <stop offset="100%" stopColor="#285AEB" />
+                      </linearGradient>
+                    </defs>
+                    <rect
+                      x="2.5"
+                      y="2.5"
+                      width="19"
+                      height="19"
+                      rx="5.5"
+                      fill="none"
+                      stroke="url(#auth-ig-grad)"
+                      strokeWidth="2"
+                    />
+                    <circle
+                      cx="12"
+                      cy="12"
+                      r="4.2"
+                      fill="none"
+                      stroke="url(#auth-ig-grad)"
+                      strokeWidth="2"
+                    />
+                    <circle cx="17.5" cy="6.6" r="1.2" fill="url(#auth-ig-grad)" />
+                  </svg>
+                </button>
               </div>
             </div>
           ) : null}

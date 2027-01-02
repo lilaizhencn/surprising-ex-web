@@ -3763,8 +3763,8 @@ progress.loading-spinner:indeterminate {
 .auth-social-icon-btn {
   display: inline-grid;
   place-items: center;
-  width: 46px;
-  height: 46px;
+  width: 44px;
+  height: 44px;
   padding: 0;
   border-radius: var(--radius-pill);
   border: var(--hairline-width) solid var(--border-default);
