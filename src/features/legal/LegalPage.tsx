@@ -1,3 +1,4 @@
+import { ArrowUpRight, FileText } from "lucide-react"
 import { useEffect, useState } from "react"
 import { type LegalDocument, legalApi } from "../../api/legal"
 import { t, useLocale } from "../../i18n"
@@ -46,17 +47,16 @@ export function LegalPage() {
   const selected = historical ?? documents.find((item) => item.slug === slug)
   return (
     <main className="container section legal-center">
-      <header>
-        <h1>{t("Legal center")}</h1>
-        <p>
-          {t(
-            "Read the terms, privacy information and product risk disclosures that apply to AETERN.",
-          )}
-        </p>
-      </header>
+      {!selected ? (
+        <header className="legal-header">
+          <h1>{t("Legal center")}</h1>
+        </header>
+      ) : null}
       <div className="legal-layout">
         <nav aria-label={t("Legal documents")}>
-          <a href="/legal">{t("All documents")}</a>
+          <a href="/legal" aria-current={!slug ? "page" : undefined}>
+            {t("All documents")}
+          </a>
           {documents.map((item) => (
             <a
               key={item.revisionId}
@@ -70,9 +70,11 @@ export function LegalPage() {
         </nav>
         <section className="legal-document" aria-busy={loading}>
           {loading ? (
-            <p role="status">{t("Loading…")}</p>
+            <p className="legal-status-text" role="status">
+              {t("Loading…")}
+            </p>
           ) : error ? (
-            <div role="alert">
+            <div className="legal-error-state" role="alert">
               <p>{error}</p>
               <button
                 className="button button-outline"
@@ -83,20 +85,26 @@ export function LegalPage() {
               </button>
             </div>
           ) : selected ? (
-            <article>
-              <h2 lang={selected.locale}>{selected.title}</h2>
-              <p className="legal-version">
-                {t("Revision")}: <bdi dir="ltr">{selected.revisionLabel}</bdi> ·{" "}
-                {new Intl.DateTimeFormat(locale, { dateStyle: "long" }).format(
-                  new Date(selected.publishedAt),
-                )}
-              </p>
+            <article className="legal-article">
+              <header className="legal-article-head">
+                <h1 lang={selected.locale}>{selected.title}</h1>
+                <div className="legal-meta-pills">
+                  <span className="legal-meta-pill mono">
+                    <bdi dir="ltr">{selected.revisionLabel}</bdi>
+                  </span>
+                  <span className="legal-meta-pill">
+                    {new Intl.DateTimeFormat(locale, { dateStyle: "long" }).format(
+                      new Date(selected.publishedAt),
+                    )}
+                  </span>
+                </div>
+              </header>
               {historical &&
                 !documents.some(
                   (item) =>
                     item.type === historical.type && item.revisionId === historical.revisionId,
                 ) && (
-                  <p className="form-message">
+                  <p className="legal-revision-banner">
                     {t("You are viewing an earlier revision.")}{" "}
                     <a href={`/legal/${historical.slug}`}>{t("Read the current revision")}</a>
                   </p>
@@ -104,29 +112,42 @@ export function LegalPage() {
               <ArticleView html={selected.bodyHtml} text="" locale={selected.locale} />
             </article>
           ) : slug ? (
-            <p role="status">{t("This legal document is unavailable.")}</p>
+            <p className="legal-status-text" role="status">
+              {t("This legal document is unavailable.")}
+            </p>
           ) : (
             <div className="legal-cards">
               {documents.length ? (
                 documents.map((item) => (
                   <a key={item.revisionId} href={`/legal/${item.slug}`}>
+                    <div className="legal-card-top">
+                      <span className="legal-card-icon" aria-hidden="true">
+                        <FileText size={16} />
+                      </span>
+                      <ArrowUpRight size={16} className="legal-card-arrow" aria-hidden="true" />
+                    </div>
                     <strong lang={item.locale}>{item.title}</strong>
-                    <span>
-                      {t("Revision")}: <bdi dir="ltr">{item.revisionLabel}</bdi>
+                    <span className="legal-card-meta mono">
+                      <bdi dir="ltr">{item.revisionLabel}</bdi> ·{" "}
+                      {new Intl.DateTimeFormat(locale, { dateStyle: "medium" }).format(
+                        new Date(item.publishedAt),
+                      )}
                     </span>
                   </a>
                 ))
               ) : (
-                <p>{t("No legal documents have been published yet.")}</p>
+                <p className="legal-status-text">
+                  {t("No legal documents have been published yet.")}
+                </p>
               )}
             </div>
           )}
         </section>
       </div>
-      <p className="legal-contact">
-        {t("AETERN Technologies · ")}
+      <footer className="legal-contact">
+        <span>AETERN</span>
         <a href="mailto:support@aetern.exchange">support@aetern.exchange</a>
-      </p>
+      </footer>
     </main>
   )
 }

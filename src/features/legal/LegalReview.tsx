@@ -54,40 +54,46 @@ export function LegalReview({
     )
     onReady(ready)
   }, [ready, documents, onReady])
+  const agreement = documents.find((item) => item.type === "USER_AGREEMENT")
+  const privacy = documents.find((item) => item.type === "PRIVACY_POLICY")
   return (
     <div className="legal-review">
       {documents.length ? (
-        <>
-          <div className="legal-review-links">
-            {documents.map((item) => (
+        <label className="legal-check">
+          <input
+            type="checkbox"
+            checked={checked}
+            disabled={disabled}
+            onChange={(event) => setChecked(event.target.checked)}
+          />
+          <span>
+            {agreement ? (
               <a
-                key={item.revisionId}
-                href={`/legal/${item.slug}?revision=${item.revisionId}`}
+                href={`/legal/${agreement.slug}?revision=${agreement.revisionId}`}
                 target="_blank"
                 rel="noopener noreferrer"
-                lang={item.locale}
+                lang={agreement.locale}
               >
-                {item.title}{" "}
-                <small>
-                  <bdi dir="ltr">{item.revisionLabel}</bdi>
-                </small>
+                {agreement.title}
               </a>
-            ))}
-          </div>
-          <label className="legal-check">
-            <input
-              type="checkbox"
-              checked={checked}
-              disabled={disabled}
-              onChange={(event) => setChecked(event.target.checked)}
-            />
-            <span>
-              {t("I have read and agree to the User Agreement and acknowledge the Privacy Policy.")}
-            </span>
-          </label>
-        </>
+            ) : null}
+            {agreement && privacy ? " · " : null}
+            {privacy ? (
+              <a
+                href={`/legal/${privacy.slug}?revision=${privacy.revisionId}`}
+                target="_blank"
+                rel="noopener noreferrer"
+                lang={privacy.locale}
+              >
+                {privacy.title}
+              </a>
+            ) : null}
+          </span>
+        </label>
       ) : (
-        <p role="status">{error || t("Loading legal documents…")}</p>
+        <p className="legal-loading" role="status">
+          {error || t("Loading legal documents…")}
+        </p>
       )}
       {error && (
         <button
@@ -99,9 +105,6 @@ export function LegalReview({
           {t("Retry")}
         </button>
       )}
-      <a href="/legal" target="_blank" rel="noopener noreferrer">
-        {t("Legal center")}
-      </a>
     </div>
   )
 }

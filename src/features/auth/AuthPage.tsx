@@ -192,14 +192,14 @@ export function AuthPage({ mode }: { readonly mode: AuthMode }) {
   }
   const title =
     mode === "login"
-      ? "Sign in to your account"
+      ? "Log In"
       : mode === "register"
         ? "Create Account"
         : mode === "forgot"
           ? "Recover your account"
           : mode === "reset"
-            ? "Reset your password"
-            : "Verify your email"
+            ? "Reset Password"
+            : "Verify Email"
   return (
     <div className="auth-page">
       {challenge ? (
@@ -256,11 +256,13 @@ export function AuthPage({ mode }: { readonly mode: AuthMode }) {
         <div className="art-band art-red" />
       </div>
       <main className="auth-card">
-        <a className="auth-brand auth-platform-logo" href="/" aria-label="AETERN">
-          <span className="auth-logo-mark" aria-hidden="true" />
-          <span className="sr-only">AETERN</span>
-        </a>
-        <h1 className="sr-only">{t(title)}</h1>
+        <div className="auth-header">
+          <a className="auth-brand auth-platform-logo" href="/" aria-label="AETERN">
+            <span className="auth-logo-mark" aria-hidden="true" />
+            <span className="sr-only">AETERN</span>
+          </a>
+          <h1>{t(title)}</h1>
+        </div>
         <form
           className="auth-form"
           onFocusCapture={() => window.google?.accounts.id.cancel()}
@@ -325,9 +327,20 @@ export function AuthPage({ mode }: { readonly mode: AuthMode }) {
             </Field>
           ) : null}
           {mode !== "forgot" && mode !== "verify" ? (
-            <Field label={t("Password")}>
+            <div className="auth-password-field">
+              <div className="auth-field-head">
+                <label className="field-label" htmlFor="auth-password-input">
+                  {t("Password")}
+                </label>
+                {mode === "login" ? (
+                  <a className="auth-forgot-link" href={`/auth/forgot-password${returnQuery}`}>
+                    {t("Forgot password?")}
+                  </a>
+                ) : null}
+              </div>
               <div className="password-input">
                 <input
+                  id="auth-password-input"
                   type={showPassword ? "text" : "password"}
                   value={password}
                   onChange={(event) => setPassword(event.target.value)}
@@ -343,7 +356,7 @@ export function AuthPage({ mode }: { readonly mode: AuthMode }) {
                   {showPassword ? <EyeOff size={18} /> : <Eye size={18} />}
                 </button>
               </div>
-            </Field>
+            </div>
           ) : null}
           {mode === "register" && (
             <Field label={t("邀请码（选填）")} error={inviteError}>
@@ -351,13 +364,14 @@ export function AuthPage({ mode }: { readonly mode: AuthMode }) {
                 aria-label={t("邀请码（选填）")}
                 value={inviteCode}
                 maxLength={64}
+                placeholder={t("邀请码（选填）")}
                 onChange={(event) => setInviteCode(event.target.value)}
               />
               {invitePreview && (
-                <p>
+                <p className="auth-invite-note">
                   {invitePreview.cooperation
                     ? t("此邀请码不能用于普通注册，请清空后注册。")
-                    : tf("邀请人 UID {p0} · 注册后接受邀请，符合条件的手续费将自动参与返佣核算", {
+                    : tf("邀请人 UID {p0}", {
                         p0: invitePreview.inviterId,
                       })}
                 </p>
@@ -410,43 +424,48 @@ export function AuthPage({ mode }: { readonly mode: AuthMode }) {
             <ArrowRight size={16} />
           </Button>
           {(mode === "login" || mode === "register") && !challenge ? (
-            <GoogleLogin
-              inviteCode={inviteCode}
-              disabled={loading || !legalReady}
-              onBusyChange={setLoading}
-              onError={setMessage}
-              onLogin={(result) => {
-                setPassword("")
-                if ("requiresVerification" in result && result.requiresVerification) {
-                  setChallenge(LoginChallengeSchema.parse(result))
-                  return
-                }
-                if (!("user" in result)) return
-                saveSession(result)
-                navigateInApplication(
-                  authDestination(result.requiresEmailVerification, window.location.search),
-                )
-              }}
-            />
-          ) : null}
-          {(mode === "login" || mode === "register") && !challenge ? (
-            <TelegramLoginButton
-              disabled={loading || !legalReady}
-              onBusyChange={setLoading}
-              onError={setMessage}
-              onLogin={(result) => {
-                setPassword("")
-                if ("requiresVerification" in result && result.requiresVerification) {
-                  setChallenge(LoginChallengeSchema.parse(result))
-                  return
-                }
-                if (!("user" in result)) return
-                saveSession(result)
-                navigateInApplication(
-                  authDestination(result.requiresEmailVerification, window.location.search),
-                )
-              }}
-            />
+            <div className="auth-social-section">
+              <div className="auth-divider" aria-hidden="true">
+                <span />
+              </div>
+              <div className="auth-social-stack">
+                <GoogleLogin
+                  inviteCode={inviteCode}
+                  disabled={loading || !legalReady}
+                  onBusyChange={setLoading}
+                  onError={setMessage}
+                  onLogin={(result) => {
+                    setPassword("")
+                    if ("requiresVerification" in result && result.requiresVerification) {
+                      setChallenge(LoginChallengeSchema.parse(result))
+                      return
+                    }
+                    if (!("user" in result)) return
+                    saveSession(result)
+                    navigateInApplication(
+                      authDestination(result.requiresEmailVerification, window.location.search),
+                    )
+                  }}
+                />
+                <TelegramLoginButton
+                  disabled={loading || !legalReady}
+                  onBusyChange={setLoading}
+                  onError={setMessage}
+                  onLogin={(result) => {
+                    setPassword("")
+                    if ("requiresVerification" in result && result.requiresVerification) {
+                      setChallenge(LoginChallengeSchema.parse(result))
+                      return
+                    }
+                    if (!("user" in result)) return
+                    saveSession(result)
+                    navigateInApplication(
+                      authDestination(result.requiresEmailVerification, window.location.search),
+                    )
+                  }}
+                />
+              </div>
+            </div>
           ) : null}
           {mode === "verify" ? (
             <Button
@@ -473,13 +492,14 @@ export function AuthPage({ mode }: { readonly mode: AuthMode }) {
         </form>
         <div className="auth-links">
           {mode === "login" ? (
+            <span>
+              {t("Don't have an account?")}{" "}
+              <a href={`/auth/register${returnQuery}`}>{t("Create Account")}</a>
+            </span>
+          ) : mode === "forgot" ? (
             <>
-              <a href={`/auth/forgot-password${returnQuery}`}>{t("Forgot password?")}</a>
-              <span>
-                {" "}
-                {t("Don't have an account?")}{" "}
-                <a href={`/auth/register${returnQuery}`}>{t("Create Account")}</a>
-              </span>
+              <a href={`/auth/reset-password${returnQuery}`}>{t("Reset Password")}</a>
+              <a href={`/auth/login${returnQuery}`}>{t("Back to login")}</a>
             </>
           ) : (
             <a href={`/auth/login${returnQuery}`}>{t("Back to login")}</a>
