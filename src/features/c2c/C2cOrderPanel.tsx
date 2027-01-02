@@ -20,11 +20,11 @@ import {
   orderDetailSchema,
   type Verification,
 } from "../../api/c2cTrading"
-import { useConfirmDialog } from "../../components/ui/ConfirmDialog"
 import { FloatingToast, type FloatingToastData } from "../../components/ui/FloatingToast"
 import { Badge } from "../../components/ui/Primitives"
-import { t, tf } from "../../i18n"
+import { t } from "../../i18n"
 import { unitsToDecimal } from "../../lib/units"
+import { type C2cConfirmAction, C2cOrderConfirmModal } from "./C2cOrderConfirmModal"
 
 export const c2cStatusText: Record<string, string> = {
   RESERVING: "资金确认中",
@@ -100,7 +100,7 @@ export function C2cOrderPanel({
   const [expired, setExpired] = useState(false)
   const [copiedKey, setCopiedKey] = useState("")
   const [toast, setToast] = useState<FloatingToastData | null>(null)
-  const { confirm: askConfirm, dialog } = useConfirmDialog()
+  const [pendingAction, setPendingAction] = useState<C2cConfirmAction | null>(null)
   const reading = useRef(false)
   const locked = useRef(busy)
   const alive = useRef(true)
@@ -196,7 +196,7 @@ export function C2cOrderPanel({
     )
   }
 
-  const confirm = (action: "paid" | "release" | "cancel" | "appeal") => {
+  const confirm = (action: C2cConfirmAction) => {
     if (!order || busy || deciding.current) return
     if (action === "paid" && (deadline === null || performance.now() >= deadline)) {
       notify(t("付款窗口已结束，请刷新订单确认状态"))
@@ -210,61 +210,47 @@ export function C2cOrderPanel({
       notify(t("请至少输入 5 个字的申诉说明"))
       return
     }
-    const text = {
-      paid: t("确认已完成付款并通知卖家"),
-      release: t("确认已收到款项并放币"),
-      cancel: t("取消未付款订单"),
-      appeal: t("提交订单申诉"),
-    }[action]
-    void askConfirm({
-      title: text,
-      description: tf("订单：{p0}\n金额：{p1} {p2}\n数量：{p3} {p4}{p5}", {
-        p0: order.orderId,
-        p1: c2cDecimal(order.fiatAmount),
-        p2: order.market.fiat,
-        p3: order.quantity,
-        p4: order.market.asset,
-        p5: reason.trim() ? tf("\n原因：{p0}", { p0: reason.trim() }) : "",
-      }),
-      confirmLabel: t("确认"),
-      danger: action === "cancel" || action === "appeal",
-    }).then((ok) => {
-      if (!ok) return
-      const body =
-        action === "paid"
-          ? { proofId: null }
-          : action === "release"
-            ? { ...verification }
-            : { reason: reason.trim() || t("买家取消未付款订单") }
-      deciding.current = true
-      void act(async () => {
-        try {
-          const response = await c2cWrite(owner, `/orders/${order.orderId}/${action}`, body)
-          const result = orderDetailSchema.parse(action === "appeal" ? response["order"] : response)
-          if (
-            result.orderId !== orderId ||
-            ![result.buyerUserId, result.sellerUserId].includes(owner) ||
-            result.payment.fiat !== result.market.fiat
-          )
-            throw Error(t("操作响应归属不匹配，请重新读取原订单"))
-          if (alive.current) {
-            setOrder(result)
-            setReason("")
-            setShowAppeal(false)
-            setReceived(false)
-            setReload((value) => value + 1)
-          }
-        } catch (failure) {
-          if (alive.current) {
-            notify(failure instanceof Error ? failure.message : t("操作失败，请刷新订单确认"))
-          }
-          throw failure
-        } finally {
-          if (alive.current) setVerification({ emailCode: "", totpCode: "" })
+    setPendingAction(action)
+  }
+
+  const executePendingAction = () => {
+    if (!order || !pendingAction || busy || deciding.current) return
+    const action = pendingAction
+    setPendingAction(null)
+    const body =
+      action === "paid"
+        ? { proofId: null }
+        : action === "release"
+          ? { ...verification }
+          : { reason: reason.trim() || t("买家取消未付款订单") }
+    deciding.current = true
+    void act(async () => {
+      try {
+        const response = await c2cWrite(owner, `/orders/${order.orderId}/${action}`, body)
+        const result = orderDetailSchema.parse(action === "appeal" ? response["order"] : response)
+        if (
+          result.orderId !== orderId ||
+          ![result.buyerUserId, result.sellerUserId].includes(owner) ||
+          result.payment.fiat !== result.market.fiat
+        )
+          throw Error(t("操作响应归属不匹配，请重新读取原订单"))
+        if (alive.current) {
+          setOrder(result)
+          setReason("")
+          setShowAppeal(false)
+          setReceived(false)
+          setReload((value) => value + 1)
         }
-      }, t("操作已完成")).finally(() => {
-        deciding.current = false
-      })
+      } catch (failure) {
+        if (alive.current) {
+          notify(failure instanceof Error ? failure.message : t("操作失败，请刷新订单确认"))
+        }
+        throw failure
+      } finally {
+        if (alive.current) setVerification({ emailCode: "", totpCode: "" })
+      }
+    }, t("操作已完成")).finally(() => {
+      deciding.current = false
     })
   }
 
@@ -656,7 +642,26 @@ export function C2cOrderPanel({
         </>
       ) : null}
 
-      {dialog}
+      <C2cOrderConfirmModal
+        open={pendingAction !== null}
+        action={pendingAction}
+        order={
+          order
+            ? {
+                orderId: order.orderId,
+                fiatAmount: order.fiatAmount,
+                fiat: order.market.fiat,
+                quantity: order.quantity,
+                asset: order.market.asset,
+                payment: order.payment,
+              }
+            : null
+        }
+        reason={reason}
+        loading={busy}
+        onConfirm={executePendingAction}
+        onCancel={() => setPendingAction(null)}
+      />
     </section>
   )
 }

@@ -36,6 +36,7 @@ import { config } from "../../lib/config"
 import { unitsToDecimal } from "../../lib/units"
 import { acquireRealtimeConnections } from "../../sharedRealtimeConnections"
 import { useSession } from "../../state/session"
+import { C2cOrderConfirmModal } from "./C2cOrderConfirmModal"
 import { c2cStatusLabel } from "./C2cOrderPanel"
 import { ChatAttachment } from "./ChatAttachment"
 import { ChatComposer } from "./ChatComposer"
@@ -415,6 +416,7 @@ function ConversationPanel({
 }) {
   const chat = useC2cConversation(owner, token, conversation)
   const [showOrder, setShowOrder] = useState(false)
+  const [confirmPaidOpen, setConfirmPaidOpen] = useState(false)
   const [liveOrder, setLiveOrder] = useState<C2cOrder | null>(null)
   const [orderBusy, setOrderBusy] = useState(false)
   const [toast, setToast] = useState<FloatingToastData | null>(null)
@@ -423,6 +425,12 @@ function ConversationPanel({
 
   const handleMarkPaid = () => {
     if (!liveOrder || orderBusy) return
+    setConfirmPaidOpen(true)
+  }
+
+  const executeMarkPaid = () => {
+    if (!liveOrder || orderBusy) return
+    setConfirmPaidOpen(false)
     setOrderBusy(true)
     void c2cWrite(owner, `/orders/${liveOrder.orderId}/paid`, { proofId: null })
       .then((res) => {
@@ -828,6 +836,25 @@ function ConversationPanel({
           onClose={() => setShowOrder(false)}
         />
       ) : null}
+      <C2cOrderConfirmModal
+        open={confirmPaidOpen}
+        action="paid"
+        order={
+          liveOrder
+            ? {
+                orderId: liveOrder.orderId,
+                fiatAmount: liveOrder.fiatAmount,
+                fiat: liveOrder.market.fiat,
+                quantity: liveOrder.quantity,
+                asset: liveOrder.market.asset,
+                payment: liveOrder.payment ?? null,
+              }
+            : null
+        }
+        loading={orderBusy}
+        onConfirm={executeMarkPaid}
+        onCancel={() => setConfirmPaidOpen(false)}
+      />
     </section>
   )
 }
