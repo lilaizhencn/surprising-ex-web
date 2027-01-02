@@ -21,7 +21,7 @@ import { GoogleLogin } from "./GoogleLogin"
 import { LoginVerificationDialog, verificationMessage } from "./LoginVerificationDialog"
 import { TelegramLoginButton } from "./TelegramLoginButton"
 
-type AuthMode = "login" | "register" | "forgot" | "reset" | "verify"
+type AuthMode = "login" | "register" | "forgot" | "verify"
 
 export function AuthPage({ mode }: { readonly mode: AuthMode }) {
   const returnQuery =
@@ -41,13 +41,17 @@ export function AuthPage({ mode }: { readonly mode: AuthMode }) {
   })
   const [phone, setPhone] = useState("")
   const [password, setPassword] = useState(() => (mode === "login" ? "Test@123456" : ""))
+  const [confirmPassword, setConfirmPassword] = useState("")
   const [code, setCode] = useState("")
+  const [forgotStep, setForgotStep] = useState<"request" | "reset">("request")
+  const [resendCooldown, setResendCooldown] = useState(0)
   const [challenge, setChallenge] = useState<LoginChallenge | null>(null)
   const [contactMode, setContactMode] = useState<"email" | "phone">("email")
   const identifier = contactMode === "phone" ? phone : email
   const setIdentifier = contactMode === "phone" ? setPhone : setEmail
   const [showPassword, setShowPassword] = useState(false)
   const [message, setMessage] = useState("")
+  const [messageTone, setMessageTone] = useState<"error" | "success">("error")
   const [loading, setLoading] = useState(false)
   const [credentialsRejected, setCredentialsRejected] = useState(false)
   const [frozenInfo, setFrozenInfo] = useState<AccountFrozenInfo | null>(null)
@@ -114,21 +118,35 @@ export function AuthPage({ mode }: { readonly mode: AuthMode }) {
       })
     return () => controller.abort()
   }, [mode, inviteCode])
+  useEffect(() => {
+    if (resendCooldown <= 0) return
+    const timer = window.setTimeout(() => setResendCooldown((v) => Math.max(0, v - 1)), 1000)
+    return () => window.clearTimeout(timer)
+  }, [resendCooldown])
+  const notify = (text: string, tone: "error" | "success" = "error") => {
+    setMessageTone(tone)
+    setMessage(text)
+  }
   const submitting = useRef(false)
   const submit = async () => {
     if (submitting.current || loading) return
     setMessage("")
     if ((mode === "login" || mode === "register") && !legalReady) {
-      setMessage("Please review and acknowledge the agreements before continuing.")
+      notify("Please review and acknowledge the agreements before continuing.")
       return
     }
-    const passwordRequired = mode === "login" || mode === "register" || mode === "reset"
-    if (!identifier || (passwordRequired && !password)) {
-      setMessage("Please complete the required fields.")
+    const isForgotReset = mode === "forgot" && forgotStep === "reset"
+    const passwordRequired = mode === "login" || mode === "register" || isForgotReset
+    if (!identifier.trim() || (passwordRequired && !password)) {
+      notify("Please complete the required fields.")
       return
     }
-    if ((mode === "reset" || mode === "verify") && !code) {
-      setMessage("Enter the verification code.")
+    if ((isForgotReset || mode === "verify") && !code.trim()) {
+      notify("Enter the verification code.")
+      return
+    }
+    if (isForgotReset && password !== confirmPassword) {
+      notify("The new passwords do not match.")
       return
     }
     submitting.current = true
@@ -160,15 +178,18 @@ export function AuthPage({ mode }: { readonly mode: AuthMode }) {
         navigateInApplication(
           authDestination(session.requiresEmailVerification, window.location.search),
         )
-      } else if (mode === "forgot") {
-        await authApi.forgotPassword(identifier)
-        setMessage("If the account exists, recovery instructions have been sent.")
-      } else if (mode === "reset") {
-        await authApi.resetPassword(identifier, code, password)
-        setMessage("Password reset accepted. You can sign in now.")
+      } else if (mode === "forgot" && forgotStep === "request") {
+        await authApi.forgotPassword(identifier.trim())
+        setForgotStep("reset")
+        setResendCooldown(60)
+        notify("Verification code sent. Check your email.", "success")
+      } else if (mode === "forgot" && forgotStep === "reset") {
+        await authApi.resetPassword(identifier.trim(), code.trim(), password)
+        notify("Password reset accepted. You can sign in now.", "success")
+        window.setTimeout(() => navigateInApplication(`/auth/login${returnQuery}`), 1200)
       } else {
         await authApi.verifyEmail(identifier, code)
-        setMessage("Email verified. Your account is ready.")
+        notify("Email verified. Your account is ready.", "success")
         navigateInApplication(authReturnPath(window.location.search))
       }
     } catch (reason: unknown) {
@@ -178,12 +199,12 @@ export function AuthPage({ mode }: { readonly mode: AuthMode }) {
         const frozen = extractAccountFrozen(reason.payload)
         if (frozen) {
           setFrozenInfo(frozen)
-          setMessage(formatAccountFrozenMessage(frozen))
+          notify(formatAccountFrozenMessage(frozen))
         } else {
-          setMessage(t("This account cannot sign in right now. Please contact support."))
+          notify(t("This account cannot sign in right now. Please contact support."))
         }
       } else {
-        setMessage(verificationMessage(reason))
+        notify(verificationMessage(reason))
       }
     } finally {
       submitting.current = false
@@ -196,10 +217,10 @@ export function AuthPage({ mode }: { readonly mode: AuthMode }) {
       : mode === "register"
         ? "Create Account"
         : mode === "forgot"
-          ? "Recover your account"
-          : mode === "reset"
+          ? forgotStep === "reset"
             ? "Reset Password"
-            : "Verify Email"
+            : "Recover your account"
+          : "Verify Email"
   return (
     <div className="auth-page">
       {challenge ? (
@@ -292,45 +313,89 @@ export function AuthPage({ mode }: { readonly mode: AuthMode }) {
               </button>
             </fieldset>
           ) : null}
-          <Field
-            label={
-              mode === "register" || mode === "forgot" || mode === "reset" || mode === "verify"
-                ? mode === "register" && contactMode === "phone"
-                  ? t("Phone")
-                  : t("Email")
-                : t("Email or phone")
-            }
-          >
-            <input
-              value={identifier}
-              onChange={(event) => setIdentifier(event.target.value)}
-              placeholder={
-                mode === "login"
-                  ? t("Enter your email or phone")
-                  : mode === "register" && contactMode === "phone"
-                    ? "+65 8123 4567"
-                    : "name@example.com"
+          {mode === "forgot" && forgotStep === "reset" ? (
+            <div className="auth-target-bar">
+              <span className="mono">{identifier}</span>
+              <button
+                type="button"
+                className="auth-inline-action"
+                disabled={loading}
+                onClick={() => {
+                  setForgotStep("request")
+                  setCode("")
+                  setPassword("")
+                  setConfirmPassword("")
+                }}
+              >
+                {t("Edit")}
+              </button>
+            </div>
+          ) : (
+            <Field
+              label={
+                mode === "register" || mode === "forgot" || mode === "verify"
+                  ? mode === "register" && contactMode === "phone"
+                    ? t("Phone")
+                    : t("Email")
+                  : t("Email or phone")
               }
-              aria-label={t("Email or phone")}
-              autoComplete="username"
-            />
-          </Field>
-          {mode === "reset" || mode === "verify" ? (
-            <Field label={t("Verification code")}>
+            >
               <input
-                value={code}
-                onChange={(event) => setCode(event.target.value)}
-                inputMode="numeric"
-                placeholder={t("Enter code")}
-                aria-label={t("Verification code")}
+                value={identifier}
+                onChange={(event) => setIdentifier(event.target.value)}
+                placeholder={
+                  mode === "login"
+                    ? t("Enter your email or phone")
+                    : mode === "register" && contactMode === "phone"
+                      ? "+65 8123 4567"
+                      : "name@example.com"
+                }
+                aria-label={t("Email or phone")}
+                autoComplete="username"
               />
             </Field>
+          )}
+          {(mode === "forgot" && forgotStep === "reset") || mode === "verify" ? (
+            <Field label={t("Verification code")}>
+              <div className="auth-code-row">
+                <input
+                  value={code}
+                  onChange={(event) => setCode(event.target.value.replace(/\D/g, ""))}
+                  inputMode="numeric"
+                  maxLength={6}
+                  placeholder="000000"
+                  aria-label={t("Verification code")}
+                />
+                {mode === "forgot" ? (
+                  <Button
+                    type="button"
+                    tone="outline"
+                    disabled={loading || resendCooldown > 0}
+                    onClick={() => {
+                      setLoading(true)
+                      void authApi
+                        .forgotPassword(identifier.trim())
+                        .then(() => {
+                          setResendCooldown(60)
+                          notify("Verification code sent. Check your email.", "success")
+                        })
+                        .catch((reason: unknown) => notify(verificationMessage(reason)))
+                        .finally(() => setLoading(false))
+                    }}
+                  >
+                    {resendCooldown > 0 ? `${resendCooldown}s` : t("Resend code")}
+                  </Button>
+                ) : null}
+              </div>
+            </Field>
           ) : null}
-          {mode !== "forgot" && mode !== "verify" ? (
+          {mode === "login" ||
+          mode === "register" ||
+          (mode === "forgot" && forgotStep === "reset") ? (
             <div className="auth-password-field">
               <div className="auth-field-head">
                 <label className="field-label" htmlFor="auth-password-input">
-                  {t("Password")}
+                  {mode === "forgot" ? t("New password") : t("Password")}
                 </label>
                 {mode === "login" ? (
                   <a className="auth-forgot-link" href={`/auth/forgot-password${returnQuery}`}>
@@ -344,8 +409,8 @@ export function AuthPage({ mode }: { readonly mode: AuthMode }) {
                   type={showPassword ? "text" : "password"}
                   value={password}
                   onChange={(event) => setPassword(event.target.value)}
-                  placeholder={t("Enter your password")}
-                  aria-label={t("Password")}
+                  placeholder={mode === "forgot" ? t("New password") : t("Enter your password")}
+                  aria-label={mode === "forgot" ? t("New password") : t("Password")}
                   autoComplete={mode === "login" ? "current-password" : "new-password"}
                 />
                 <button
@@ -357,6 +422,18 @@ export function AuthPage({ mode }: { readonly mode: AuthMode }) {
                 </button>
               </div>
             </div>
+          ) : null}
+          {mode === "forgot" && forgotStep === "reset" ? (
+            <Field label={t("Confirm new password")}>
+              <input
+                type={showPassword ? "text" : "password"}
+                value={confirmPassword}
+                onChange={(event) => setConfirmPassword(event.target.value)}
+                placeholder={t("Confirm new password")}
+                aria-label={t("Confirm new password")}
+                autoComplete="new-password"
+              />
+            </Field>
           ) : null}
           {mode === "register" && (
             <Field label={t("邀请码（选填）")} error={inviteError}>
@@ -381,7 +458,7 @@ export function AuthPage({ mode }: { readonly mode: AuthMode }) {
           {message ? (
             <div
               ref={messagePopover}
-              className="form-message auth-toast"
+              className={`form-message auth-toast ${messageTone === "success" ? "is-success" : ""}`}
               role="alert"
               popover="manual"
               onMouseEnter={() => setMessagePaused(true)}
@@ -417,10 +494,10 @@ export function AuthPage({ mode }: { readonly mode: AuthMode }) {
               : mode === "register"
                 ? t("Create Account")
                 : mode === "forgot"
-                  ? t("Send Recovery")
-                  : mode === "reset"
+                  ? forgotStep === "reset"
                     ? t("Reset Password")
-                    : t("Verify Email")}{" "}
+                    : t("Send code")
+                  : t("Verify Email")}{" "}
             <ArrowRight size={16} />
           </Button>
           {(mode === "login" || mode === "register") && !challenge ? (
@@ -428,12 +505,12 @@ export function AuthPage({ mode }: { readonly mode: AuthMode }) {
               <div className="auth-divider" aria-hidden="true">
                 <span />
               </div>
-              <div className="auth-social-stack">
+              <div className="auth-social-icons">
                 <GoogleLogin
                   inviteCode={inviteCode}
                   disabled={loading || !legalReady}
                   onBusyChange={setLoading}
-                  onError={setMessage}
+                  onError={(text) => notify(text)}
                   onLogin={(result) => {
                     setPassword("")
                     if ("requiresVerification" in result && result.requiresVerification) {
@@ -450,7 +527,7 @@ export function AuthPage({ mode }: { readonly mode: AuthMode }) {
                 <TelegramLoginButton
                   disabled={loading || !legalReady}
                   onBusyChange={setLoading}
-                  onError={setMessage}
+                  onError={(text) => notify(text)}
                   onLogin={(result) => {
                     setPassword("")
                     if ("requiresVerification" in result && result.requiresVerification) {
@@ -496,11 +573,6 @@ export function AuthPage({ mode }: { readonly mode: AuthMode }) {
               {t("Don't have an account?")}{" "}
               <a href={`/auth/register${returnQuery}`}>{t("Create Account")}</a>
             </span>
-          ) : mode === "forgot" ? (
-            <>
-              <a href={`/auth/reset-password${returnQuery}`}>{t("Reset Password")}</a>
-              <a href={`/auth/login${returnQuery}`}>{t("Back to login")}</a>
-            </>
           ) : (
             <a href={`/auth/login${returnQuery}`}>{t("Back to login")}</a>
           )}

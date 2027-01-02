@@ -221,10 +221,9 @@ function AppRoutes({ location }: { readonly location: string }) {
   )
 }
 
-function authMode(path: string): "login" | "register" | "forgot" | "reset" | "verify" {
+function authMode(path: string): "login" | "register" | "forgot" | "verify" {
   if (path === "/auth/register") return "register"
-  if (path === "/auth/reset-password") return "reset"
-  if (path === "/auth/forgot-password") return "forgot"
+  if (path === "/auth/forgot-password" || path === "/auth/reset-password") return "forgot"
   if (path === "/auth/verify-email") return "verify"
   return "login"
 }

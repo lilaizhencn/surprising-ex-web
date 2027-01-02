@@ -12,10 +12,10 @@ export interface GoogleIdentity {
     options: {
       theme: "outline" | "filled_black"
       size: "large"
-      type: "standard"
-      text: "continue_with"
-      shape: "rectangular"
-      width: number
+      type: "standard" | "icon"
+      text?: "continue_with"
+      shape: "rectangular" | "circle"
+      width?: number
       locale: string
     },
   ): void
