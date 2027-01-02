@@ -1,5 +1,6 @@
 import {
   AlertTriangle,
+  ArrowLeftRight,
   ArrowUpRight,
   Bell,
   Check,
@@ -138,6 +139,7 @@ function AccountNotifications() {
               current?.map((item) => (item.notificationId === id ? updated : item)) ?? null,
           )
           window.dispatchEvent(new Event("surprising-notifications-updated"))
+          notify(isZh ? "已标为已读" : "Marked as read", "success")
         }
       } else {
         await markAllNotificationsRead(signal)
@@ -158,8 +160,8 @@ function AccountNotifications() {
     }
   }
 
-  const markOnNavigate = (id: string) => {
-    if (pendingNavigationReads.current.has(id)) return
+  const markOnNavigate = (id: string): Promise<void> => {
+    if (pendingNavigationReads.current.has(id)) return Promise.resolve()
     pendingNavigationReads.current.add(id)
     const optimisticReadAt = new Date().toISOString()
     setRows(
@@ -168,7 +170,7 @@ function AccountNotifications() {
           item.notificationId === id && !item.readAt ? { ...item, readAt: optimisticReadAt } : item,
         ) ?? null,
     )
-    void markNotificationReadBeforeNavigation(id, {
+    return markNotificationReadBeforeNavigation(id, {
       onCompletedWhileMounted: () => {
         if (!lifetime.current?.signal.aborted) {
           setRows(
@@ -215,7 +217,7 @@ function AccountNotifications() {
                   setPage(1)
                 }}
               >
-                {t(categoryLabel(cat))}
+                {categoryLabel(cat, isZh)}
               </button>
             ))}
           </div>
@@ -301,7 +303,7 @@ function AccountNotifications() {
                     <td className="notif-col-type">
                       <span className="notif-cat-chip" data-category={row.category}>
                         <CategoryIcon category={row.category} />
-                        <span>{t(categoryLabel(row.category))}</span>
+                        <span>{categoryLabel(row.category, isZh)}</span>
                       </span>
                     </td>
                     <td className="notif-col-content">
@@ -336,8 +338,15 @@ function AccountNotifications() {
                           <a
                             href={routeUrl}
                             className="notif-action-link"
-                            onClick={() => {
-                              if (isUnread) markOnNavigate(row.notificationId)
+                            onClick={(event) => {
+                              if (!isUnread) return
+                              event.preventDefault()
+                              void Promise.race([
+                                markOnNavigate(row.notificationId),
+                                new Promise((resolve) => setTimeout(resolve, 400)),
+                              ]).finally(() => {
+                                window.location.assign(routeUrl)
+                              })
                             }}
                           >
                             <span>{t(routeLabel)}</span>
@@ -396,6 +405,8 @@ function CategoryIcon({ category }: { readonly category: string }) {
       return <Shield size={13} aria-hidden="true" />
     case "RISK":
       return <AlertTriangle size={13} aria-hidden="true" />
+    case "C2C":
+      return <ArrowLeftRight size={13} aria-hidden="true" />
     case "TRADING":
     case "TRADE":
     case "MARKET":
@@ -408,23 +419,23 @@ function CategoryIcon({ category }: { readonly category: string }) {
   }
 }
 
-function categoryLabel(value: string) {
-  return (
-    (
-      {
-        SYSTEM: "System",
-        SECURITY: "Security",
-        ACCOUNT: "Account",
-        TRADING: "Trading",
-        TRADE: "Trading",
-        FUNDING: "Funding",
-        MARKET: "Market Alert",
-        RISK: "Risk Alert",
-        WALLET: "Wallet",
-        C2C: "C2C Order",
-      } as Record<string, string>
-    )[value] ?? value
-  )
+function categoryLabel(value: string, isZh: boolean) {
+  const map: Record<string, { zh: string; en: string }> = {
+    SYSTEM: { zh: "系统", en: "System" },
+    SECURITY: { zh: "安全", en: "Security" },
+    ACCOUNT: { zh: "账户", en: "Account" },
+    TRADING: { zh: "交易", en: "Trading" },
+    TRADE: { zh: "交易", en: "Trading" },
+    FUNDING: { zh: "资金", en: "Funding" },
+    MARKET: { zh: "行情预警", en: "Market Alert" },
+    RISK: { zh: "风控预警", en: "Risk Alert" },
+    COMPLIANCE: { zh: "合规认证", en: "Compliance" },
+    WALLET: { zh: "钱包", en: "Wallet" },
+    C2C: { zh: "C2C 订单", en: "C2C Order" },
+  }
+  const entry = map[value.toUpperCase()]
+  if (entry) return isZh ? entry.zh : entry.en
+  return value
 }
 
 export function resolveNotificationRouteLabel(route: string): string | null {

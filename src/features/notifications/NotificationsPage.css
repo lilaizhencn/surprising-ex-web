@@ -155,7 +155,8 @@
 
 .notif-cat-chip[data-category="TRADING"],
 .notif-cat-chip[data-category="TRADE"],
-.notif-cat-chip[data-category="MARKET"] {
+.notif-cat-chip[data-category="MARKET"],
+.notif-cat-chip[data-category="C2C"] {
   color: var(--aurora-cyan);
   border-color: color-mix(in srgb, var(--aurora-cyan) 36%, transparent);
 }
