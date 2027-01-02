@@ -647,10 +647,10 @@ button:disabled {
   display: none;
   min-width: 170px;
   padding: var(--space-2);
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius-sm);
-  background: var(--color-popover-bg);
-  box-shadow: var(--shadow-popover);
+  border: var(--hairline-width) solid var(--border-strong);
+  border-radius: var(--radius-md);
+  background: var(--bg-void);
+  box-shadow: var(--shadow-elevation-3);
 }
 .nav-item:hover .nav-menu,
 .nav-item:focus-within .nav-menu {
@@ -661,7 +661,7 @@ button:disabled {
   color: var(--text-primary);
 }
 .nav-menu a:hover {
-  background: var(--color-surface-active);
+  background: color-mix(in srgb, var(--aurora-cyan) 10%, transparent);
   color: var(--color-primary);
 }
 .nav-actions {

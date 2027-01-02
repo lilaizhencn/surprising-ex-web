@@ -88,7 +88,7 @@ textarea {
 .nav-menu-trigger:hover,
 .nav-menu-trigger[aria-expanded="true"] {
   color: var(--color-primary);
-  background: var(--color-surface-muted);
+  background: transparent;
 }
 .nav-menu-trigger svg {
   transition: transform var(--motion-fast) var(--ease-standard);
@@ -98,10 +98,11 @@ textarea {
 }
 .nav-menu {
   min-width: 184px;
-  border-color: var(--color-border-soft);
-  border-radius: var(--radius-lg);
+  border: var(--hairline-width) solid var(--border-strong);
+  border-radius: var(--radius-md);
   padding: var(--space-2);
-  background: var(--color-popover-bg);
+  background: var(--bg-void);
+  box-shadow: var(--shadow-elevation-3);
   animation: navigation-enter var(--motion-fast) var(--ease-standard);
 }
 .nav-menu:not([hidden]) {
@@ -111,18 +112,18 @@ textarea {
   display: none;
 }
 .nav-menu a {
-  border-radius: var(--radius-md);
+  border-radius: var(--radius-xs);
   font-size: var(--font-body-small);
   transition:
     background-color 140ms var(--ease-standard),
     color 140ms var(--ease-standard);
 }
 .nav-menu a:hover {
-  background: var(--color-surface-active);
+  background: color-mix(in srgb, var(--aurora-cyan) 10%, transparent);
   color: var(--color-primary);
 }
 .nav-menu a[aria-current="page"] {
-  background: var(--color-surface-active);
+  background: color-mix(in srgb, var(--aurora-cyan) 12%, transparent);
   color: var(--color-primary);
   font-weight: 600;
 }
