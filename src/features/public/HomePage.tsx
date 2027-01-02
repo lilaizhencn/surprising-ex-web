@@ -1,5 +1,5 @@
 import { ArrowRight, Globe2, QrCode, ShieldCheck, Sparkles, X } from "lucide-react"
-import { useEffect, useState } from "react"
+import { useEffect, useRef, useState } from "react"
 import { loadMarkets } from "../../api/endpoints"
 import { mapMarket } from "../../api/mappers"
 import { AeternMark } from "../../components/layout/AeternMark"
@@ -81,6 +81,65 @@ export function HomePage() {
     .slice(0, 3)
 
   const displayed = useMarketQuotes(featured)
+
+  // Live animated portfolio valuation inside the iPhone showcase
+  const baseEquity = 86220.7
+  const [targetEquity, setTargetEquity] = useState(89642.5)
+  const [shownEquity, setShownEquity] = useState(89642.5)
+  const [tickTone, setTickTone] = useState<"up" | "down" | "idle">("idle")
+  const shownEquityRef = useRef(89642.5)
+
+  useEffect(() => {
+    const step = () => {
+      setTargetEquity((prev) => {
+        const wave = (Math.random() - 0.46) * 145
+        const next = Math.max(87800, Math.min(92800, Number((prev + wave).toFixed(2))))
+        setTickTone(next >= prev ? "up" : "down")
+        return next
+      })
+    }
+    const timer = window.setInterval(step, 2400)
+    return () => window.clearInterval(timer)
+  }, [])
+
+  useEffect(() => {
+    const from = shownEquityRef.current
+    const to = targetEquity
+    if (Math.abs(to - from) < 0.01) return
+    const duration = 620
+    const started = performance.now()
+    let raf = 0
+    const frame = (now: number) => {
+      const progress = Math.min(1, (now - started) / duration)
+      const eased = 1 - (1 - progress) ** 3
+      const current = from + (to - from) * eased
+      shownEquityRef.current = current
+      setShownEquity(current)
+      if (progress < 1) {
+        raf = requestAnimationFrame(frame)
+      }
+    }
+    raf = requestAnimationFrame(frame)
+    return () => cancelAnimationFrame(raf)
+  }, [targetEquity])
+
+  useEffect(() => {
+    if (tickTone === "idle") return
+    const clear = window.setTimeout(() => setTickTone("idle"), 700)
+    return () => window.clearTimeout(clear)
+  }, [tickTone])
+
+  const equityDelta = shownEquity - baseEquity
+  const equityPct = (equityDelta / baseEquity) * 100
+  const formattedEquity = shownEquity.toLocaleString("en-US", {
+    minimumFractionDigits: 2,
+    maximumFractionDigits: 2,
+  })
+  const formattedDelta = `${equityDelta >= 0 ? "+" : "-"}$${Math.abs(equityDelta).toLocaleString(
+    "en-US",
+    { minimumFractionDigits: 2, maximumFractionDigits: 2 },
+  )}`
+  const formattedPct = `${equityPct >= 0 ? "+" : ""}${equityPct.toFixed(2)}%`
 
   const handleRegisterWithEmail = () => {
     const email = emailInput.trim()
@@ -274,16 +333,19 @@ export function HomePage() {
                         <AeternMark size={18} />
                         <span>AETERN</span>
                       </div>
-                      <span className="ios-live-pill">{t("Exchange")}</span>
                     </div>
 
-                    {/* Hero Portfolio Balance (Generous Apple Whitespace) */}
+                    {/* Hero Portfolio Balance (Live Dynamic Valuation) */}
                     <div className="ios-balance-hero">
                       <span className="ios-balance-label">{t("Est total value")}</span>
-                      <strong className="ios-balance-amount mono">$89,642.50</strong>
-                      <div className="ios-balance-delta mono">
-                        <span>+$3,421.80</span>
-                        <span className="ios-delta-chip">+3.98%</span>
+                      <strong
+                        className={`ios-balance-amount mono${tickTone !== "idle" ? ` is-${tickTone}` : ""}`}
+                      >
+                        ${formattedEquity}
+                      </strong>
+                      <div className={`ios-balance-delta mono${equityDelta < 0 ? " is-neg" : ""}`}>
+                        <span>{formattedDelta}</span>
+                        <span className="ios-delta-chip">{formattedPct}</span>
                       </div>
                     </div>
 
