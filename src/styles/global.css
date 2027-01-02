@@ -321,12 +321,12 @@ button:disabled {
 }
 .button-outline {
   border-color: var(--border-default);
-  background: var(--bg-elevated-2);
+  background: transparent;
   color: var(--text-primary);
 }
 .button-outline:hover {
-  border-color: var(--border-strong);
-  background: var(--bg-elevated-3);
+  border-color: var(--aurora-cyan);
+  background: color-mix(in srgb, var(--aurora-cyan) 8%, transparent);
   color: var(--text-primary);
 }
 .button-ghost {

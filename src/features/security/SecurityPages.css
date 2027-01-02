@@ -12,7 +12,7 @@
   padding: 14px;
   border: 1px solid var(--color-border);
   border-radius: var(--radius-sm);
-  background: var(--color-surface-muted);
+  background: transparent;
 }
 .security-target code,
 .security-target p,
@@ -57,7 +57,7 @@
   min-width: 0;
   padding: var(--space-5);
   border-radius: var(--radius-md);
-  background: var(--bg-elevated-1);
+  background: transparent;
   border: var(--hairline-width) solid var(--border-subtle);
   transition:
     border-color 160ms var(--ease-standard),
@@ -101,7 +101,7 @@
   gap: 6px;
   padding: 10px 12px;
   border-radius: var(--radius-xs);
-  background: var(--bg-elevated-2);
+  background: transparent;
   border: var(--hairline-width) solid var(--border-subtle);
 }
 .api-key-id-label {
@@ -132,7 +132,7 @@
   height: 28px;
   border-radius: var(--radius-xs);
   border: var(--hairline-width) solid var(--border-subtle);
-  background: var(--bg-elevated-1);
+  background: transparent;
   color: var(--text-secondary);
   cursor: pointer;
   flex-shrink: 0;
@@ -197,7 +197,7 @@
   padding: 10px 12px;
   border-radius: var(--radius-xs);
   border: var(--hairline-width) solid var(--border-subtle);
-  background: var(--bg-elevated-1);
+  background: transparent;
   color: var(--text-secondary);
   font-size: 13px;
   font-weight: 500;
@@ -256,7 +256,7 @@
   padding: 10px 12px;
   border-radius: var(--radius-xs);
   border: var(--hairline-width) solid var(--border-subtle);
-  background: var(--bg-elevated-1);
+  background: transparent;
   color: var(--text-primary);
   font-family: var(--font-mono, monospace);
   font-size: 12px;
@@ -340,7 +340,7 @@
   width: 52px;
   height: 52px;
   border-radius: 50%;
-  background: var(--bg-elevated-2);
+  background: transparent;
   border: var(--hairline-width) solid var(--border-subtle);
   color: var(--text-tertiary);
 }
@@ -350,7 +350,7 @@
 .device-management-table-shell {
   border: 1px solid var(--color-border);
   border-radius: var(--radius-md);
-  background: var(--color-surface);
+  background: transparent;
   overflow: hidden;
 }
 .device-management-table th,
@@ -380,7 +380,7 @@
   width: 26px;
   height: 26px;
   border-radius: var(--radius-xs);
-  background: var(--bg-elevated-2);
+  background: transparent;
   border: var(--hairline-width) solid var(--border-subtle);
   color: var(--text-secondary);
   flex-shrink: 0;
