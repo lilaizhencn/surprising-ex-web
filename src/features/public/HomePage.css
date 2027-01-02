@@ -8,18 +8,22 @@
   padding-bottom: var(--space-16);
 }
 
+.panel.home-asset-link,
 .home-asset-link {
   cursor: pointer;
   text-decoration: none;
   color: inherit;
+  background: transparent;
+  box-shadow: none;
   transition:
     border-color 180ms var(--ease-standard),
     background-color 180ms var(--ease-standard);
 }
 
+.panel.home-asset-link:hover,
 .home-asset-link:hover {
   border-color: var(--border-strong);
-  background: var(--bg-elevated-2);
+  background: color-mix(in srgb, var(--text-primary) 3%, transparent);
 }
 
 .vision-grid {
@@ -33,7 +37,7 @@
   flex-direction: column;
   gap: var(--space-3);
   padding: var(--space-6);
-  background: var(--bg-elevated-1);
+  background: transparent;
   border: var(--hairline-width) solid var(--border-subtle);
   border-radius: var(--radius-md);
   transition:
@@ -42,8 +46,8 @@
 }
 
 .vision-card:hover {
-  border-color: var(--border-default);
-  background: var(--bg-elevated-2);
+  border-color: var(--border-strong);
+  background: color-mix(in srgb, var(--text-primary) 3%, transparent);
 }
 
 .vision-card-head {
@@ -168,7 +172,7 @@
   display: flex;
   align-items: center;
   gap: var(--space-2);
-  background: var(--bg-elevated-2);
+  background: transparent;
   border: var(--hairline-width) solid var(--border-strong);
   border-radius: var(--radius-pill);
   padding: var(--space-1) var(--space-1) var(--space-1) var(--space-4);
