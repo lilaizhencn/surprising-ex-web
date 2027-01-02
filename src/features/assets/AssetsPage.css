@@ -531,8 +531,12 @@
 }
 .assets-page .asset-hero-panel,
 .assets-page .asset-distribution-panel,
+.assets-page .asset-product-card,
 .assets-page .asset-balance-card,
 .assets-page .asset-account-card,
+.assets-page .asset-account-table,
+.assets-page .asset-account-table th,
+.assets-page .asset-account-table td,
 .assets-page .asset-wallet-row,
 .assets-page .asset-chip-btn,
 .assets-page .assets-toolbar-card,
@@ -540,11 +544,22 @@
 .assets-page .assets-table th,
 .assets-page .assets-table td,
 .assets-page .asset-metric-box,
-.assets-page .asset-quick-action {
+.assets-page .asset-quick-action,
+.assets-page .assets-ledger-link,
+.assets-page .assets-permission-banner,
+.assets-page .assets-empty-icon-circle,
+.assets-page .assets-page-controls .icon-button,
+.assets-page .assets-data-alert,
+.assets-page .asset-row-actions a:not(.asset-action-primary) {
   background: transparent !important;
   box-shadow: none !important;
 }
-.assets-page .assets-table tbody tr:hover td {
+.assets-page .asset-product-card:hover {
+  background: color-mix(in srgb, var(--text-primary) 3%, transparent) !important;
+  border-color: var(--border-strong);
+}
+.assets-page .assets-table tbody tr:hover td,
+.assets-page .asset-account-table tbody tr:hover td {
   background: color-mix(in srgb, var(--text-primary) 3%, transparent) !important;
 }
 @media (max-width: 768px) {
