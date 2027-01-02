@@ -1583,8 +1583,13 @@
 .option-workspace .option-chain-panel,
 .option-workspace .option-chain-scroll,
 .option-workspace .option-chain-table,
-.option-workspace .option-chain-table td,
-.option-workspace .option-chain-table tr,
+.option-workspace .option-chain-table tbody,
+.option-workspace .option-chain-table tbody tr,
+.option-workspace .option-chain-table tbody td,
+.option-workspace .option-chain-table tbody td.itm-call,
+.option-workspace .option-chain-table tbody td.itm-put,
+.option-workspace .option-chain-table tbody tr.selected td,
+.option-workspace .option-chain-table .opt-cell-btn,
 .option-workspace .option-expiry-group-bar,
 .option-workspace .option-empty-state,
 .option-workspace .option-chart-panel,
@@ -1600,8 +1605,14 @@
 .option-workspace .option-pane-tabs button:not(.active),
 .option-workspace .option-side-row,
 .option-workspace .option-side-row button:not(.active),
+.option-workspace .option-side-btn:not(.active),
+.option-workspace .option-quick-prices button,
 .option-workspace .option-price-presets button,
 .option-workspace .option-pct-bar button:not(.active),
+.option-workspace .option-cost-summary,
+.option-workspace .option-kpi-grid,
+.option-workspace .option-kpi-grid > div,
+.option-workspace .option-payoff-section,
 .option-workspace .option-greeks-strip,
 .option-workspace .option-cost-grid,
 .option-workspace .option-payoff-wrap,
@@ -1640,6 +1651,21 @@
 .option-workspace .dropdown-select {
   background: transparent !important;
   box-shadow: none !important;
+}
+
+.option-workspace .option-pane-tabs button.active {
+  background: color-mix(in srgb, var(--aurora-cyan) 12%, transparent) !important;
+  border: 1px solid var(--aurora-cyan) !important;
+  color: var(--aurora-cyan) !important;
+}
+
+.option-workspace .option-side-btn:not(.active) {
+  border: 1px solid var(--border-default) !important;
+  color: var(--text-secondary) !important;
+}
+
+.option-workspace .option-chain-table tbody td:hover {
+  background: color-mix(in srgb, var(--text-primary) 4%, transparent) !important;
 }
 
 .option-workspace .option-help-btn {
