@@ -11,18 +11,13 @@
   display: grid;
   grid-template-columns: 1fr 400px;
   gap: 32px;
-  background:
-    radial-gradient(ellipse at 92% 10%, rgba(245, 196, 81, 0.14), transparent 52%),
-    radial-gradient(ellipse at 8% 92%, rgba(0, 229, 255, 0.1), transparent 50%),
-    var(--color-surface);
-  backdrop-filter: blur(18px);
-  -webkit-backdrop-filter: blur(18px);
-  border: 1px solid rgba(245, 196, 81, 0.24);
-  box-shadow:
-    0 16px 48px rgba(0, 0, 0, 0.48),
-    inset 0 1px 0 rgba(245, 196, 81, 0.18);
-  border-radius: 16px;
-  padding: 32px;
+  background: transparent;
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+  border: 1px solid var(--border-subtle);
+  box-shadow: none;
+  border-radius: var(--radius-md);
+  padding: var(--space-8);
 }
 
 @media (max-width: 900px) {
@@ -60,8 +55,8 @@
   gap: 8px;
   padding: 8px 14px;
   border-radius: 999px;
-  background: rgba(255, 255, 255, 0.04);
-  border: 1px solid rgba(245, 196, 81, 0.2);
+  background: transparent;
+  border: 1px solid rgba(245, 196, 81, 0.24);
   color: var(--color-ink);
   font-size: 13px;
   font-weight: 500;
@@ -72,15 +67,15 @@
 }
 
 .my-vip-card {
-  background: linear-gradient(155deg, rgba(20, 22, 34, 0.9), rgba(10, 12, 20, 0.92));
+  background: transparent;
   border: 1px solid rgba(245, 196, 81, 0.32);
-  border-radius: 14px;
-  padding: 22px;
+  border-radius: var(--radius-sm);
+  padding: var(--space-5);
   display: flex;
   flex-direction: column;
   justify-content: center;
-  gap: 16px;
-  box-shadow: 0 8px 28px rgba(245, 196, 81, 0.08);
+  gap: var(--space-4);
+  box-shadow: none;
 }
 
 .my-vip-guest {
@@ -140,11 +135,11 @@
 .my-rates-grid {
   display: grid;
   grid-template-columns: 1fr 1fr;
-  gap: 12px;
-  background: var(--color-surface);
-  padding: 12px;
-  border-radius: 8px;
-  border: 1px solid rgba(255, 255, 255, 0.05);
+  gap: var(--space-3);
+  background: transparent;
+  padding: var(--space-3);
+  border-radius: var(--radius-xs);
+  border: 1px solid var(--border-subtle);
 }
 
 .rate-item {
@@ -211,13 +206,13 @@
 }
 
 .vip-table-card {
-  background: var(--color-surface);
-  backdrop-filter: blur(14px);
-  -webkit-backdrop-filter: blur(14px);
+  background: transparent;
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
   border: 1px solid var(--border-subtle);
-  border-radius: 14px;
-  padding: 24px;
-  box-shadow: 0 8px 32px rgba(0, 0, 0, 0.4);
+  border-radius: var(--radius-sm);
+  padding: var(--space-6);
+  box-shadow: none;
 }
 
 .table-title {

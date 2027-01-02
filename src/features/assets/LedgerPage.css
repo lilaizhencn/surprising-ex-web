@@ -214,9 +214,22 @@
   width: 48px;
   height: 48px;
   border-radius: var(--radius-pill);
-  background: var(--bg-elevated-2);
+  background: transparent;
   border: var(--hairline-width) solid var(--border-subtle);
   color: var(--text-tertiary);
+}
+.ledger-page .ledger-filter-bar,
+.ledger-page .ledger-table-card,
+.ledger-page .ledger-table-wrap,
+.ledger-page .ledger-table th,
+.ledger-page .ledger-table td,
+.ledger-page .ledger-stat-chip,
+.ledger-page .ledger-type-pill {
+  background: transparent !important;
+  box-shadow: none !important;
+}
+.ledger-page .ledger-table tbody tr:hover td {
+  background: color-mix(in srgb, var(--text-primary) 3%, transparent) !important;
 }
 .ledger-skeleton-bar {
   display: inline-block;

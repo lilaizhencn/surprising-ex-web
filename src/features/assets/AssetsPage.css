@@ -529,6 +529,24 @@
     grid-template-columns: 1fr;
   }
 }
+.assets-page .asset-hero-panel,
+.assets-page .asset-distribution-panel,
+.assets-page .asset-balance-card,
+.assets-page .asset-account-card,
+.assets-page .asset-wallet-row,
+.assets-page .asset-chip-btn,
+.assets-page .assets-toolbar-card,
+.assets-page .assets-table-wrap,
+.assets-page .assets-table th,
+.assets-page .assets-table td,
+.assets-page .asset-metric-box,
+.assets-page .asset-quick-action {
+  background: transparent !important;
+  box-shadow: none !important;
+}
+.assets-page .assets-table tbody tr:hover td {
+  background: color-mix(in srgb, var(--text-primary) 3%, transparent) !important;
+}
 @media (max-width: 768px) {
   .assets-page .page-heading {
     flex-direction: row;

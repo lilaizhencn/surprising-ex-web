@@ -188,3 +188,18 @@
   border: 1px solid rgba(56, 189, 248, 0.25);
   color: var(--color-ink-muted);
 }
+.deposit-page .deposit-address-box,
+.deposit-page .deposit-qr-card,
+.deposit-page .deposit-info-card,
+.deposit-page .deposit-network-chip,
+.deposit-page .funding-history-panel,
+.funding-page .transfer-amount-box,
+.funding-page .transfer-pct-chip,
+.funding-page .funding-code-inline,
+.funding-page .funding-history-panel,
+.funding-page .table-wrap,
+.funding-page .data-table th,
+.funding-page .data-table td {
+  background: transparent !important;
+  box-shadow: none !important;
+}

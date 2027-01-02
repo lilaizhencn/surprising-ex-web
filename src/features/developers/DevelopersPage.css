@@ -531,3 +531,37 @@
     grid-template-columns: minmax(0, 1fr);
   }
 }
+
+/* Transparent obsidian surfaces across Open Platform */
+.developers-page .developers-hero,
+.developers-page .developers-toc,
+.developers-page .dev-card,
+.developers-page .dev-pill,
+.developers-page .dev-endpoint-card,
+.developers-page .dev-endpoint-url,
+.developers-page .dev-copy-btn,
+.developers-page .developers-products button,
+.developers-page .dev-rule-box,
+.developers-page .dev-filter-tabs,
+.developers-page .developers-table th,
+.developers-page .dev-scope,
+.developers-page .dev-code-wrap,
+.developers-page .dev-code-bar,
+.developers-page .dev-code-wrap pre,
+.developers-page .dev-source-details pre,
+.developers-page .dev-checklist,
+.developers-page .dev-source-details summary {
+  background: transparent;
+  box-shadow: none;
+}
+
+.developers-page .developers-products button.active,
+.developers-page .dev-filter-tabs button.active {
+  background: color-mix(in srgb, var(--aurora-cyan) 12%, transparent);
+  border-color: var(--aurora-cyan);
+  color: var(--aurora-cyan);
+}
+
+.developers-page .developers-toc a:hover {
+  background: color-mix(in srgb, var(--text-primary) 4%, transparent);
+}
