@@ -37,7 +37,7 @@ import { unitsToDecimal } from "../../lib/units"
 import { acquireRealtimeConnections } from "../../sharedRealtimeConnections"
 import { useSession } from "../../state/session"
 import { C2cOrderConfirmModal } from "./C2cOrderConfirmModal"
-import { c2cStatusLabel } from "./C2cOrderPanel"
+import { c2cPaymentMethodLabel, c2cStatusLabel } from "./C2cOrderPanel"
 import { ChatAttachment } from "./ChatAttachment"
 import { ChatComposer } from "./ChatComposer"
 import { useC2cConversation } from "./useC2cConversation"
@@ -1083,7 +1083,7 @@ function OrderDialog({
                   </>
                 ) : null}
                 <dt>{t("收款方式")}</dt>
-                <dd>{order.payment.methodCode}</dd>
+                <dd>{c2cPaymentMethodLabel(order.payment.methodCode)}</dd>
               </dl>
             </div>
           ) : null}

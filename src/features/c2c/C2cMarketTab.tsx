@@ -25,7 +25,7 @@ import { DropdownSelect } from "../../components/ui/DropdownSelect"
 import { EmptyStateGlyph } from "../../components/ui/Primitives"
 import { t, tf } from "../../i18n"
 import { unitsToDecimal } from "../../lib/units"
-import { responseDeadline } from "./C2cOrderPanel"
+import { c2cPaymentMethodLabel, responseDeadline } from "./C2cOrderPanel"
 
 type FieldFn = (
   label: string,
@@ -758,7 +758,7 @@ export function C2cMarketTab({
                       ? selected.paymentOptions?.find((a) => a.accountId === payment)
                       : accounts.find((a) => a.accountId === payment)
                   const methodLabel = chosenOption
-                    ? `${chosenOption.methodCode} ${chosenOption.maskedLabel}`
+                    ? `${c2cPaymentMethodLabel(chosenOption.methodCode)} ${chosenOption.maskedLabel}`
                     : payment
                   const badges = [
                     selected.merchant?.premiumVerified ? t("优质商户") : "",

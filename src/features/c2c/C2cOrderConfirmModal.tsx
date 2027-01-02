@@ -4,6 +4,7 @@ import { c2cDecimal } from "../../api/c2cTrading"
 import { Button } from "../../components/ui/Primitives"
 import { StandardDialog } from "../../components/ui/StandardDialog"
 import { t } from "../../i18n"
+import { c2cPaymentMethodLabel } from "./C2cOrderPanel"
 
 export type C2cConfirmAction = "paid" | "release" | "cancel" | "appeal"
 
@@ -119,7 +120,7 @@ export function C2cOrderConfirmModal({
               </div>
               <div>
                 <dt>{t("收款方式")}</dt>
-                <dd>{order.payment.methodCode}</dd>
+                <dd>{c2cPaymentMethodLabel(order.payment.methodCode)}</dd>
               </div>
               <div>
                 <dt>{t("收款账号")}</dt>

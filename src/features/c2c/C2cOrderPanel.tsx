@@ -57,6 +57,36 @@ export function c2cStatusLabel(status?: string | null, fallback = "") {
   const key = (status && c2cStatusText[status]) || fallback || status || ""
   return key ? t(key) : ""
 }
+const c2cMethodText: Record<string, string> = {
+  BANK_TRANSFER: "银行转账",
+  ALIPAY: "支付宝",
+  WECHAT: "微信支付",
+  WECHAT_PAY: "微信支付",
+  FPS: "转数快",
+  PAYNOW: "PayNow",
+  SEPA: "SEPA 银行转账",
+}
+export function c2cPaymentMethodLabel(code?: string | null) {
+  if (!code) return ""
+  const key = c2cMethodText[code.toUpperCase()]
+  return key ? t(key) : code
+}
+const c2cFiatText: Record<string, string> = {
+  CNY: "人民币",
+  USD: "美元",
+  HKD: "港币",
+  EUR: "欧元",
+  GBP: "英镑",
+  JPY: "日元",
+  SGD: "新加坡元",
+  TWD: "新台币",
+}
+export function c2cFiatLabel(fiat?: string | null) {
+  if (!fiat) return ""
+  const upper = fiat.toUpperCase()
+  const name = c2cFiatText[upper]
+  return name ? `${t(name)} (${upper})` : upper
+}
 export function responseDeadline(expiresAt: string, serverTime: string, startedAt: number) {
   return startedAt + Math.max(0, Date.parse(expiresAt) - Date.parse(serverTime))
 }
@@ -394,7 +424,9 @@ export function C2cOrderPanel({
                 <div className="c2c-od-section">
                   <div className="c2c-od-section-head">
                     <h3>{t("收款资料")}</h3>
-                    <span className="c2c-od-method-tag">{order.payment.methodCode}</span>
+                    <span className="c2c-od-method-tag">
+                      {c2cPaymentMethodLabel(order.payment.methodCode)}
+                    </span>
                   </div>
                   <dl className="c2c-od-kv">
                     <div>
@@ -433,7 +465,7 @@ export function C2cOrderPanel({
                     )}
                     <div>
                       <dt>{t("结算币种")}</dt>
-                      <dd className="mono">{order.payment.fiat}</dd>
+                      <dd>{c2cFiatLabel(order.payment.fiat)}</dd>
                     </div>
                   </dl>
                 </div>
