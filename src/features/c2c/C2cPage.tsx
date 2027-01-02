@@ -314,7 +314,11 @@ function C2cWorkspace({
                       </span>
                       <small>
                         {conversation.orderId
-                          ? `${t("Order")} · ${conversation.orderId.slice(-8)}`
+                          ? `${t("Order")} · ${conversation.orderId.slice(-8)}${
+                              conversation.order?.status
+                                ? ` · ${c2cStatusLabel(conversation.order.status, conversation.order.status)}`
+                                : ""
+                            }`
                           : t("Consultation")}
                       </small>
                     </span>
@@ -381,6 +385,7 @@ function C2cWorkspace({
             owner={owner}
             token={token}
             conversation={selection}
+            onRefreshList={refresh}
             onBack={() => {
               setSelection(null)
               refresh()
@@ -407,11 +412,13 @@ function ConversationPanel({
   owner,
   token,
   conversation,
+  onRefreshList,
   onBack,
 }: {
   readonly owner: string
   readonly token: string
   readonly conversation: C2cConversation
+  readonly onRefreshList: () => void
   readonly onBack: () => void
 }) {
   const chat = useC2cConversation(owner, token, conversation)
@@ -437,6 +444,7 @@ function ConversationPanel({
         const parsed = C2cOrderSchema.safeParse(res)
         if (parsed.success) setLiveOrder(parsed.data)
         setOrderRev((v) => v + 1)
+        onRefreshList()
         setToast({ id: Date.now(), message: t("已标记付款，等待卖家确认放币"), tone: "success" })
       })
       .catch((err: unknown) =>
@@ -458,6 +466,7 @@ function ConversationPanel({
         if (parsed.success) setLiveOrder(parsed.data)
         else setLiveOrder((prev) => (prev ? { ...prev, buyerConfirmedReceipt: true } : prev))
         setOrderRev((v) => v + 1)
+        onRefreshList()
         setToast({ id: Date.now(), message: t("已确认收到资产"), tone: "success" })
       })
       .catch((err: unknown) =>
@@ -544,8 +553,7 @@ function ConversationPanel({
         <div>
           <h2>{conversation.peer.nickname}</h2>
           <small>
-            {t("UID")} {conversation.peer.userId} ·{" "}
-            {chat.live ? t("Connected") : t("Reconnecting…")}
+            {t("UID")} {conversation.peer.userId}
           </small>
         </div>
         {conversation.orderId ? (
@@ -832,6 +840,7 @@ function ConversationPanel({
           onOrderUpdated={(updated) => {
             setLiveOrder(updated)
             setOrderRev((v) => v + 1)
+            onRefreshList()
           }}
           onClose={() => setShowOrder(false)}
         />
