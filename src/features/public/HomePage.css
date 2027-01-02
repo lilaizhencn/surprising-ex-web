@@ -471,16 +471,48 @@
   box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.08);
 }
 
-/* Minimalist OLED Screen Surface */
+/* Minimalist Theme-Adaptive OLED Screen Surface */
 .iphone-screen {
   width: 100%;
   height: 100%;
   border-radius: 40px;
-  background: #000000;
+  background-color: var(--bg-void);
+  background-image: var(--theme-ambient-bg, none);
   padding: var(--space-3) var(--space-4) var(--space-2);
   display: flex;
   flex-direction: column;
   overflow: hidden;
+  transition: background-color 220ms var(--ease-standard);
+}
+
+:root[data-theme="light"] .iphone-chassis {
+  background: linear-gradient(145deg, #e8edf5 0%, #cbd5e1 30%, #94a3b8 68%, #dfe6f0 100%);
+  box-shadow:
+    0 28px 56px -14px rgba(15, 23, 42, 0.22),
+    0 10px 22px -8px rgba(15, 23, 42, 0.14),
+    inset 0 1px 0 rgba(255, 255, 255, 0.9);
+}
+
+:root[data-theme="light"] .iphone-key-action,
+:root[data-theme="light"] .iphone-key-vol-up,
+:root[data-theme="light"] .iphone-key-vol-down,
+:root[data-theme="light"] .iphone-key-power {
+  background: linear-gradient(180deg, #cbd5e1, #94a3b8);
+}
+
+:root[data-theme="sand"] .iphone-chassis {
+  background: linear-gradient(145deg, #e6dac6 0%, #c8b290 32%, #a28a68 68%, #ddd0b9 100%);
+  box-shadow:
+    0 28px 56px -14px rgba(67, 45, 24, 0.24),
+    0 10px 22px -8px rgba(67, 45, 24, 0.15),
+    inset 0 1px 0 rgba(255, 250, 240, 0.85);
+}
+
+:root[data-theme="sand"] .iphone-key-action,
+:root[data-theme="sand"] .iphone-key-vol-up,
+:root[data-theme="sand"] .iphone-key-vol-down,
+:root[data-theme="sand"] .iphone-key-power {
+  background: linear-gradient(180deg, #c8b290, #9a8260);
 }
 
 /* Authentic iOS Status Bar */
@@ -625,8 +657,8 @@
 }
 
 .ios-action-primary {
-  background: var(--text-primary);
-  color: var(--bg-void);
+  background: var(--gradient-brand);
+  color: #ffffff;
 }
 
 .ios-action-secondary {
@@ -749,7 +781,7 @@
   width: 112px;
   height: 4px;
   border-radius: var(--radius-pill);
-  background: rgba(255, 255, 255, 0.28);
+  background: var(--border-strong);
   flex-shrink: 0;
 }
 
